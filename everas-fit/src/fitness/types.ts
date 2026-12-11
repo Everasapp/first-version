@@ -84,10 +84,10 @@ export type ExerciseDefinition = {
   assetReady?: boolean;
   /**
    * Laterality protocol. If omitted, resolved from centralized map in `laterality.ts`.
-   * unilateral_sequential = full bout per side with configurable switch pause.
+   * unilateral_sequential = full bout per side; live flow uses immediate side change.
    */
   laterality?: LateralityProtocol;
-  /** Pause between sides for unilateral_sequential (default 10). */
+  /** Legacy mid-side pause metadata (hands-free flow uses 0). */
   sideSwitchSec?: number | null;
   /** Spoken/UI labels for sequential sides. */
   sideLabels?: { first: string; second: string } | null;

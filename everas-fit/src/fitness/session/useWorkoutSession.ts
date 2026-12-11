@@ -47,8 +47,8 @@ import {
   continuousSideChangeMessage,
   lateralityForItem,
   sideAnnounceMessage,
-  sideSwitchMessage,
 } from "./sessionLaterality";
+import { decideAfterSideComplete } from "./unilateralSideFlow";
 
 function currentSideHint(sideIndex: number, lat: LateralityResolved): string {
   const clock = sideIndex === 0 ? lat.clockLabels.first : lat.clockLabels.second;
@@ -272,12 +272,18 @@ export function useWorkoutSession() {
     }
   }, [live.phase]);
 
-  /** Music only during active exercise work (+ side switch); never during rest. */
+  /**
+   * Music during exercise work and immediate side-change announce.
+   * Never during rest / feedback / prep. Continues across side change
+   * (exercise_explain mid-set) so unlock races cannot leave silence.
+   */
   useEffect(() => {
     const workPhase =
       live.phase === "active_hold" ||
       live.phase === "active_reps" ||
-      live.phase === "side_switch";
+      live.phase === "side_switch" ||
+      // Mid-set side change uses exercise_explain (hands-free); keep BGM.
+      (live.phase === "exercise_explain" && live.sideIndex > 0);
     if (!workPhase || live.paused) {
       if (
         live.phase === "rest" ||
@@ -296,7 +302,7 @@ export function useWorkoutSession() {
       return;
     }
     startWorkoutMusic();
-  }, [live.phase, live.paused]);
+  }, [live.phase, live.paused, live.sideIndex]);
 
   useEffect(
     () => () => {
@@ -620,12 +626,11 @@ export function useWorkoutSession() {
     [clearTimers, resetVoiceForNextSegment, startCountdown, unlockSessionAudio],
   );
 
+  /** Next set in sequence: announce + Via! — no rest, no prep countdown. */
   const prepareNextSet = useCallback(
     (state: LiveSessionState, nextSet: number) => {
       const item = currentExercise(state);
       if (!item) return;
-      // Fresh flow + hard speech reset so set 2+ cannot inherit a stuck engine
-      // or a cancelled generation from the previous rest chain.
       const gen = ++flowGenRef.current;
       resetVoiceForNextSegment();
       const lat = lateralityForItem(item);
@@ -658,15 +663,12 @@ export function useWorkoutSession() {
           await speakRef.current(sideMsg);
           if (gen !== flowGenRef.current || liveRef.current.paused) return;
         }
-        await new Promise<void>((resolve) => {
-          timersRef.current.push(window.setTimeout(resolve, 600));
-        });
+        await speakRef.current("Via!");
         if (gen !== flowGenRef.current || liveRef.current.paused) return;
-        // Fresh countdown generation — do not reuse rest/set gen (avoids abort).
-        await startCountdown();
+        beginActiveWork();
       })();
     },
-    [resetVoiceForNextSegment, startCountdown],
+    [beginActiveWork, resetVoiceForNextSegment],
   );
 
   const prepareSession = useCallback(
@@ -783,12 +785,15 @@ export function useWorkoutSession() {
     setHasInterrupted(false);
   }, [clearTimers]);
 
-  /** After a full set (both sides if unilateral): rest or next exercise — no confirm UI. */
+  /**
+   * After a full set (both sides if unilateral): next set immediately when more
+   * sets remain (no rest / countdown between sets). Rest only before the next
+   * exercise. No confirm UI.
+   */
   const proceedAfterSetComplete = useCallback(
     (state: LiveSessionState, isHold: boolean) => {
       const item = currentExercise(state);
       if (!item) return;
-      stopWorkoutMusic();
 
       const guidedTarget = isHold ? 1 : (item.reps ?? 0);
       const logs = recordGuidedSetComplete(state, guidedTarget);
@@ -803,11 +808,16 @@ export function useWorkoutSession() {
         spokenRep: 0,
       };
 
-      if (!moreSets) {
-        speakNow(exerciseCompleteMessage(item.definition.nameIt));
+      // 2+ sets: chain immediately — no rest pause between series.
+      if (moreSets) {
+        prepareNextSet(nextState, state.setIndex + 1);
+        return;
       }
 
-      if (moreSets || (item.block === "main" && item.restSec > 0 && moreExercises)) {
+      stopWorkoutMusic();
+      speakNow(exerciseCompleteMessage(item.definition.nameIt));
+
+      if (item.block === "main" && item.restSec > 0 && moreExercises) {
         restCueRef.current = {
           startSpoken: false,
           tenSpoken: false,
@@ -831,7 +841,7 @@ export function useWorkoutSession() {
         openExercise(nextIndex, nextState);
       }
     },
-    [enterFeedback, openExercise, speakNow],
+    [enterFeedback, openExercise, prepareNextSet, speakNow],
   );
 
   const finishCurrentSide = useCallback(
@@ -848,7 +858,6 @@ export function useWorkoutSession() {
       const item = currentExercise(state);
       if (!item) return;
       const lat = lateralityForItem(item);
-      const sequential = lat.protocol === "unilateral_sequential";
       const continuous = isContinuousUnilateralHold(lat.protocol, item);
 
       if (payload.continuousComplete && continuous) {
@@ -903,19 +912,27 @@ export function useWorkoutSession() {
         holdPerSideSec: 0,
         spokenRep: 0,
       };
-      const moreSides =
-        sequential && !continuous && state.sideIndex + 1 < state.sidesTotal;
 
-      if (moreSides) {
-        // Immediate side change: music keeps playing, no rest, no confirm.
-        const nextSide = state.sideIndex + 1;
+      const decision = decideAfterSideComplete({
+        protocol: lat.protocol,
+        sideIndex: state.sideIndex,
+        sidesTotal: state.sidesTotal,
+        setIndex: state.setIndex,
+        sets: item.sets,
+        restSec: item.restSec,
+        continuousHold: continuous,
+        lat,
+      });
+
+      if (decision.kind === "immediate_side_change") {
+        // Immediate side change: music keeps playing, no rest, no confirm, no countdown.
         const gen = ++flowGenRef.current;
-        const changeMsg = sideSwitchMessage(lat);
+        const changeMsg = decision.changeMessage;
         holdCueRef.current = { sideChangeSpoken: false, endCounted: new Set() };
         repBeatRef.current = 0;
         setLive({
           ...withLogs,
-          sideIndex: nextSide,
+          sideIndex: decision.nextSideIndex,
           sideSwitchRemainingSec: 0,
           phase: "exercise_explain",
           message: changeMsg,
@@ -1170,19 +1187,14 @@ export function useWorkoutSession() {
       const item = currentExercise(state);
       if (!item) return;
       restCueRef.current.finishing = true;
-      const moreSets = state.setIndex + 1 < item.sets;
-      const endMsg = restEndMessage(moreSets);
+      // Rest is only between exercises now (sets chain without pause).
+      const endMsg = restEndMessage(false);
       setLive((prev) => ({ ...prev, restRemainingSec: 0, message: endMsg }));
       await speakRef.current(endMsg);
       if (cancelled || gen !== flowGenRef.current || liveRef.current.paused) return;
 
-      // Clear finishing before leaving rest so the next rest can start.
       restCueRef.current.finishing = false;
 
-      if (moreSets) {
-        prepareNextSetRef.current({ ...state, restRemainingSec: 0 }, state.setIndex + 1);
-        return;
-      }
       const nextIndex = state.exerciseIndex + 1;
       if (nextIndex >= state.queue.length) {
         enterFeedbackRef.current({ ...state, restRemainingSec: 0 });

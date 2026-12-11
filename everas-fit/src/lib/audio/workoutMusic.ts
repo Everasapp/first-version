@@ -3,8 +3,8 @@
  * Syncs with exercise timer; ducks while Evera speaks.
  */
 
-/** Cache-bust when replacing the loop asset. */
-export const WORKOUT_MUSIC_SRC = "/audio/workout-loop.mp3?v=2";
+/** Cache-bust when replacing the loop asset (keep same file). */
+export const WORKOUT_MUSIC_SRC = "/audio/workout-loop.mp3?v=3";
 
 const DUCK_RATIO = 0.18;
 const FADE_MS = 180;
@@ -16,6 +16,8 @@ let desiredPlaying = false;
 let masterVolume = 0.45;
 let enabled = true;
 let fadeTimer: number | null = null;
+/** Generation token so a stale unlock().then(pause) cannot kill later playback. */
+let playGeneration = 0;
 
 function getAudio(): HTMLAudioElement | null {
   if (typeof window === "undefined") return null;
@@ -68,14 +70,17 @@ function fadeTo(next: number) {
 async function ensurePlaying() {
   const el = getAudio();
   if (!el || !enabled || !desiredPlaying) return;
+  const gen = playGeneration;
   try {
     if (el.paused) {
       const playPromise = el.play();
       if (playPromise) await playPromise;
     }
+    // A stale unlock warm-up must not leave us paused after this resolve.
+    if (gen !== playGeneration || !desiredPlaying) return;
     fadeTo(targetVolume());
   } catch {
-    // Autoplay / gesture restrictions — wait for next unlock.
+    // Autoplay / gesture restrictions — wait for next user gesture unlock.
   }
 }
 
@@ -89,6 +94,7 @@ export function setWorkoutMusicEnabled(next: boolean): void {
   enabled = next;
   if (!enabled) {
     desiredPlaying = false;
+    playGeneration += 1;
     const el = getAudio();
     if (el) {
       clearFade();
@@ -105,37 +111,57 @@ export function setWorkoutMusicVolume(volume: number): void {
   if (desiredPlaying && enabled) fadeTo(targetVolume());
 }
 
-/** Unlock / warm decode on a user gesture (iOS/Safari). */
+/**
+ * Unlock / warm decode on a user gesture (iOS/Safari).
+ * Must NEVER pause after a later startWorkoutMusic() has requested playback.
+ */
 export function unlockWorkoutMusic(): void {
   const el = getAudio();
   if (!el) return;
   unlocked = true;
-  if (el.paused) {
-    const prev = el.volume;
-    el.volume = 0;
-    void el
-      .play()
-      .then(() => {
-        el.pause();
-        el.currentTime = 0;
-        el.volume = prev;
-      })
-      .catch(() => {
-        // ignore
-      });
+  if (!el.paused) return;
+
+  // If playback is already desired, start for real instead of warm-up/pause.
+  if (desiredPlaying && enabled) {
+    void ensurePlaying();
+    return;
   }
+
+  const warmGen = playGeneration;
+  el.volume = 0;
+  void el
+    .play()
+    .then(() => {
+      // Only pause if nothing requested music since this warm-up began.
+      if (warmGen !== playGeneration || desiredPlaying) {
+        if (desiredPlaying && enabled) fadeTo(targetVolume());
+        return;
+      }
+      el.pause();
+      try {
+        el.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      el.volume = 0;
+    })
+    .catch(() => {
+      // ignore
+    });
 }
 
 /** Start or resume loop for active exercise work (not rest). */
 export function startWorkoutMusic(): void {
   desiredPlaying = true;
+  playGeneration += 1;
   if (!enabled) return;
-  if (!unlocked) unlockWorkoutMusic();
+  unlocked = true;
   void ensurePlaying();
 }
 
 export function pauseWorkoutMusic(): void {
   desiredPlaying = false;
+  playGeneration += 1;
   const el = getAudio();
   if (!el) return;
   clearFade();
@@ -144,6 +170,7 @@ export function pauseWorkoutMusic(): void {
 
 export function stopWorkoutMusic(): void {
   desiredPlaying = false;
+  playGeneration += 1;
   const el = getAudio();
   if (!el) return;
   clearFade();
@@ -166,4 +193,17 @@ export function syncWorkoutMusicFromPrefs(prefs: {
   if (typeof prefs.musicVolume === "number") {
     setWorkoutMusicVolume(prefs.musicVolume);
   }
+}
+
+/** Test helpers */
+export function __musicDebugState() {
+  return {
+    unlocked,
+    desiredPlaying,
+    enabled,
+    speakingDuck,
+    masterVolume,
+    paused: audio?.paused ?? true,
+    src: WORKOUT_MUSIC_SRC,
+  };
 }

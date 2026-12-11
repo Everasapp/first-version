@@ -18,7 +18,8 @@ export type VoicePlanItem = {
 
 /**
  * Expected Evera announcement *kinds* across all sets for regression tests.
- * Hands-free: no confirm_reps; unilateral side change has no rest pause.
+ * Hands-free: no confirm_reps; no rest between sets; unilateral side change
+ * has no pause; prep countdown only on the first set of an exercise.
  */
 export type VoiceCueKind =
   | "set_start"
@@ -39,7 +40,8 @@ export function buildMultiSetVoiceCuePlan(item: VoicePlanItem): VoiceCueKind[] {
   for (let set = 0; set < item.sets; set += 1) {
     cues.push("set_start");
     if (sequential) cues.push("side_start");
-    cues.push("countdown");
+    // First set only: full prep countdown. Later sets chain with Via! only.
+    if (set === 0) cues.push("countdown");
 
     if (continuous) {
       cues.push("side_change");
@@ -47,14 +49,14 @@ export function buildMultiSetVoiceCuePlan(item: VoicePlanItem): VoiceCueKind[] {
       for (let side = 0; side < sides; side += 1) {
         if (side > 0) {
           cues.push("side_change");
-          // Immediate Via on second side (no full countdown / no rest).
         }
         cues.push("rep");
       }
     }
 
+    // No rest between sets — only after the last set (before next exercise).
     const moreSets = set + 1 < item.sets;
-    if (moreSets || item.restSec > 0) {
+    if (!moreSets && item.restSec > 0) {
       cues.push("rest_start");
       cues.push("rest_end");
     }

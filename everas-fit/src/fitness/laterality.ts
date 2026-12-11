@@ -5,8 +5,8 @@
  * One continuous cronometro = duration × 2; mid-point flips DESTRA → SINISTRA
  * without a separate side_switch pause.
  *
- * Unilateral sequential (reps): still two sequential bouts with a short switch.
- * Alternating / contralateral = single bout; continuous side alternation (no ×2).
+ * Unilateral sequential (reps): two sequential bouts; immediate side change
+ * (no mid-set rest / countdown). Alternating / contralateral = single bout.
  */
 
 export type LateralityProtocol =
@@ -34,7 +34,8 @@ export type LateralityResolved = {
   durationIsPerSide: boolean;
 };
 
-const DEFAULT_SWITCH_SEC = 10;
+/** Legacy metadata only — live flow uses immediate side change (0s). */
+const DEFAULT_SWITCH_SEC = 0;
 
 /** Per-exercise classification — do not blanket-double every movement. */
 const BY_ID: Record<
@@ -53,8 +54,6 @@ const BY_ID: Record<
   "wu-neck-release": { protocol: "none" },
   "ex-chair-squat": { protocol: "bilateral_simultaneous" },
   "ex-wall-pushup": { protocol: "bilateral_simultaneous" },
-  "ex-db-row": { protocol: "bilateral_simultaneous" },
-  "ex-db-row-bodyweight": { protocol: "bilateral_simultaneous" },
   "ex-db-curl": { protocol: "bilateral_simultaneous" },
   "ex-db-curl-bodyweight": { protocol: "bilateral_simultaneous" },
   "ex-lateral-raise": { protocol: "bilateral_simultaneous" },
@@ -97,7 +96,15 @@ const BY_ID: Record<
   // —— Contralateral / continuous alternation within one bout ——
   "ex-bird-dog": { protocol: "contralateral" },
 
-  // —— Unilateral sequential (per-side duration; continuous timer for holds) ——
+  // —— Unilateral sequential (one side, then the other; no mid-set rest) ——
+  "ex-db-row": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "braccio destro", second: "braccio sinistro" },
+  },
+  "ex-db-row-bodyweight": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "braccio destro", second: "braccio sinistro" },
+  },
   "wu-ankle-mobility": {
     protocol: "unilateral_sequential",
     sideLabels: { first: "piede destro", second: "piede sinistro" },
@@ -182,7 +189,8 @@ export function resolveLaterality(
   return {
     protocol,
     sequentialSides: sequential ? 2 : 1,
-    sideSwitchSec: Math.max(5, Math.min(30, switchSec)),
+    // Hands-free: allow 0. Clamp only when a timed switch is explicitly requested.
+    sideSwitchSec: Math.max(0, Math.min(30, switchSec)),
     sideLabels: labels,
     sideIds: { first: "right", second: "left" },
     clockLabels: { first: "DESTRA", second: "SINISTRA" },

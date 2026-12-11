@@ -27,14 +27,18 @@ describe("hands-free multi-set unilateral flow", () => {
     expect(plan.filter((c) => c === "set_start")).toHaveLength(2);
     expect(plan.filter((c) => c === "side_change")).toHaveLength(2);
     expect(plan.filter((c) => c === "rep")).toHaveLength(4); // 2 sides × 2 sets
-    expect(plan.filter((c) => c === "rest_start")).toHaveLength(2);
+    // Rest only after the last set (before next exercise) — never between sets
+    expect(plan.filter((c) => c === "rest_start")).toHaveLength(1);
+    expect(plan.filter((c) => c === "countdown")).toHaveLength(1);
     expect(plan.some((c) => c === "confirm_reps" as never)).toBe(false);
 
-    // Rest only after both sides of set 1
     const firstSideChange = plan.indexOf("side_change");
+    const secondSetStart = plan.indexOf("set_start", 1);
     const firstRest = plan.indexOf("rest_start");
     expect(firstSideChange).toBeGreaterThan(-1);
-    expect(firstRest).toBeGreaterThan(firstSideChange);
+    // Second set starts before any rest
+    expect(secondSetStart).toBeGreaterThan(firstSideChange);
+    expect(firstRest).toBeGreaterThan(secondSetStart);
   });
 
   it("does not add switch-pause seconds to unilateral duration estimates", () => {

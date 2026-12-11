@@ -35,8 +35,9 @@ describe("laterality catalog coverage", () => {
     expect(resolveLaterality("ex-bird-dog").sequentialSides).toBe(1);
   });
 
-  it("keeps sideSwitchSec metadata but flow no longer pauses on it", () => {
-    expect(resolveLaterality("cd-quad-stretch").sideSwitchSec).toBe(10);
+  it("hands-free: sideSwitchSec is 0 (no timed mid-set pause)", () => {
+    expect(resolveLaterality("cd-quad-stretch").sideSwitchSec).toBe(0);
+    expect(resolveLaterality("ex-db-row").sideSwitchSec).toBe(0);
   });
 
   it("exposes all five protocol kinds in the map", () => {
