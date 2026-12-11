@@ -35,6 +35,11 @@ import {
   restStartMessage,
 } from "./sessionSpeech";
 import {
+  confirmRepsMessage,
+  exerciseCompleteMessage,
+  setStartMessage,
+} from "./sessionVoicePlan";
+import {
   isContinuousUnilateralHold,
   type LateralityResolved,
 } from "../laterality";
@@ -182,6 +187,13 @@ export function useWorkoutSession() {
     sideChangeSpoken: false,
     endCounted: new Set<number>(),
   });
+  const prepareNextSetRef = useRef<(state: LiveSessionState, nextSet: number) => void>(
+    () => undefined,
+  );
+  const openExerciseRef = useRef<(index: number, state: LiveSessionState) => void>(
+    () => undefined,
+  );
+  const enterFeedbackRef = useRef<(state: LiveSessionState) => void>(() => undefined);
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -193,6 +205,12 @@ export function useWorkoutSession() {
     clearTimers();
     stopRef.current();
   }, [clearTimers]);
+
+  const resetVoiceForNextSegment = useCallback(() => {
+    everaVoice.resetEngine();
+    holdCueRef.current = { sideChangeSpoken: false, endCounted: new Set() };
+    repBeatRef.current = 0;
+  }, []);
 
   const tick = useCallback((accent = false) => {
     const prefs = everaVoice.getPreferences();
@@ -572,6 +590,7 @@ export function useWorkoutSession() {
 
       void (async () => {
         unlockSessionAudio();
+        resetVoiceForNextSegment();
         const ok = await speakSequenceRef.current(parts);
         if (!ok || gen !== flowGenRef.current) return;
         if (liveRef.current.paused) return;
@@ -590,20 +609,23 @@ export function useWorkoutSession() {
           timersRef.current.push(window.setTimeout(resolve, 700));
         });
         if (gen !== flowGenRef.current || liveRef.current.paused) return;
-        await startCountdown(gen);
+        await startCountdown();
       })();
     },
-    [clearTimers, startCountdown, unlockSessionAudio],
+    [clearTimers, resetVoiceForNextSegment, startCountdown, unlockSessionAudio],
   );
 
   const prepareNextSet = useCallback(
     (state: LiveSessionState, nextSet: number) => {
       const item = currentExercise(state);
       if (!item) return;
+      // Fresh flow + hard speech reset so set 2+ cannot inherit a stuck engine
+      // or a cancelled generation from the previous rest chain.
       const gen = ++flowGenRef.current;
+      resetVoiceForNextSegment();
       const lat = lateralityForItem(item);
       const sequential = lat.protocol === "unilateral_sequential";
-      const message = `Serie ${nextSet + 1} di ${item.sets}. ${item.definition.nameIt}.`;
+      const setMsg = setStartMessage(nextSet, item.sets, item.definition.nameIt);
       setLive({
         ...state,
         restRemainingSec: 0,
@@ -615,31 +637,31 @@ export function useWorkoutSession() {
         phase: "exercise_intro",
         spokenRep: 0,
         confirmedReps: item.reps,
-        message,
+        message: setMsg,
         paused: false,
       });
       void (async () => {
-        await speakRef.current(
-          `Serie ${nextSet + 1}. ${item.definition.nameIt}. Preparati.`,
-        );
+        await speakRef.current(setMsg);
         if (gen !== flowGenRef.current || liveRef.current.paused) return;
         if (sequential) {
+          const sideMsg = sideAnnounceMessage(lat, 0);
           setLive((prev) => ({
             ...prev,
             phase: "exercise_explain",
-            message: sideAnnounceMessage(lat, 0),
+            message: sideMsg,
           }));
-          await speakRef.current(sideAnnounceMessage(lat, 0));
+          await speakRef.current(sideMsg);
           if (gen !== flowGenRef.current || liveRef.current.paused) return;
         }
         await new Promise<void>((resolve) => {
           timersRef.current.push(window.setTimeout(resolve, 600));
         });
         if (gen !== flowGenRef.current || liveRef.current.paused) return;
-        await startCountdown(gen);
+        // Fresh countdown generation — do not reuse rest/set gen (avoids abort).
+        await startCountdown();
       })();
     },
-    [startCountdown],
+    [resetVoiceForNextSegment, startCountdown],
   );
 
   const prepareSession = useCallback(
@@ -765,6 +787,9 @@ export function useWorkoutSession() {
         const moreSets = state.setIndex + 1 < item.sets;
         const moreExercises = state.exerciseIndex + 1 < state.queue.length;
         const nextState = { ...state, logs, confirmedReps: actual, holdRemainingSec: 0 };
+        if (!moreSets) {
+          speakNow(exerciseCompleteMessage(item.definition.nameIt));
+        }
         if (moreSets || (item.block === "main" && item.restSec > 0 && moreExercises)) {
           restCueRef.current = {
             startSpoken: false,
@@ -789,6 +814,7 @@ export function useWorkoutSession() {
         }
         return;
       }
+      const confirmMsg = confirmRepsMessage();
       setLive({
         ...state,
         logs,
@@ -798,9 +824,7 @@ export function useWorkoutSession() {
         message:
           "Ho contato le ripetizioni guidate. Ora indica quante ne hai eseguite davvero.",
       });
-      speakNow(
-        "Conteggio guidato concluso. Dimmi quante ripetizioni hai completato davvero.",
-      );
+      speakNow(confirmMsg);
     },
     [enterFeedback, openExercise, speakNow],
   );
@@ -1022,6 +1046,8 @@ export function useWorkoutSession() {
         const lat = lateralityForItem(item);
         const nextSide = prev.sideIndex + 1;
         const gen = ++flowGenRef.current;
+        resetVoiceForNextSegment();
+        const sideMsg = sideAnnounceMessage(lat, nextSide);
         setLive({
           ...prev,
           sideIndex: nextSide,
@@ -1029,16 +1055,16 @@ export function useWorkoutSession() {
           spokenRep: 0,
           confirmedReps: item.reps,
           phase: "exercise_explain",
-          message: sideAnnounceMessage(lat, nextSide),
+          message: sideMsg,
         });
         void (async () => {
-          await speakRef.current(sideAnnounceMessage(lat, nextSide));
+          await speakRef.current(sideMsg);
           if (gen !== flowGenRef.current || liveRef.current.paused) return;
           await new Promise<void>((resolve) => {
             timersRef.current.push(window.setTimeout(resolve, 500));
           });
           if (gen !== flowGenRef.current || liveRef.current.paused) return;
-          await startCountdown(gen);
+          await startCountdown();
         })();
         return;
       }
@@ -1052,6 +1078,7 @@ export function useWorkoutSession() {
     live.phase,
     live.paused,
     live.sideSwitchRemainingSec,
+    resetVoiceForNextSegment,
     startCountdown,
     tick,
   ]);
@@ -1136,22 +1163,27 @@ export function useWorkoutSession() {
       await speakRef.current(endMsg);
       if (cancelled || gen !== flowGenRef.current || liveRef.current.paused) return;
 
+      // Clear finishing before leaving rest so the next rest can start.
+      restCueRef.current.finishing = false;
+
       if (moreSets) {
-        prepareNextSet({ ...state, restRemainingSec: 0 }, state.setIndex + 1);
+        prepareNextSetRef.current({ ...state, restRemainingSec: 0 }, state.setIndex + 1);
         return;
       }
       const nextIndex = state.exerciseIndex + 1;
       if (nextIndex >= state.queue.length) {
-        enterFeedback({ ...state, restRemainingSec: 0 });
+        enterFeedbackRef.current({ ...state, restRemainingSec: 0 });
       } else {
-        openExercise(nextIndex, { ...state, restRemainingSec: 0 });
+        openExerciseRef.current(nextIndex, { ...state, restRemainingSec: 0 });
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [live.phase, live.paused, openExercise, prepareNextSet, enterFeedback, tick]);
+    // Intentionally only phase/paused — callbacks via refs so identity churn
+    // cannot cancel an in-flight rest and silence the next set.
+  }, [live.phase, live.paused, tick]);
 
   const confirmReps = useCallback(
     (actual: number) => {
@@ -1164,6 +1196,10 @@ export function useWorkoutSession() {
       const moreSets = state.setIndex + 1 < item.sets;
       const moreExercises = state.exerciseIndex + 1 < state.queue.length;
       const nextState = { ...state, logs, confirmedReps: safeActual };
+
+      if (!moreSets) {
+        speakNow(exerciseCompleteMessage(item.definition.nameIt));
+      }
 
       if (moreSets || (item.block === "main" && item.restSec > 0 && moreExercises)) {
         restCueRef.current = {
@@ -1189,7 +1225,7 @@ export function useWorkoutSession() {
         openExercise(nextIndex, nextState);
       }
     },
-    [openExercise, enterFeedback],
+    [openExercise, enterFeedback, speakNow],
   );
 
   const togglePause = useCallback(() => {
@@ -1431,6 +1467,11 @@ export function useWorkoutSession() {
   const finishSession = useCallback(() => {
     enterFeedback(liveRef.current);
   }, [enterFeedback]);
+
+  // Keep session transition refs current without re-subscribing rest effects.
+  prepareNextSetRef.current = prepareNextSet;
+  openExerciseRef.current = openExercise;
+  enterFeedbackRef.current = enterFeedback;
 
   return {
     live,

@@ -113,6 +113,19 @@ describe("EveraVoiceService snapshot stability", () => {
     expect(everaVoice.getSnapshot).toBe(everaVoice.getSnapshot);
   });
 
+  it("resetEngine restores idle so a later set can speak again", async () => {
+    const { everaVoice } = await import("./voice-service");
+    everaVoice.init();
+    everaVoice.setPreferences({ voiceEnabled: true });
+    // Force a non-idle snapshot, then hard-reset like prepareNextSet does.
+    everaVoice.__forceCommitForTests();
+    everaVoice.resetEngine();
+    expect(["idle", "muted"]).toContain(everaVoice.getSnapshot().state);
+    // A follow-up speak must not throw / hang the set chain.
+    await everaVoice.speak("Serie due. Preparati.");
+    expect(typeof everaVoice.resetEngine).toBe("function");
+  });
+
   it("init is idempotent and attaches voiceschanged once", async () => {
     const synthesis = installSpeechStub();
     const { everaVoice } = await import("./voice-service");

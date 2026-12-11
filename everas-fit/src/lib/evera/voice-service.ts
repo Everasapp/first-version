@@ -317,9 +317,14 @@ class EveraVoiceService {
 
       await new Promise<void>((resolve) => {
         let settled = false;
+        let keepAliveId: number | null = null;
+        let watchdogId: number | null = null;
+
         const finish = () => {
           if (settled) return;
           settled = true;
+          if (keepAliveId != null) window.clearInterval(keepAliveId);
+          if (watchdogId != null) window.clearTimeout(watchdogId);
           if (generation === this.speakGeneration) {
             setSpeakingDuck(false);
           }
@@ -333,6 +338,19 @@ class EveraVoiceService {
           this.activeVoiceName = utterance.voice?.name ?? this.activeVoiceName;
           this.activeVoiceLang = utterance.voice?.lang ?? this.activeVoiceLang;
           this.commit();
+          // Chrome/Safari can stall speechSynthesis after long sessions;
+          // periodic pause/resume keeps the queue alive.
+          keepAliveId = window.setInterval(() => {
+            if (generation !== this.speakGeneration || this.pausedByUser) return;
+            try {
+              if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.pause();
+                window.speechSynthesis.resume();
+              }
+            } catch {
+              // ignore
+            }
+          }, 9000);
         };
         utterance.onend = () => {
           if (generation === this.speakGeneration && !this.pausedByUser) {
@@ -367,6 +385,28 @@ class EveraVoiceService {
         if (window.speechSynthesis.paused) {
           window.speechSynthesis.resume();
         }
+
+        // If the engine drops the utterance without events, unblock callers
+        // (prepareNextSet / countdown) so later sets keep speaking.
+        const rate = Math.max(0.7, rateOverride ?? this.prefs.rate);
+        const estimatedMs = Math.min(
+          20000,
+          Math.max(2500, Math.round((spoken.length / 12) * 1000) / rate + 1500),
+        );
+        watchdogId = window.setTimeout(() => {
+          if (settled) return;
+          try {
+            window.speechSynthesis.cancel();
+          } catch {
+            // ignore
+          }
+          if (generation === this.speakGeneration) {
+            this.state = this.prefs.voiceEnabled ? "idle" : "muted";
+            this.utterance = null;
+            this.commit();
+          }
+          finish();
+        }, estimatedMs);
       });
     } catch {
       this.state = "error";
@@ -374,6 +414,27 @@ class EveraVoiceService {
       setSpeakingDuck(false);
       this.commit();
     }
+  }
+
+  /**
+   * Hard-reset the speech engine between sets/exercises so a stuck
+   * utterance cannot silence the rest of the workout.
+   */
+  resetEngine() {
+    this.speakGeneration += 1;
+    this.pausedByUser = false;
+    this.utterance = null;
+    setSpeakingDuck(false);
+    if (isSpeechSupported()) {
+      try {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+      } catch {
+        // ignore
+      }
+    }
+    this.state = this.prefs.voiceEnabled ? "idle" : "muted";
+    this.commit();
   }
 
   pause() {
