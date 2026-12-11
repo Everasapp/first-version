@@ -5,16 +5,22 @@
 
 ## Current asset
 
-Original synthetic instrumental loop generated for EverasFit (no third-party samples).  
-License for distribution inside the EverasFit web app / PWA: **permitted for commercial use** as part of the product.
+Original electronic house-style instrumental loop (124 BPM) synthesized for EverasFit — kick/snare/hi-hat/bass/arp, no vocals, no third-party samples.
 
-## Replacement guidance
+**License:** permitted for commercial distribution inside the EverasFit web app / PWA.
 
-To swap in a richer production track, replace `workout-loop.mp3` with:
+## Technical
 
-- Instrumental only (no lyrics)
-- Loop-friendly edit (seamless or near-seamless)
-- Optimized MP3 (mono or stereo, ≤128 kbps preferred)
-- License explicitly allowing **commercial distribution inside a web app** (e.g. CC0, or a paid royalty-free license that covers app embedding)
+- Format: MP3 mono 128 kbps, ~15.5 s seamless loop
+- Path: `/audio/workout-loop.mp3`
 
-Document the replacement source and license in this file when swapping.
+## Replacement
+
+Replace this file with another instrumental loop that is:
+
+- Without lyrics
+- Loop-friendly
+- Optimized MP3 (prefer ≤160 kbps)
+- Licensed for commercial embedding in a web app (CC0 or equivalent)
+
+Document source + license here when swapping.

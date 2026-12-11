@@ -56,6 +56,6 @@ describe("workout music preferences", () => {
   });
 
   it("points to a local static asset path", () => {
-    expect(WORKOUT_MUSIC_SRC).toBe("/audio/workout-loop.mp3");
+    expect(WORKOUT_MUSIC_SRC.startsWith("/audio/workout-loop.mp3")).toBe(true);
   });
 });

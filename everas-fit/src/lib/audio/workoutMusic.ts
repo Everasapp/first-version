@@ -3,7 +3,8 @@
  * Syncs with exercise timer; ducks while Evera speaks.
  */
 
-export const WORKOUT_MUSIC_SRC = "/audio/workout-loop.mp3";
+/** Cache-bust when replacing the loop asset. */
+export const WORKOUT_MUSIC_SRC = "/audio/workout-loop.mp3?v=2";
 
 const DUCK_RATIO = 0.18;
 const FADE_MS = 180;

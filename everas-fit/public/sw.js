@@ -75,7 +75,8 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith("/placeholders/") ||
     url.pathname.startsWith("/images/") ||
-    url.pathname.startsWith("/videos/")
+    url.pathname.startsWith("/videos/") ||
+    url.pathname.startsWith("/audio/")
   ) {
     return;
   }
