@@ -3,8 +3,8 @@ import path from "node:path";
 
 export default defineConfig({
   test: {
-    environment: "node",
-    include: ["src/**/*.test.ts"],
+    environment: "happy-dom",
+    include: ["src/**/*.{test,spec}.ts"],
   },
   resolve: {
     alias: {

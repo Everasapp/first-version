@@ -52,9 +52,11 @@ function baseProfile(over: Partial<UserProfile> = {}): UserProfile {
           : 3;
   const { schedule: scheduleOver, ...rest } = over;
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     id: "test",
     name: "Marina",
+    email: "marina@example.com",
+    newsletterOptIn: false,
     ageBand: "50+",
     level: "beginner",
     lifePhase: "menopause_post",

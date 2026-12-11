@@ -12,6 +12,7 @@ Goal: keep Phase 1 / early MVP at €0 beyond Cursor, within free quotas.
 | Local audio files | Workout music (Phase 4) | Storage/bandwidth only if hosted; licensing must be commercial-safe |
 | Professional TTS | Optional later | Paid — requires approval |
 | Push providers | Optional later | May leave free tier — requires approval |
-| R2 incremental cache | Optional OpenNext cache | Free tier available; not enabled in Phase 1 |
+| R2 incremental cache | Optional OpenNext cache | Free tier available; not enabled (SSG uses Static Assets cache) |
+| Cloudflare D1 (`LEADS_DB`) | Newsletter / registration emails | Free tier; no R2/KV/Paid |
 
 No paid APIs are enabled in Phase 1.

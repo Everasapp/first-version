@@ -8,11 +8,14 @@ import {
   clearUserProfile,
   exportProfileBundle,
   getCachedProfileSnapshot,
+  getStayLoggedInPreference,
   importProfileBundle,
   readUserProfile,
+  setStayLoggedInPreference,
   subscribeProfileStorage,
   writeUserProfile,
 } from "@/src/profile/storage";
+import { subscribeStayLoggedIn } from "@/src/profile/sessionPreference";
 import type { ProfileExportBundle, UserProfile } from "@/src/profile/types";
 
 const SERVER_SNAPSHOT = "null";
@@ -58,6 +61,16 @@ export function useUserProfile() {
     if (alsoClearHistory) clearWorkoutHistory();
   }, []);
 
+  const stayLoggedIn = useSyncExternalStore(
+    subscribeStayLoggedIn,
+    getStayLoggedInPreference,
+    () => true,
+  );
+
+  const setStayLoggedIn = useCallback((value: boolean) => {
+    setStayLoggedInPreference(value);
+  }, []);
+
   const exportJson = useCallback((includeHistory = true) => {
     return exportProfileBundle(includeHistory);
   }, []);
@@ -77,6 +90,8 @@ export function useUserProfile() {
     ready,
     profile,
     hasProfile: profile != null,
+    stayLoggedIn,
+    setStayLoggedIn,
     saveProfile,
     updateProfile,
     clearProfile,

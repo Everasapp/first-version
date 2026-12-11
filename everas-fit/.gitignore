@@ -22,7 +22,7 @@ yarn-error.log*
 .pnpm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
-cloudflare-env.d.ts
+# generated types may be committed; keep local overrides out if needed
 
 # Local tunnel binaries (not part of the app)
 .tools/

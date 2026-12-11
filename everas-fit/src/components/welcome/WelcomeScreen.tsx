@@ -12,6 +12,10 @@ import { it } from "@/src/i18n/it";
 import { useDemoSession } from "@/src/hooks/useDemoSession";
 import { usePrefersReducedMotion } from "@/src/hooks/usePrefersReducedMotion";
 import { useUserProfile } from "@/src/hooks/useUserProfile";
+import {
+  getStayLoggedInPreference,
+  setStayLoggedInPreference,
+} from "@/src/profile/storage";
 
 export function WelcomeScreen() {
   const router = useRouter();
@@ -24,7 +28,21 @@ export function WelcomeScreen() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const [stayLoggedIn, setStayLoggedIn] = useState(true);
   const reducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    if (!ready) return;
+    setStayLoggedIn(getStayLoggedInPreference());
+  }, [ready]);
+
+  // Returning users with a valid profile go straight to home.
+  useEffect(() => {
+    if (!ready || !hasProfile) return;
+    if (!getStayLoggedInPreference()) return;
+    enterDemo();
+    router.replace("/home");
+  }, [ready, hasProfile, enterDemo, router]);
 
   const stopVideo = () => {
     stoppedRef.current = true;
@@ -89,7 +107,6 @@ export function WelcomeScreen() {
     startLockRef.current = true;
 
     const startOnce = async () => {
-      // Single playback path only — no HTML autoPlay attribute (avoids double audio).
       video.pause();
       video.currentTime = 0;
       video.volume = 1;
@@ -153,21 +170,31 @@ export function WelcomeScreen() {
       });
       return;
     }
-    // Already playing muted: unmute without restarting (no second stream).
   };
 
   const startProfileCreation = () => {
     stopVideo();
     if (!ready) return;
+    setStayLoggedInPreference(stayLoggedIn);
     router.push("/onboarding");
   };
 
   const goHome = () => {
     stopVideo();
     if (!ready) return;
+    setStayLoggedInPreference(stayLoggedIn);
     enterDemo();
     router.push("/home");
   };
+
+  // While auto-redirecting a remembered session, keep the welcome shell calm.
+  if (ready && hasProfile && stayLoggedIn) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[var(--ef-bg)] text-sm text-[var(--ef-text-secondary)]">
+        {it.common.loading}
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[var(--ef-bg)] text-[var(--ef-text)]">
@@ -248,34 +275,60 @@ export function WelcomeScreen() {
 
           <div className="rounded-2xl border border-[var(--ef-border)] bg-[rgb(21_29_53_/_82%)] p-4 text-center text-sm leading-relaxed text-[var(--ef-text-secondary)]">
             Allenamenti adattivi, progresso chiaro e una guida che ti conosce, pensata per donne
-            adulte dai 18 anni in su. Nessuna email richiesta: il profilo resta su questo
+            adulte dai 18 anni in su. Registrati con nome e email: il programma resta su questo
             dispositivo.
           </div>
         </div>
 
         <div className="mt-5 flex flex-col gap-3">
-          <Button size="lg" className="w-full" onClick={startProfileCreation} disabled={!ready}>
-            {it.welcome.start}
-          </Button>
+          <label className="flex min-h-[44px] items-start gap-3 rounded-2xl border border-[var(--ef-border)] bg-[rgb(21_29_53_/_82%)] px-3 py-3 text-sm text-[var(--ef-text)]">
+            <input
+              type="checkbox"
+              className="mt-1 size-4 accent-[var(--ef-primary)]"
+              checked={stayLoggedIn}
+              onChange={(event) => setStayLoggedIn(event.target.checked)}
+            />
+            <span>
+              <strong className="font-semibold">Resta connessa</strong> su questo dispositivo
+              dopo la registrazione.
+            </span>
+          </label>
+
           {hasProfile ? (
-            <Button size="lg" variant="secondary" className="w-full" onClick={goHome} disabled={!ready}>
-              Vai alla Home
-            </Button>
+            <>
+              <Button size="lg" className="w-full" onClick={goHome} disabled={!ready}>
+                Continua come profilo salvato
+              </Button>
+              <Button
+                size="lg"
+                variant="secondary"
+                className="w-full"
+                onClick={startProfileCreation}
+                disabled={!ready}
+              >
+                Crea un nuovo profilo
+              </Button>
+            </>
           ) : (
-            <Button
-              size="lg"
-              variant="secondary"
-              className="w-full"
-              onClick={startProfileCreation}
-              disabled={!ready}
-            >
-              {it.welcome.login}
-            </Button>
+            <>
+              <Button size="lg" className="w-full" onClick={startProfileCreation} disabled={!ready}>
+                {it.welcome.start}
+              </Button>
+              <Button
+                size="lg"
+                variant="secondary"
+                className="w-full"
+                onClick={startProfileCreation}
+                disabled={!ready}
+              >
+                {it.welcome.login}
+              </Button>
+            </>
           )}
           <p className="text-center text-xs text-[var(--ef-text-secondary)]">
             {hasProfile
-              ? "Profilo trovato su questo browser. Puoi crearne uno nuovo o aprire la Home."
-              : "Crea il tuo profilo locale, senza account email."}
+              ? "Profilo trovato su questo browser."
+              : "Registrati con nome e email. Con «Resta connessa» non dovrai ripetere l’onboarding."}
           </p>
           <p className="text-center text-[10px] leading-relaxed text-[var(--ef-text-secondary)]">
             {PRODUCT.disclaimer}

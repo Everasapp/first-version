@@ -1,6 +1,11 @@
 import { readWorkoutHistory } from "@/src/fitness/storage";
 import { finalizeProfile } from "./defaults";
 import { expandWeekSchedule } from "./schedule";
+import {
+  getProfileStore,
+  readStayLoggedIn,
+  writeStayLoggedIn,
+} from "./sessionPreference";
 import type { ProfileExportBundle, UserProfile } from "./types";
 import { PROFILE_SCHEMA_VERSION } from "./types";
 
@@ -50,11 +55,15 @@ function isLevel(value: unknown): value is UserProfile["level"] {
 
 function normalizeProfile(raw: unknown): UserProfile | null {
   if (!raw || typeof raw !== "object") return null;
-  const parsed = raw as Partial<UserProfile>;
+  const parsed = raw as Partial<UserProfile> & { email?: unknown };
   if (typeof parsed.name !== "string" || !parsed.name.trim()) return null;
   if (!isAgeBand(parsed.ageBand) || !isLevel(parsed.level)) return null;
   if (!Array.isArray(parsed.schedule) || !Array.isArray(parsed.goals)) return null;
   if (!parsed.equipment || typeof parsed.equipment !== "object") return null;
+
+  const emailRaw = typeof parsed.email === "string" ? parsed.email.trim().toLowerCase() : "";
+  // Legacy profiles (pre-email) remain valid; new onboarding requires email.
+  const email = emailRaw.includes("@") ? emailRaw : "";
 
   const lifePhaseRaw = (parsed as { lifePhase?: unknown }).lifePhase;
   const lifePhase =
@@ -68,10 +77,16 @@ function normalizeProfile(raw: unknown): UserProfile | null {
   const interrupted = (parsed as { interruptedSession?: UserProfile["interruptedSession"] })
     .interruptedSession;
 
+  const newsletterOptIn = Boolean(
+    (parsed as { newsletterOptIn?: unknown }).newsletterOptIn,
+  );
+
   return finalizeProfile({
     schemaVersion: PROFILE_SCHEMA_VERSION,
     id: typeof parsed.id === "string" ? parsed.id : undefined,
     name: parsed.name,
+    email,
+    newsletterOptIn,
     ageBand: parsed.ageBand,
     level: parsed.level,
     lifePhase,
@@ -134,32 +149,73 @@ function normalizeProfile(raw: unknown): UserProfile | null {
   });
 }
 
-export function readUserProfile(): UserProfile | null {
-  if (typeof window === "undefined") return null;
+function readRawFrom(store: Storage | null): string | null {
+  if (!store) return null;
   try {
-    const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!raw) return null;
-    return normalizeProfile(JSON.parse(raw));
+    return store.getItem(PROFILE_STORAGE_KEY);
   } catch {
     return null;
   }
 }
 
+export function readUserProfile(): UserProfile | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const preferred = getProfileStore();
+    const rawPreferred = readRawFrom(preferred);
+    if (rawPreferred) {
+      const profile = normalizeProfile(JSON.parse(rawPreferred));
+      if (profile) return profile;
+    }
+
+    // Fallback: other store (e.g. user toggled "resta connessa" or legacy data).
+    const other =
+      preferred === window.localStorage ? window.sessionStorage : window.localStorage;
+    const rawOther = readRawFrom(other);
+    if (rawOther) {
+      const profile = normalizeProfile(JSON.parse(rawOther));
+      if (profile) return profile;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persist profile according to the stay-logged-in flag.
+ * Clears the opposite store so stale copies cannot resurrect after logout/session end.
+ */
 export function writeUserProfile(profile: UserProfile) {
   if (typeof window === "undefined") {
     throw new Error("Salvataggio disponibile solo nel browser.");
   }
   const next = finalizeProfile(profile);
+  const store = getProfileStore();
+  if (!store) {
+    throw new Error(
+      "Memoria del browser non disponibile. Controlla la modalità privata e riprova.",
+    );
+  }
+  const payload = JSON.stringify(next);
   try {
-    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next));
+    store.setItem(PROFILE_STORAGE_KEY, payload);
   } catch {
     throw new Error(
       "Memoria del browser piena o non disponibile. Libera spazio e riprova.",
     );
   }
-  const verified = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+  const verified = store.getItem(PROFILE_STORAGE_KEY);
   if (!verified) {
     throw new Error("Il profilo non risulta salvato. Riprova.");
+  }
+  // Drop the other store copy to avoid conflicting sessions.
+  try {
+    const other =
+      store === window.localStorage ? window.sessionStorage : window.localStorage;
+    other.removeItem(PROFILE_STORAGE_KEY);
+  } catch {
+    // ignore
   }
   emit();
 }
@@ -168,10 +224,26 @@ export function clearUserProfile() {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+    window.sessionStorage.removeItem(PROFILE_STORAGE_KEY);
   } catch {
     // ignore
   }
   emit();
+}
+
+/** Apply stay-logged-in preference and re-seat an existing profile in the right store. */
+export function setStayLoggedInPreference(value: boolean) {
+  const current = readUserProfile();
+  writeStayLoggedIn(value);
+  if (current) {
+    writeUserProfile(current);
+  } else {
+    emit();
+  }
+}
+
+export function getStayLoggedInPreference() {
+  return readStayLoggedIn();
 }
 
 export function exportProfileBundle(includeHistory = true): ProfileExportBundle {

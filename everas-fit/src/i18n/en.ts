@@ -11,7 +11,7 @@ export const en: Dictionary = {
   welcome: {
     start: "Start your journey",
     login: "Sign in",
-    demoHint: "Create your local profile, no email required",
+    demoHint: "Sign up with name and email on this device",
   },
   home: {
     greeting: "Hi",

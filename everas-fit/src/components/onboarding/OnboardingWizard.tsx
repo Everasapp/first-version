@@ -30,6 +30,10 @@ import {
   expandWeekSchedule,
 } from "@/src/profile/schedule";
 import { syncProgramSettingsFromProfile } from "@/src/profile/syncProgramSettings";
+import {
+  getStayLoggedInPreference,
+  setStayLoggedInPreference,
+} from "@/src/profile/storage";
 import type {
   AgeBand,
   EquipmentId,
@@ -42,10 +46,11 @@ import {
   normalizeDraftSchedule,
   validateDraftForStep,
 } from "@/src/profile/validation";
+import { registerLead } from "@/src/lib/leads/registerLead";
 import { SelectableCard } from "./SelectableCard";
 
 const STEPS = [
-  "Nome",
+  "Registrazione",
   "Età",
   "Fase della vita",
   "Livello",
@@ -56,7 +61,7 @@ const STEPS = [
 ] as const;
 
 const EVERA_STEP_MESSAGES = [
-  "Come ti chiami? Userò il tuo nome per accompagnarti passo dopo passo.",
+  "Come ti chiami e qual è la tua email? Così posso salutarti e, se vuoi, tenerti aggiornata.",
   "Seleziona la tua fascia d'età. Non determina il livello: sei tu a scegliere quanto sei preparata.",
   "In quale fase della vita ti trovi? È facoltativo e resta solo su questo dispositivo. Puoi saltare o cancellare quando vuoi.",
   "A che punto ti senti oggi? Scegli il livello con calma: potrai cambiarlo in seguito.",
@@ -76,6 +81,7 @@ export function OnboardingWizard() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<ProfileDraft>(() => createEmptyProfileDraft());
+  const [stayLoggedIn, setStayLoggedIn] = useState(() => getStayLoggedInPreference());
   const errorRef = useRef<HTMLParagraphElement>(null);
 
   const progress = Math.round(((step + 1) / STEPS.length) * 100);
@@ -123,9 +129,17 @@ export function OnboardingWizard() {
 
     setSaving(true);
     try {
+      setStayLoggedInPreference(stayLoggedIn);
       const profile = finalizeProfile(normalized);
       saveProfile(profile);
       syncProgramSettingsFromProfile(profile);
+      // Newsletter / contact list (D1). Local profile already saved if this fails.
+      void registerLead({
+        name: profile.name,
+        email: profile.email,
+        newsletterOptIn: profile.newsletterOptIn,
+        source: "onboarding",
+      });
       enterDemo();
       router.replace("/home");
     } catch (err) {
@@ -228,15 +242,59 @@ export function OnboardingWizard() {
 
         <div className="mt-4 flex flex-1 flex-col gap-3">
           {step === 0 ? (
-            <Input
-              label="Il tuo nome"
-              placeholder="Es. Marina"
-              value={draft.name}
-              autoComplete="given-name"
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, name: event.target.value }))
-              }
-            />
+            <div className="flex flex-col gap-3">
+              <Input
+                label="Il tuo nome"
+                placeholder="Es. Marina"
+                value={draft.name}
+                autoComplete="given-name"
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, name: event.target.value }))
+                }
+              />
+              <Input
+                label="Email"
+                type="email"
+                inputMode="email"
+                placeholder="es. marina@email.it"
+                value={draft.email ?? ""}
+                autoComplete="email"
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, email: event.target.value }))
+                }
+                hint="La usiamo per riconoscerti e, solo se acconsenti, per aggiornamenti EverasFit."
+              />
+              <label className="flex min-h-[44px] items-start gap-3 rounded-[var(--ef-radius-md)] border border-[var(--ef-border)] bg-[var(--ef-elevated)] px-3 py-3 text-sm text-[var(--ef-text)]">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-4 accent-[var(--ef-primary)]"
+                  checked={Boolean(draft.newsletterOptIn)}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      newsletterOptIn: event.target.checked,
+                    }))
+                  }
+                />
+                <span>
+                  Voglio ricevere novità e consigli EverasFit via email (puoi disiscriverti
+                  quando vuoi).
+                </span>
+              </label>
+              <label className="flex min-h-[44px] items-start gap-3 rounded-[var(--ef-radius-md)] border border-[var(--ef-border)] bg-[var(--ef-elevated)] px-3 py-3 text-sm text-[var(--ef-text)]">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-4 accent-[var(--ef-primary)]"
+                  checked={stayLoggedIn}
+                  onChange={(event) => setStayLoggedIn(event.target.checked)}
+                />
+                <span>
+                  <strong className="font-semibold">Resta connessa</strong> su questo
+                  dispositivo. Se disattivi, il profilo resta solo fino alla chiusura del
+                  browser.
+                </span>
+              </label>
+            </div>
           ) : null}
 
           {step === 1 ? (
@@ -387,6 +445,15 @@ export function OnboardingWizard() {
           {step === 7 ? (
             <Card className="space-y-3 p-4">
               <SummaryRow label="Nome" value={draft.name.trim()} />
+              <SummaryRow label="Email" value={(draft.email ?? "").trim()} />
+              <SummaryRow
+                label="Newsletter"
+                value={draft.newsletterOptIn ? "Sì, contattami" : "No"}
+              />
+              <SummaryRow
+                label="Resta connessa"
+                value={stayLoggedIn ? "Sì, su questo dispositivo" : "Solo in questa sessione"}
+              />
               <SummaryRow label="Fascia d'età" value={ageBandLabel(draft.ageBand)} />
               <SummaryRow label="Fase della vita" value={lifePhaseLabel(draft.lifePhase)} />
               <SummaryRow label="Livello" value={levelLabel(draft.level)} />

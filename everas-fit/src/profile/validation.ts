@@ -1,3 +1,4 @@
+import { validateEmail } from "@/src/lib/email";
 import {
   countTrainingDays,
   countWeeklySessions,
@@ -99,6 +100,7 @@ export function validateGoals(draft: ProfileDraft): string | null {
 export function validateProfileComplete(draft: ProfileDraft): string | null {
   return (
     validateName(draft.name) ||
+    validateEmail(draft.email ?? "") ||
     validateSchedule(draft) ||
     validateEquipment(draft) ||
     validateGoals(draft)
@@ -123,7 +125,7 @@ export function validateDraftForStep(
 ): string | null {
   switch (step) {
     case 0:
-      return validateName(draft.name);
+      return validateName(draft.name) || validateEmail(draft.email ?? "");
     case 1:
       return draft.ageBand ? null : "Seleziona una fascia d'età.";
     case 2:

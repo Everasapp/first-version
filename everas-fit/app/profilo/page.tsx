@@ -18,8 +18,16 @@ export default function ProfiloPage() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const { exitDemo } = useDemoSession();
-  const { ready, profile, saveProfile, clearProfile, exportJson, importJson } =
-    useUserProfile();
+  const {
+    ready,
+    profile,
+    stayLoggedIn,
+    setStayLoggedIn,
+    saveProfile,
+    clearProfile,
+    exportJson,
+    importJson,
+  } = useUserProfile();
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,12 +109,24 @@ export default function ProfiloPage() {
             <p className="mt-1 text-sm text-[var(--ef-text-secondary)]">{it.profile.subtitle}</p>
           </div>
 
-          <Card className="space-y-2 p-4">
+          <Card className="space-y-3 p-4">
             <p className="text-sm leading-relaxed text-[var(--ef-text-secondary)]">
-              I tuoi dati sono salvati solo in questo browser. Non c&apos;è sincronizzazione
-              automatica con altri dispositivi e non serve un&apos;email. Usa export/import per
-              trasferire il profilo.
+              Il programma e lo storico restano su questo dispositivo. L&apos;email è salvata
+              anche per eventuali newsletter (solo se hai acconsentito). Usa export/import per
+              trasferire il profilo su un altro browser.
             </p>
+            <label className="flex min-h-[44px] items-start gap-3 text-sm text-[var(--ef-text)]">
+              <input
+                type="checkbox"
+                className="mt-1 size-4 accent-[var(--ef-primary)]"
+                checked={stayLoggedIn}
+                onChange={(event) => setStayLoggedIn(event.target.checked)}
+              />
+              <span>
+                <strong className="font-semibold">Resta connessa</strong> su questo dispositivo.
+                Se la disattivi, alla chiusura del browser dovrai rifare l&apos;accesso.
+              </span>
+            </label>
           </Card>
 
           <ProfileEditor

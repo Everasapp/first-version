@@ -51,6 +51,5 @@ everas-fit/.env*
 everas-fit/.dev.vars
 everas-fit/*.tsbuildinfo
 everas-fit/next-env.d.ts
-everas-fit/cloudflare-env.d.ts
 everas-fit/.tools/
 

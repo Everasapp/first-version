@@ -8,6 +8,14 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "d1_databases": [
+    {
+      "binding": "LEADS_DB",
+      "database_name": "everas-fit-leads",
+      "database_id": "770c9458-edcb-4a48-a0b7-2b5cf7e8567f",
+      "migrations_dir": "migrations"
+    }
+  ],
   "observability": {
     "enabled": false
   }

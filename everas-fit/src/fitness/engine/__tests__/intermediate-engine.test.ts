@@ -16,9 +16,11 @@ function stubProfile(
   ageBand: UserProfile["ageBand"],
 ): UserProfile {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     id: "test-intermediate",
     name: "Test",
+    email: "test@example.com",
+    newsletterOptIn: false,
     ageBand,
     level,
     lifePhase: null,

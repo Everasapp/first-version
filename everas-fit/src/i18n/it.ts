@@ -56,8 +56,8 @@ export const it: Dictionary = {
   },
   welcome: {
     start: "Inizia il tuo percorso",
-    login: "Accedi",
-    demoHint: "Crea il tuo profilo locale, senza email",
+    login: "Registrati",
+    demoHint: "Registrati con nome e email su questo dispositivo",
   },
   home: {
     greeting: "Ciao",

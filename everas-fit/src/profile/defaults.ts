@@ -41,6 +41,8 @@ export function createEmptyProfileDraft(): Omit<
   return {
     schemaVersion: PROFILE_SCHEMA_VERSION,
     name: "",
+    email: "",
+    newsletterOptIn: false,
     ageBand: "50+",
     level: "beginner",
     weeklyFrequency: 3,
@@ -87,6 +89,8 @@ export function finalizeProfile(
     schemaVersion: PROFILE_SCHEMA_VERSION,
     id: draft.id ?? createLocalId(),
     name: draft.name.trim(),
+    email: (draft.email ?? "").trim().toLowerCase(),
+    newsletterOptIn: Boolean(draft.newsletterOptIn),
     ageBand: draft.ageBand,
     level: draft.level,
     weeklyFrequency: derived.weeklyFrequency,

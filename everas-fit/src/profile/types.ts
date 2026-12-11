@@ -3,7 +3,7 @@
  * Schema is versioned for future Supabase migration without email auth in this phase.
  */
 
-export const PROFILE_SCHEMA_VERSION = 2 as const;
+export const PROFILE_SCHEMA_VERSION = 3 as const;
 
 export type AgeBand = "18-29" | "30-39" | "40-49" | "50+";
 
@@ -81,6 +81,10 @@ export type UserProfile = {
   schemaVersion: typeof PROFILE_SCHEMA_VERSION;
   id: string;
   name: string;
+  /** Contact email (also synced to D1 leads for future newsletter). */
+  email: string;
+  /** Explicit opt-in for EverasFit newsletter / product updates. */
+  newsletterOptIn: boolean;
   ageBand: AgeBand;
   level: FitnessLevel;
   /** Optional; never inferred from ageBand alone. */

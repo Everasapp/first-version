@@ -28,6 +28,7 @@ import {
   validateProfileComplete,
 } from "@/src/profile/validation";
 import { finalizeProfile } from "@/src/profile/defaults";
+import { registerLead } from "@/src/lib/leads/registerLead";
 
 const DUMBBELL_PRESETS = [0.5, 1, 1.5, 2, 3, 4, 5];
 
@@ -39,6 +40,8 @@ type Props = {
 function snapshotComparable(profile: UserProfile) {
   return JSON.stringify({
     name: profile.name,
+    email: profile.email,
+    newsletterOptIn: profile.newsletterOptIn,
     ageBand: profile.ageBand,
     level: profile.level,
     lifePhase: profile.lifePhase,
@@ -91,6 +94,12 @@ export function ProfileEditor({ profile, onSave }: Props) {
       });
       const saved = onSave(next) ?? next;
       syncProgramSettingsFromProfile(saved);
+      void registerLead({
+        name: saved.name,
+        email: saved.email,
+        newsletterOptIn: saved.newsletterOptIn,
+        source: "profile",
+      });
       setError(null);
       setMessage("Profilo salvato: livello e calendario aggiornati su questo dispositivo.");
     } finally {
@@ -116,6 +125,30 @@ export function ProfileEditor({ profile, onSave }: Props) {
           value={draft.name}
           onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
         />
+        <Input
+          label="Email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={draft.email ?? ""}
+          onChange={(event) =>
+            setDraft((current) => ({ ...current, email: event.target.value }))
+          }
+        />
+        <label className="flex min-h-[44px] items-start gap-3 text-sm text-[var(--ef-text)]">
+          <input
+            type="checkbox"
+            className="mt-1 size-4 accent-[var(--ef-primary)]"
+            checked={Boolean(draft.newsletterOptIn)}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                newsletterOptIn: event.target.checked,
+              }))
+            }
+          />
+          <span>Voglio ricevere novità EverasFit via email.</span>
+        </label>
 
         <div className="space-y-2">
           <p className="text-sm font-medium text-[var(--ef-text)]">Fascia d&apos;età</p>
