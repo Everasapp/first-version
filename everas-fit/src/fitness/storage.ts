@@ -1,0 +1,208 @@
+import { TOTAL_BODY_BEGINNER } from "./programs/total-body-beginner";
+import type {
+  DifficultyFeedback,
+  ProgramExerciseRef,
+  UserProgramSettings,
+  WeekdayKey,
+  WorkoutSessionRecord,
+} from "./types";
+
+const SETTINGS_KEY = "everasfit-tbb-settings";
+const HISTORY_KEY = "everasfit-workout-history";
+
+const listeners = new Set<() => void>();
+
+/** Cached JSON snapshots for useSyncExternalStore identity stability. */
+let cachedSettingsJson: string | null = null;
+let cachedHistoryJson: string | null = null;
+
+function emit() {
+  cachedSettingsJson = null;
+  cachedHistoryJson = null;
+  listeners.forEach((listener) => listener());
+}
+
+export function getCachedSettingsSnapshot() {
+  if (cachedSettingsJson == null) {
+    cachedSettingsJson = JSON.stringify(readProgramSettings());
+  }
+  return cachedSettingsJson;
+}
+
+export function getCachedHistorySnapshot() {
+  if (cachedHistoryJson == null) {
+    cachedHistoryJson = JSON.stringify(readWorkoutHistory());
+  }
+  return cachedHistoryJson;
+}
+
+export function subscribeFitnessStorage(onChange: () => void) {
+  listeners.add(onChange);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === SETTINGS_KEY || event.key === HISTORY_KEY || event.key === null) {
+      onChange();
+    }
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", onStorage);
+  }
+  return () => {
+    listeners.delete(onChange);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", onStorage);
+    }
+  };
+}
+
+function defaultMainExercises(): ProgramExerciseRef[] {
+  return TOTAL_BODY_BEGINNER.mainExerciseIds.map((exerciseId, order) => ({
+    exerciseId,
+    order,
+    enabled: true,
+  }));
+}
+
+export function createDefaultSettings(now = new Date()): UserProgramSettings {
+  const iso = now.toISOString().slice(0, 10);
+  return {
+    programId: TOTAL_BODY_BEGINNER.id,
+    startDate: iso,
+    weekdays: [0, 1, 3, 4] as WeekdayKey[],
+    scheduledTime: "18:30",
+    sessionsPerWeek: 4,
+    dumbbellKg: 1,
+    useDumbbells: true,
+    setsOverride: null,
+    repsOverride: null,
+    restSec: 75,
+    tempoNote: "Controllato, senza slancio",
+    mainExercises: defaultMainExercises(),
+    warmupExerciseIds: [...TOTAL_BODY_BEGINNER.warmupExerciseIds],
+    cooldownExerciseIds: [...TOTAL_BODY_BEGINNER.cooldownExerciseIds],
+    safetyClearedAt: null,
+    updatedAt: now.toISOString(),
+  };
+}
+
+export function readProgramSettings(): UserProgramSettings {
+  if (typeof window === "undefined") return createDefaultSettings();
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return createDefaultSettings();
+    const parsed = JSON.parse(raw) as Partial<UserProgramSettings>;
+    const base = createDefaultSettings();
+    return {
+      ...base,
+      ...parsed,
+      mainExercises:
+        Array.isArray(parsed.mainExercises) && parsed.mainExercises.length > 0
+          ? parsed.mainExercises
+          : base.mainExercises,
+      warmupExerciseIds: parsed.warmupExerciseIds ?? base.warmupExerciseIds,
+      cooldownExerciseIds: parsed.cooldownExerciseIds ?? base.cooldownExerciseIds,
+      weekdays: (parsed.weekdays as WeekdayKey[] | undefined) ?? base.weekdays,
+    };
+  } catch {
+    return createDefaultSettings();
+  }
+}
+
+export function writeProgramSettings(settings: UserProgramSettings) {
+  if (typeof window === "undefined") return;
+  const next = { ...settings, updatedAt: new Date().toISOString() };
+  try {
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  emit();
+}
+
+export function patchProgramSettings(
+  partial: Partial<UserProgramSettings>,
+): UserProgramSettings {
+  const next = { ...readProgramSettings(), ...partial };
+  writeProgramSettings(next);
+  return next;
+}
+
+export function readWorkoutHistory(): WorkoutSessionRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as WorkoutSessionRecord[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function appendWorkoutSession(record: WorkoutSessionRecord) {
+  if (typeof window === "undefined") return;
+  const history = readWorkoutHistory();
+  // Idempotent: never register the same session id twice (refresh / double submit).
+  if (history.some((item) => item.id === record.id)) return;
+  history.unshift(record);
+  try {
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 200)));
+  } catch {
+    // ignore
+  }
+  emit();
+}
+
+export function clearWorkoutHistory() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(HISTORY_KEY);
+  } catch {
+    // ignore
+  }
+  emit();
+}
+
+export function replaceWorkoutHistory(records: WorkoutSessionRecord[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      HISTORY_KEY,
+      JSON.stringify(Array.isArray(records) ? records.slice(0, 200) : []),
+    );
+  } catch {
+    // ignore
+  }
+  emit();
+}
+
+export function latestFeedback(history = readWorkoutHistory()): DifficultyFeedback | null {
+  for (const session of history) {
+    if (session.overallFeedback) return session.overallFeedback;
+    for (const exercise of session.exercises) {
+      if (exercise.feedback) return exercise.feedback;
+    }
+  }
+  return null;
+}
+
+export function historyStats(history = readWorkoutHistory()) {
+  const completed = history.filter((session) => !session.interruptedForPain).length;
+  const totalMinutes = Math.round(
+    history.reduce((sum, session) => sum + session.durationSec, 0) / 60,
+  );
+  const avgCompletion =
+    history.length === 0
+      ? 0
+      : Math.round(
+          history.reduce((sum, session) => sum + session.completionPercent, 0) /
+            history.length,
+        );
+  const trend = [...history]
+    .reverse()
+    .slice(-8)
+    .map((session, index) => ({
+      label: `S${index + 1}`,
+      value: session.exercises.filter((item) => !item.skipped).length,
+    }));
+  return { completed, totalMinutes, avgCompletion, trend, count: history.length };
+}

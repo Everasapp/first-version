@@ -1,0 +1,53 @@
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import { PRODUCT } from "@/src/content/product";
+import { ServiceWorkerRegister } from "@/src/components/layout/ServiceWorkerRegister";
+import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+  weight: ["400", "500", "600", "700", "800"],
+});
+
+export const metadata: Metadata = {
+  applicationName: PRODUCT.name,
+  title: {
+    default: `${PRODUCT.name} · ${PRODUCT.taglineIt}`,
+    template: `%s · ${PRODUCT.name}`,
+  },
+  description: PRODUCT.welcomeIntro,
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: PRODUCT.name,
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0B1026",
+  colorScheme: "dark",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="it" className={inter.variable}>
+      <body className="min-h-dvh bg-[var(--ef-bg)] antialiased">
+        {children}
+        <ServiceWorkerRegister />
+      </body>
+    </html>
+  );
+}

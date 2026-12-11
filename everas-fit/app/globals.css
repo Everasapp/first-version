@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@import "../src/design/tokens.css";
+
+@theme inline {
+  --color-ef-bg: var(--ef-bg);
+  --color-ef-card: var(--ef-card);
+  --color-ef-elevated: var(--ef-elevated);
+  --color-ef-primary: var(--ef-primary);
+  --color-ef-secondary: var(--ef-secondary);
+  --color-ef-text: var(--ef-text);
+  --color-ef-muted: var(--ef-text-secondary);
+  --color-ef-border: var(--ef-border);
+  --font-sans: var(--ef-font-sans);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--ef-bg);
+  color: var(--ef-text);
+  font-family: var(--ef-font-sans);
+}
+
+body {
+  overflow-x: hidden;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: rgb(34 211 197 / 30%);
+}
+
+@keyframes ef-orb-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.08);
+    filter: brightness(1.12);
+  }
+}
+
+@keyframes ef-orb-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-\[ef-orb-pulse_1\.4s_ease-in-out_infinite\],
+  .animate-\[ef-orb-pulse_2\.4s_ease-in-out_infinite\],
+  .animate-\[ef-orb-ring_1\.8s_ease-in-out_infinite\],
+  .animate-\[ef-orb-ring_1\.8s_ease-in-out_infinite_0\.3s\],
+  .animate-\[ef-orb-ring_2\.8s_ease-in-out_infinite\] {
+    animation: none !important;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+

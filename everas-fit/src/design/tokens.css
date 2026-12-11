@@ -1,0 +1,88 @@
+:root {
+  /* Brand palette — Phase 1 approved tokens */
+  --ef-bg: #0b1026;
+  --ef-card: #151d35;
+  --ef-elevated: #1d2842;
+  --ef-primary: #22d3c5;
+  --ef-primary-strong: #14b8a6;
+  --ef-secondary: #8b5cf6;
+  --ef-secondary-strong: #7c3aed;
+  --ef-text: #f8fafc;
+  --ef-text-secondary: #a4aec4;
+  --ef-border: #293550;
+  --ef-success: #34d399;
+  --ef-error: #f87171;
+  --ef-overlay: rgb(11 16 38 / 72%);
+
+  /* Gradients */
+  --ef-gradient-brand: linear-gradient(135deg, #22d3c5 0%, #8b5cf6 100%);
+  --ef-gradient-card: linear-gradient(160deg, #1d2842 0%, #151d35 55%, #0f1730 100%);
+  --ef-gradient-progress: linear-gradient(90deg, #22d3c5 0%, #8b5cf6 100%);
+
+  /* Typography */
+  --ef-font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --ef-text-xs: 0.75rem;
+  --ef-text-sm: 0.875rem;
+  --ef-text-base: 1rem;
+  --ef-text-lg: 1.125rem;
+  --ef-text-xl: 1.25rem;
+  --ef-text-2xl: 1.5rem;
+  --ef-text-3xl: 1.875rem;
+  --ef-leading-tight: 1.2;
+  --ef-leading-normal: 1.5;
+
+  /* Spacing */
+  --ef-space-1: 0.25rem;
+  --ef-space-2: 0.5rem;
+  --ef-space-3: 0.75rem;
+  --ef-space-4: 1rem;
+  --ef-space-5: 1.25rem;
+  --ef-space-6: 1.5rem;
+  --ef-space-8: 2rem;
+  --ef-space-10: 2.5rem;
+  --ef-space-12: 3rem;
+
+  /* Radius */
+  --ef-radius-sm: 0.5rem;
+  --ef-radius-md: 0.875rem;
+  --ef-radius-lg: 1.25rem;
+  --ef-radius-xl: 1.5rem;
+  --ef-radius-full: 9999px;
+
+  /* Shadows */
+  --ef-shadow-card: 0 10px 30px rgb(0 0 0 / 28%);
+  --ef-shadow-glow: 0 0 24px rgb(34 211 197 / 25%);
+
+  /* Layout */
+  --ef-header-height: 68px;
+  --ef-nav-height: 60px;
+  --ef-sidebar-width: 15rem;
+  --ef-touch-min: 44px;
+  --ef-safe-top: env(safe-area-inset-top, 0px);
+  --ef-safe-right: env(safe-area-inset-right, 0px);
+  --ef-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ef-safe-left: env(safe-area-inset-left, 0px);
+
+  /* Breakpoints documented for CSS usage */
+  --ef-bp-sm: 360px;
+  --ef-bp-md: 768px;
+  --ef-bp-lg: 1024px;
+  --ef-bp-xl: 1440px;
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ef-motion: 0;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

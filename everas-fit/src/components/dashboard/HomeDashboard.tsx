@@ -1,0 +1,370 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { CalendarDays, HeartPulse, Scale } from "lucide-react";
+import { buildFitnessDashboard } from "@/src/fitness/dashboard";
+import { formatItalianDate } from "@/src/lib/format";
+import { it } from "@/src/i18n/it";
+import { Badge } from "@/src/components/ui/Badge";
+import { Button } from "@/src/components/ui/Button";
+import { Card } from "@/src/components/ui/Card";
+import { SimpleLineChart } from "@/src/components/ui/Chart";
+import { Toast } from "@/src/components/ui/Toast";
+import { WorkoutCard } from "@/src/components/ui/WorkoutCard";
+import { MeasurementCard } from "@/src/components/ui/MeasurementCard";
+import { GoalCard } from "@/src/components/dashboard/GoalCard";
+import { WorkoutReminderCard } from "@/src/components/dashboard/WorkoutReminderCard";
+import { EveraAssistant } from "@/src/components/evera/EveraAssistant";
+import { useFitnessData } from "@/src/hooks/useFitnessData";
+import { useUserProfile } from "@/src/hooks/useUserProfile";
+import { useWorkoutReminder } from "@/src/hooks/useWorkoutReminder";
+import { getNextSessionIndex, SESSIONS_PER_LEVEL } from "@/src/fitness/engine/rotation";
+import { goalLabels, levelLabel } from "@/src/profile/labels";
+
+export function HomeDashboard() {
+  const router = useRouter();
+  const now = useMemo(() => new Date(), []);
+  const { settings, history, stats } = useFitnessData();
+  const { profile } = useUserProfile();
+  const [forceKind, setForceKind] = useState<"workout" | "rest" | null>(null);
+
+  const baseline = useMemo(
+    () => buildFitnessDashboard(settings, history, now, profile),
+    [settings, history, now, profile],
+  );
+
+  const data = useMemo(() => {
+    const base = buildFitnessDashboard(settings, history, now, profile);
+    if (!forceKind || forceKind === base.today.kind) return base;
+    return {
+      ...base,
+      today:
+        forceKind === "rest"
+          ? {
+              kind: "rest" as const,
+              title: "Recupero attivo",
+              scheduledTime: "-",
+              plannedDurationMin: 15,
+              muscleGroups: ["Mobilità"],
+              optionalLightActivity:
+                "Camminata leggera o stretching facoltativo (10-15 min).",
+            }
+          : {
+              kind: "workout" as const,
+              title: base.goalLabel,
+              scheduledTime: settings.scheduledTime,
+              plannedDurationMin: 35,
+              muscleGroups: ["Gambe", "Core", "Spalle", "Schiena"],
+            },
+      motivationalMessage:
+        forceKind === "rest"
+          ? `${base.userFirstName}, oggi puoi recuperare. Ascolta il corpo.`
+          : `${base.userFirstName}, anteprima allenamento: Total Body ${base.level} con guida di Evera.`,
+    };
+  }, [settings, history, now, forceKind, profile]);
+
+  const reminderPreview = useMemo(() => {
+    const sessionIndex = profile
+      ? getNextSessionIndex(profile.nextSessionIndexByLevel, profile.level) + 1
+      : 1;
+    const muscles = data.today.muscleGroups.slice(0, 2);
+    const focusLabel =
+      muscles.length >= 2
+        ? `${muscles[0]} e ${muscles[1]?.toLowerCase()}`
+        : muscles[0] ?? data.today.title;
+    return {
+      levelLabel: data.level,
+      sessionLabel: `Sessione ${sessionIndex}/${SESSIONS_PER_LEVEL}`,
+      focusLabel,
+      durationMin: data.today.plannedDurationMin,
+      title: data.today.title,
+    };
+  }, [data.level, data.today.muscleGroups, data.today.plannedDurationMin, data.today.title, profile]);
+
+  const reminder = useWorkoutReminder(profile, reminderPreview);
+  const { setPrompt: setReminderPrompt, snoozeReminder, acceptReminder } = reminder;
+  const reminderDeepLinkHandled = useRef(false);
+
+  useEffect(() => {
+    const openDue = () => {
+      setReminderPrompt({
+        kind: "due",
+        slot: {
+          label: "Allenamento",
+          time: data.today.scheduledTime,
+          kind: "primary",
+        },
+        title: reminderPreview.title,
+        levelLabel: reminderPreview.levelLabel,
+        sessionLabel: reminderPreview.sessionLabel,
+        focusLabel: reminderPreview.focusLabel,
+        durationMin: reminderPreview.durationMin,
+      });
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      const type = event.data?.type;
+      if (type === "EVERASFIT_OPEN_REMINDER") {
+        openDue();
+        return;
+      }
+      if (type === "EVERASFIT_REMINDER_START") {
+        acceptReminder();
+        router.push("/allenamento");
+        return;
+      }
+      if (type === "EVERASFIT_REMINDER_SNOOZE") {
+        const minutes = Number(event.data?.minutes);
+        if (
+          minutes === 10 ||
+          minutes === 20 ||
+          minutes === 30 ||
+          minutes === 40 ||
+          minutes === 50 ||
+          minutes === 60
+        ) {
+          snoozeReminder(minutes);
+        } else {
+          openDue();
+        }
+      }
+    };
+
+    if (!reminderDeepLinkHandled.current && typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("reminder") === "1") {
+        reminderDeepLinkHandled.current = true;
+        window.setTimeout(() => {
+          openDue();
+          router.replace("/home");
+        }, 0);
+      }
+    }
+
+    if (typeof navigator !== "undefined" && navigator.serviceWorker) {
+      navigator.serviceWorker.addEventListener("message", onMessage);
+      return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+    }
+    return undefined;
+  }, [
+    acceptReminder,
+    data.today.scheduledTime,
+    reminderPreview,
+    router,
+    setReminderPrompt,
+    snoozeReminder,
+  ]);
+
+  const todayLabel = useMemo(() => formatItalianDate(now), [now]);
+  const isRestDay = data.today.kind === "rest";
+  const plannedIsRest = baseline.today.kind === "rest";
+  const hasRealHistory = stats.count > 0;
+  const hasProfile = profile != null;
+
+  const workoutBlock = isRestDay ? (
+    <Card className="relative overflow-hidden p-4 ring-1 ring-[rgb(34_211_197_/_18%)]">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_right,rgb(34_211_197_/_16%),transparent_55%)]" />
+      <div className="relative">
+        <Badge tone="neutral">{it.home.restDay}</Badge>
+        <h3 className="mt-2 text-xl font-extrabold tracking-tight text-[var(--ef-text)] sm:text-2xl">
+          {data.today.title}
+        </h3>
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--ef-text-secondary)]">
+          {data.today.optionalLightActivity}
+        </p>
+        <p className="mt-2 text-xs font-medium text-[var(--ef-text-secondary)]">
+          Facoltativo · {data.today.plannedDurationMin} min ·{" "}
+          {data.today.muscleGroups.join(", ")}
+        </p>
+        <Button
+          className="mt-3"
+          variant="secondary"
+          onClick={() => router.push("/allenamento")}
+        >
+          Apri programma
+        </Button>
+      </div>
+    </Card>
+  ) : (
+    <div className="space-y-3">
+      <WorkoutCard
+        title={data.today.title}
+        scheduledTime={data.today.scheduledTime}
+        plannedDurationMin={data.today.plannedDurationMin}
+        muscleGroups={data.today.muscleGroups}
+        level={data.level}
+        onStart={() => router.push("/allenamento")}
+      />
+      {data.today.sessionsOnDay === 2 ? (
+        <Card className="space-y-2 p-4">
+          <div className="flex flex-wrap gap-2">
+            <Badge tone="violet">Seconda sessione</Badge>
+            <Badge tone={data.today.secondaryDone ? "success" : "neutral"}>
+              {data.today.secondaryDone ? "Completata" : "Da fare"}
+            </Badge>
+            <Badge tone={data.today.primaryDone ? "success" : "warning"}>
+              1ª {data.today.primaryDone ? "fatta" : "in sospeso"}
+            </Badge>
+          </div>
+          <h3 className="text-base font-extrabold text-[var(--ef-text)]">
+            {data.today.secondaryTitle ?? "Sessione leggera · mobilità"}
+          </h3>
+          <p className="text-sm text-[var(--ef-text-secondary)]">
+            Orario {data.today.secondaryTime ?? "—"} · mobilità / stretching /
+            respirazione · non avanza il ciclo delle 7
+          </p>
+          {!data.today.secondaryDone ? (
+            <Button variant="secondary" onClick={() => router.push("/allenamento")}>
+              Apri sessione leggera
+            </Button>
+          ) : null}
+        </Card>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 lg:max-w-5xl lg:gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-[11px] font-medium text-[var(--ef-text-secondary)]">
+          {todayLabel} · {it.home.greeting}, {data.userFirstName}
+        </p>
+        <Button
+          variant="ghost"
+          className="shrink-0 px-2 text-xs sm:text-sm"
+          onClick={() =>
+            setForceKind((current) => {
+              if (current === null) return plannedIsRest ? "workout" : "rest";
+              return null;
+            })
+          }
+        >
+          {forceKind === null
+            ? plannedIsRest
+              ? "Anteprima allenamento"
+              : "Anteprima riposo"
+            : "Torna al piano di oggi"}
+        </Button>
+      </div>
+
+      {/* Hero: Allenamento di oggi — first content priority */}
+      {workoutBlock}
+
+      <WorkoutReminderCard
+        prompt={reminder.prompt}
+        permission={reminder.permission}
+        preview={reminderPreview}
+        onEnable={() => {
+          void reminder.enableReminders();
+        }}
+        onAccept={() => {
+          reminder.acceptReminder();
+          router.push("/allenamento");
+        }}
+        onDismiss={reminder.dismissReminder}
+        onSnooze={reminder.snoozeReminder}
+        onPreviewDue={() => {
+          setReminderPrompt({
+            kind: "due",
+            slot: {
+              label: "Allenamento",
+              time: data.today.scheduledTime,
+              kind: "primary",
+            },
+            title: reminderPreview.title,
+            levelLabel: reminderPreview.levelLabel,
+            sessionLabel: reminderPreview.sessionLabel,
+            focusLabel: reminderPreview.focusLabel,
+            durationMin: reminderPreview.durationMin,
+          });
+        }}
+      />
+
+      {profile ? (
+        <div className="flex flex-wrap gap-1.5">
+          <Badge tone="primary">{levelLabel(profile.level)}</Badge>
+          {goalLabels(profile.goals)
+            .slice(0, 2)
+            .map((goal) => (
+              <Badge key={goal} tone="violet">
+                {goal}
+              </Badge>
+            ))}
+        </div>
+      ) : null}
+
+      <EveraAssistant variant="compact" message={data.motivationalMessage} />
+
+      <Toast tone="info">
+        {hasProfile
+          ? hasRealHistory
+            ? "Progressi basati sul tuo storico locale."
+            : `Profilo salvato su questo browser. Adaptive Training Engine (${data.level}) attivo in anteprima locale.`
+          : it.home.demoBanner}
+      </Toast>
+
+      <GoalCard data={data} />
+
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-extrabold tracking-tight text-[var(--ef-text)]">
+            {it.home.myProgress}
+          </h2>
+          <button
+            type="button"
+            className="text-xs font-semibold text-[var(--ef-primary)]"
+            onClick={() => router.push("/progressi")}
+          >
+            {it.home.seeAll}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          <MeasurementCard
+            tone="cyan"
+            icon={<Scale className="size-4" aria-hidden />}
+            value={`${data.progressSummary.workoutsCompleted}/${data.progressSummary.workoutsPlannedToDate}`}
+            label={hasRealHistory || hasProfile ? "Sessioni sett." : "Sessioni (demo)"}
+          />
+          <MeasurementCard
+            tone="violet"
+            icon={<CalendarDays className="size-4" aria-hidden />}
+            value={`${data.progressSummary.adherencePercent}%`}
+            label={hasRealHistory || hasProfile ? "Aderenza sett." : "Aderenza (demo)"}
+          />
+          <MeasurementCard
+            tone="outline"
+            icon={<HeartPulse className="size-4" aria-hidden />}
+            value={
+              data.progressSummary.totalMinutes != null
+                ? `${data.progressSummary.totalMinutes}`
+                : data.measurementReminder
+                  ? `${data.measurementReminder.dueInDays} gg`
+                  : "—"
+            }
+            label={
+              data.progressSummary.totalMinutes != null
+                ? "Minuti (tot.)"
+                : data.measurementReminder
+                  ? "Prossima misura"
+                  : "Minuti"
+            }
+          />
+        </div>
+
+        <Card className="p-3 sm:p-4">
+          <SimpleLineChart
+            points={data.sampleTrend}
+            unit="esercizi completati"
+            caption={
+              hasRealHistory
+                ? `Andamento dalle tue sessioni locali Total Body ${data.level}.`
+                : "Completa la prima sessione per sostituire i dati dimostrativi."
+            }
+          />
+        </Card>
+      </section>
+    </div>
+  );
+}

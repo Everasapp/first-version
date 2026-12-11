@@ -1,0 +1,174 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AppShell } from "@/src/components/layout/AppShell";
+import { DemoGate } from "@/src/components/layout/DemoGate";
+import { ProfileEditor } from "@/src/components/profile/ProfileEditor";
+import { EveraAudioPreferences } from "@/src/components/evera/EveraAudioPreferences";
+import { Button } from "@/src/components/ui/Button";
+import { Card } from "@/src/components/ui/Card";
+import { LoadingState } from "@/src/components/ui/LoadingState";
+import { PRODUCT } from "@/src/content/product";
+import { it } from "@/src/i18n/it";
+import { useDemoSession } from "@/src/hooks/useDemoSession";
+import { useUserProfile } from "@/src/hooks/useUserProfile";
+
+export default function ProfiloPage() {
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const { exitDemo } = useDemoSession();
+  const { ready, profile, saveProfile, clearProfile, exportJson, importJson } =
+    useUserProfile();
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!ready) {
+    return (
+      <DemoGate>
+        <AppShell>
+          <LoadingState label={it.common.loading} />
+        </AppShell>
+      </DemoGate>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <DemoGate>
+        <AppShell>
+          <Card className="space-y-3 p-5">
+            <p className="text-sm text-[var(--ef-text-secondary)]">
+              Nessun profilo locale trovato. Completa l&apos;onboarding per iniziare.
+            </p>
+            <Button onClick={() => router.push("/onboarding")}>Crea profilo</Button>
+          </Card>
+        </AppShell>
+      </DemoGate>
+    );
+  }
+
+  const downloadExport = () => {
+    try {
+      const bundle = exportJson(true);
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `everasfit-profilo-${profile.name.trim() || "export"}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setStatus("Export scaricato.");
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Export non riuscito.");
+    }
+  };
+
+  const onImportFile = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as unknown;
+      importJson(parsed, true);
+      setStatus("Profilo importato su questo browser.");
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Import non riuscito.");
+    }
+  };
+
+  const eraseEverything = () => {
+    const confirmed = window.confirm(
+      "Vuoi cancellare il profilo e lo storico allenamenti su questo browser? L'operazione non si può annullare.",
+    );
+    if (!confirmed) return;
+    clearProfile(true);
+    exitDemo();
+    router.replace("/");
+  };
+
+  return (
+    <DemoGate>
+      <AppShell>
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 lg:max-w-5xl">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-[var(--ef-text)]">
+              {it.profile.title}
+            </h1>
+            <p className="mt-1 text-sm text-[var(--ef-text-secondary)]">{it.profile.subtitle}</p>
+          </div>
+
+          <Card className="space-y-2 p-4">
+            <p className="text-sm leading-relaxed text-[var(--ef-text-secondary)]">
+              I tuoi dati sono salvati solo in questo browser. Non c&apos;è sincronizzazione
+              automatica con altri dispositivi e non serve un&apos;email. Usa export/import per
+              trasferire il profilo.
+            </p>
+          </Card>
+
+          <ProfileEditor
+            key={`${profile.id}-${profile.updatedAt}`}
+            profile={profile}
+            onSave={saveProfile}
+          />
+
+          <EveraAudioPreferences />
+
+          <Card className="space-y-3 p-5">
+            <h2 className="text-base font-semibold text-[var(--ef-text)]">
+              Preferenze musicali
+            </h2>
+            <p className="text-sm text-[var(--ef-text-secondary)]">
+              In arrivo nelle prossime fasi.
+            </p>
+          </Card>
+
+          <Card className="space-y-3 p-5">
+            <h2 className="text-base font-semibold text-[var(--ef-text)]">
+              Backup locale
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={downloadExport}>
+                Esporta profilo e storico
+              </Button>
+              <Button variant="secondary" onClick={() => fileRef.current?.click()}>
+                Importa da file
+              </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(event) => {
+                  void onImportFile(event.target.files?.[0] ?? null);
+                  event.target.value = "";
+                }}
+              />
+            </div>
+            {status ? <p className="text-sm text-[var(--ef-primary)]">{status}</p> : null}
+            {error ? <p className="text-sm text-[var(--ef-error)]">{error}</p> : null}
+          </Card>
+
+          <Card className="space-y-3 p-5">
+            <p className="text-sm text-[var(--ef-text-secondary)]">{PRODUCT.disclaimer}</p>
+            <Button variant="danger" onClick={eraseEverything}>
+              Cancella profilo e storico
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                exitDemo();
+                router.push("/");
+              }}
+            >
+              {it.profile.exitDemo}
+            </Button>
+          </Card>
+        </div>
+      </AppShell>
+    </DemoGate>
+  );
+}

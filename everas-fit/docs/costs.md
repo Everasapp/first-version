@@ -1,0 +1,17 @@
+# Infrastructure cost notes (MVP)
+
+Goal: keep Phase 1 / early MVP at €0 beyond Cursor, within free quotas.
+
+| Service | Use | Cost risk |
+|---|---|---|
+| GitHub | Source control | Free for private repo usage already in place |
+| Cloudflare Workers | Host EverasFit | Free tier has request limits; commercial growth may need paid Workers |
+| Cloudflare DNS | Future `fit.everas.it` | Usually included with domain; no change in Phase 1 |
+| Supabase (shared later) | Auth + DB | Free tier limits; shared Auth quota with EVERAS; health data isolation concerns |
+| Web Speech API | Evera voice (Phase 4) | Browser API, free; quality varies |
+| Local audio files | Workout music (Phase 4) | Storage/bandwidth only if hosted; licensing must be commercial-safe |
+| Professional TTS | Optional later | Paid — requires approval |
+| Push providers | Optional later | May leave free tier — requires approval |
+| R2 incremental cache | Optional OpenNext cache | Free tier available; not enabled in Phase 1 |
+
+No paid APIs are enabled in Phase 1.

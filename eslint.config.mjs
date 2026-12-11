@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Independent EverasFit app — linted from everas-fit/ itself
+    "everas-fit/**",
   ]),
 ]);
 

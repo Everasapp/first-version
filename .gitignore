@@ -39,3 +39,18 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# EverasFit nested app (source is tracked; generated/deps are not)
+everas-fit/node_modules/
+everas-fit/.next/
+everas-fit/.open-next/
+everas-fit/.wrangler/
+everas-fit/out/
+everas-fit/build/
+everas-fit/.env*
+everas-fit/.dev.vars
+everas-fit/*.tsbuildinfo
+everas-fit/next-env.d.ts
+everas-fit/cloudflare-env.d.ts
+everas-fit/.tools/
+
