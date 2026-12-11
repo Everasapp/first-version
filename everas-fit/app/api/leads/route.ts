@@ -1,8 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { normalizeEmail, isValidEmail } from "@/src/lib/email";
 
-export const runtime = "edge";
-
 type LeadBody = {
   name?: unknown;
   email?: unknown;
