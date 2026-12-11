@@ -139,15 +139,6 @@ export default function ProfiloPage() {
 
           <Card className="space-y-3 p-5">
             <h2 className="text-base font-semibold text-[var(--ef-text)]">
-              Preferenze musicali
-            </h2>
-            <p className="text-sm text-[var(--ef-text-secondary)]">
-              In arrivo nelle prossime fasi.
-            </p>
-          </Card>
-
-          <Card className="space-y-3 p-5">
-            <h2 className="text-base font-semibold text-[var(--ef-text)]">
               Backup locale
             </h2>
             <div className="flex flex-wrap gap-2">

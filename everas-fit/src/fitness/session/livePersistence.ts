@@ -27,6 +27,9 @@ export function readLiveSessionSnapshot(): LiveSessionState | null {
     const parsed = JSON.parse(raw) as LiveSessionState;
     if (!parsed || !Array.isArray(parsed.queue) || parsed.queue.length === 0) return null;
     if (parsed.phase === "idle" || parsed.phase === "summary") return null;
+    if (typeof parsed.holdPerSideSec !== "number") {
+      parsed.holdPerSideSec = 0;
+    }
     return parsed;
   } catch {
     return null;

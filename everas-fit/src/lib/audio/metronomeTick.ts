@@ -20,6 +20,10 @@ export function setMetronomeSpeakingDuck(active: boolean): void {
   speakingDuck = active;
 }
 
+export function isMetronomeSpeakingDuck(): boolean {
+  return speakingDuck;
+}
+
 export function unlockMetronomeAudio(): void {
   const ctx = getCtx();
   if (!ctx) return;

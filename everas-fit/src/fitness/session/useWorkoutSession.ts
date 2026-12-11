@@ -14,6 +14,13 @@ import type {
   WorkoutSessionRecord,
 } from "../types";
 import { playMetronomeTick, unlockMetronomeAudio } from "@/src/lib/audio/metronomeTick";
+import {
+  pauseWorkoutMusic,
+  startWorkoutMusic,
+  stopWorkoutMusic,
+  syncWorkoutMusicFromPrefs,
+  unlockWorkoutMusic,
+} from "@/src/lib/audio/workoutMusic";
 import { everaVoice } from "@/src/lib/evera/voice-service";
 import { buildSessionQueue, equipmentForBlock } from "./buildQueue";
 import {
@@ -27,17 +34,22 @@ import {
   restEndMessage,
   restStartMessage,
 } from "./sessionSpeech";
-import type { LateralityResolved } from "../laterality";
+import {
+  isContinuousUnilateralHold,
+  type LateralityResolved,
+} from "../laterality";
 import {
   appendSideLog,
+  continuousSideChangeMessage,
   lateralityForItem,
   sideAnnounceMessage,
   sideSwitchMessage,
 } from "./sessionLaterality";
 
 function currentSideHint(sideIndex: number, lat: LateralityResolved): string {
+  const clock = sideIndex === 0 ? lat.clockLabels.first : lat.clockLabels.second;
   const label = sideIndex === 0 ? lat.sideLabels.first : lat.sideLabels.second;
-  return ` ${label} · lato ${sideIndex + 1} di 2.`;
+  return ` ${clock} · ${label}.`;
 }
 
 function createEmptyLive(): LiveSessionState {
@@ -52,6 +64,7 @@ function createEmptyLive(): LiveSessionState {
     countdownValue: 3,
     restRemainingSec: 0,
     holdRemainingSec: 0,
+    holdPerSideSec: 0,
     sideSwitchRemainingSec: 0,
     sideIndex: 0,
     sidesTotal: 1,
@@ -164,6 +177,11 @@ export function useWorkoutSession() {
   });
   /** Seconds elapsed within the current guided rep (metronome + pacing). */
   const repBeatRef = useRef(0);
+  /** Avoid duplicate mid-hold side-change / end-countdown announcements. */
+  const holdCueRef = useRef({
+    sideChangeSpoken: false,
+    endCounted: new Set<number>(),
+  });
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -183,6 +201,12 @@ export function useWorkoutSession() {
       enabled: prefs.metronomeEnabled,
       volume: prefs.metronomeVolume,
     });
+  }, []);
+
+  const unlockSessionAudio = useCallback(() => {
+    unlockMetronomeAudio();
+    unlockWorkoutMusic();
+    syncWorkoutMusicFromPrefs(everaVoice.getPreferences());
   }, []);
 
   useEffect(() => {
@@ -224,6 +248,39 @@ export function useWorkoutSession() {
       };
     }
   }, [live.phase]);
+
+  /** Music only during active exercise work (+ side switch); never during rest. */
+  useEffect(() => {
+    const workPhase =
+      live.phase === "active_hold" ||
+      live.phase === "active_reps" ||
+      live.phase === "side_switch";
+    if (!workPhase || live.paused) {
+      if (
+        live.phase === "rest" ||
+        live.phase === "feedback" ||
+        live.phase === "summary" ||
+        live.phase === "idle" ||
+        live.phase === "prep" ||
+        live.phase === "confirm_reps" ||
+        live.phase === "pain" ||
+        live.phase === "adjust"
+      ) {
+        stopWorkoutMusic();
+      } else if (live.paused) {
+        pauseWorkoutMusic();
+      }
+      return;
+    }
+    startWorkoutMusic();
+  }, [live.phase, live.paused]);
+
+  useEffect(
+    () => () => {
+      stopWorkoutMusic();
+    },
+    [],
+  );
 
   const speakNow = useCallback((text: string) => {
     void speakRef.current(text);
@@ -380,29 +437,40 @@ export function useWorkoutSession() {
   const beginActiveWork = useCallback(() => {
     const item = currentExercise(liveRef.current);
     if (!item) return;
-    unlockMetronomeAudio();
+    unlockSessionAudio();
     const lat = lateralityForItem(item);
+    const continuous = isContinuousUnilateralHold(lat.protocol, item);
     const sideHint =
-      lat.protocol === "unilateral_sequential" || lat.protocol === "contralateral"
-        ? ` ${currentSideHint(liveRef.current.sideIndex, lat)}`
+      lat.protocol === "unilateral_sequential"
+        ? currentSideHint(continuous ? 0 : liveRef.current.sideIndex, lat)
         : "";
+    holdCueRef.current = { sideChangeSpoken: false, endCounted: new Set() };
+    startWorkoutMusic();
     if (item.durationSec && !item.reps) {
+      const perSide = item.durationSec;
+      const total = continuous ? perSide * 2 : perSide;
       setLive((prev) => ({
         ...prev,
         phase: "active_hold",
-        holdRemainingSec: item.durationSec ?? 0,
-        message: `Mantieni per ${item.durationSec} secondi.${sideHint}`,
+        sideIndex: continuous ? 0 : prev.sideIndex,
+        sidesTotal: continuous ? 2 : prev.sidesTotal,
+        holdPerSideSec: continuous ? perSide : 0,
+        holdRemainingSec: total,
+        message: continuous
+          ? `Mantieni ${perSide} secondi per lato. Totale ${total} secondi.${sideHint}`
+          : `Mantieni per ${perSide} secondi.${sideHint}`,
       }));
     } else {
       repBeatRef.current = 0;
       setLive((prev) => ({
         ...prev,
         phase: "active_reps",
+        holdPerSideSec: 0,
         spokenRep: 0,
         message: `Via. Segui il mio conteggio, senza fretta.${sideHint}`,
       }));
     }
-  }, []);
+  }, [unlockSessionAudio]);
 
   const startCountdown = useCallback(
     async (expectedGen?: number, fromValue = 3) => {
@@ -410,7 +478,7 @@ export function useWorkoutSession() {
       clearTimers();
       if (liveRef.current.paused) return;
       if (gen !== flowGenRef.current) return;
-      unlockMetronomeAudio();
+      unlockSessionAudio();
 
       const startAt = Math.max(1, Math.min(3, fromValue));
       setLive((prev) => ({
@@ -451,7 +519,7 @@ export function useWorkoutSession() {
       if (gen !== flowGenRef.current || liveRef.current.paused) return;
       beginActiveWork();
     },
-    [beginActiveWork, clearTimers, tick],
+    [beginActiveWork, clearTimers, tick, unlockSessionAudio],
   );
 
   const openExercise = useCallback(
@@ -479,8 +547,7 @@ export function useWorkoutSession() {
             ? " Corpo libero per questo blocco."
             : "";
       const lat = lateralityForItem(item);
-      const sequential =
-        lat.protocol === "unilateral_sequential" || lat.protocol === "contralateral";
+      const sequential = lat.protocol === "unilateral_sequential";
       const sidesTotal = sequential ? 2 : 1;
       const parts = buildExerciseIntroParts(item, { blockLabel, equipmentNote });
       const message = parts.map((part) => part.text).join(" ");
@@ -493,6 +560,7 @@ export function useWorkoutSession() {
         setIndex: 0,
         sideIndex: 0,
         sidesTotal,
+        holdPerSideSec: 0,
         sideSwitchRemainingSec: 0,
         spokenRep: 0,
         confirmedReps: item.reps,
@@ -503,7 +571,7 @@ export function useWorkoutSession() {
       });
 
       void (async () => {
-        unlockMetronomeAudio();
+        unlockSessionAudio();
         const ok = await speakSequenceRef.current(parts);
         if (!ok || gen !== flowGenRef.current) return;
         if (liveRef.current.paused) return;
@@ -525,7 +593,7 @@ export function useWorkoutSession() {
         await startCountdown(gen);
       })();
     },
-    [clearTimers, startCountdown],
+    [clearTimers, startCountdown, unlockSessionAudio],
   );
 
   const prepareNextSet = useCallback(
@@ -534,8 +602,7 @@ export function useWorkoutSession() {
       if (!item) return;
       const gen = ++flowGenRef.current;
       const lat = lateralityForItem(item);
-      const sequential =
-        lat.protocol === "unilateral_sequential" || lat.protocol === "contralateral";
+      const sequential = lat.protocol === "unilateral_sequential";
       const message = `Serie ${nextSet + 1} di ${item.sets}. ${item.definition.nameIt}.`;
       setLive({
         ...state,
@@ -543,6 +610,7 @@ export function useWorkoutSession() {
         setIndex: nextSet,
         sideIndex: 0,
         sidesTotal: sequential ? 2 : 1,
+        holdPerSideSec: 0,
         sideSwitchRemainingSec: 0,
         phase: "exercise_intro",
         spokenRep: 0,
@@ -610,6 +678,7 @@ export function useWorkoutSession() {
         countdownValue: 3,
         restRemainingSec: 0,
         holdRemainingSec: 0,
+        holdPerSideSec: 0,
         message: built.prep.everaIntro,
         queue: built.queue,
         logs,
@@ -743,21 +812,71 @@ export function useWorkoutSession() {
         actualReps: number | null;
         durationSecCompleted: number | null;
         skipped?: boolean;
+        /** Continuous hold finished both sides in one timer. */
+        continuousComplete?: boolean;
       },
     ) => {
       const item = currentExercise(state);
       if (!item) return;
       const lat = lateralityForItem(item);
-      const sequential =
-        lat.protocol === "unilateral_sequential" || lat.protocol === "contralateral";
+      const sequential = lat.protocol === "unilateral_sequential";
+      const continuous = isContinuousUnilateralHold(lat.protocol, item);
+
+      stopWorkoutMusic();
+
+      if (payload.continuousComplete && continuous) {
+        const perSide = state.holdPerSideSec || item.durationSec || 0;
+        let withLogs = { ...state };
+        withLogs = {
+          ...withLogs,
+          logs: appendSideLog(
+            { ...withLogs, sideIndex: 0 },
+            lat,
+            {
+              completed: true,
+              skipped: false,
+              actualReps: null,
+              durationSecCompleted: perSide,
+            },
+          ),
+          sideIndex: 0,
+        };
+        withLogs = {
+          ...withLogs,
+          logs: appendSideLog(
+            { ...withLogs, sideIndex: 1 },
+            lat,
+            {
+              completed: true,
+              skipped: false,
+              actualReps: null,
+              durationSecCompleted: perSide,
+            },
+          ),
+          sideIndex: 1,
+          holdRemainingSec: 0,
+          holdPerSideSec: 0,
+          spokenRep: 0,
+        };
+        goToConfirmOrRestAfterSides(withLogs, 1, true);
+        return;
+      }
+
       const logs = appendSideLog(state, lat, {
         completed: !payload.skipped,
         skipped: Boolean(payload.skipped),
         actualReps: payload.actualReps,
         durationSecCompleted: payload.durationSecCompleted,
       });
-      const withLogs = { ...state, logs, holdRemainingSec: 0, spokenRep: 0 };
-      const moreSides = sequential && state.sideIndex + 1 < state.sidesTotal;
+      const withLogs = {
+        ...state,
+        logs,
+        holdRemainingSec: 0,
+        holdPerSideSec: 0,
+        spokenRep: 0,
+      };
+      const moreSides =
+        sequential && !continuous && state.sideIndex + 1 < state.sidesTotal;
 
       if (moreSides) {
         const switchSec = lat.sideSwitchSec;
@@ -789,20 +908,56 @@ export function useWorkoutSession() {
       if (prev.phase !== "active_hold" || prev.paused) return;
       if (prev.holdRemainingSec <= 1) {
         const item = currentExercise(prev);
-        const planned = item?.durationSec ?? 0;
+        const continuous =
+          item != null &&
+          isContinuousUnilateralHold(lateralityForItem(item).protocol, item);
         finishCurrentSide(prev, {
           actualReps: null,
-          durationSecCompleted: planned,
+          durationSecCompleted: continuous
+            ? (prev.holdPerSideSec || item?.durationSec || 0)
+            : (item?.durationSec ?? 0),
+          continuousComplete: continuous,
         });
         return;
       }
+
+      const nextRemaining = prev.holdRemainingSec - 1;
+      const perSide = prev.holdPerSideSec;
+      let nextSide = prev.sideIndex;
+      let message = prev.message;
+
+      if (
+        perSide > 0 &&
+        prev.sideIndex === 0 &&
+        nextRemaining === perSide &&
+        !holdCueRef.current.sideChangeSpoken
+      ) {
+        holdCueRef.current.sideChangeSpoken = true;
+        nextSide = 1;
+        const item = currentExercise(prev);
+        if (item) {
+          const lat = lateralityForItem(item);
+          message = continuousSideChangeMessage(lat);
+          speakNow(message);
+        }
+      }
+
+      if (nextRemaining <= 3 && nextRemaining >= 1) {
+        if (!holdCueRef.current.endCounted.has(nextRemaining)) {
+          holdCueRef.current.endCounted.add(nextRemaining);
+          speakNow(countdownWord(nextRemaining as 1 | 2 | 3));
+        }
+      }
+
       setLive({
         ...prev,
-        holdRemainingSec: prev.holdRemainingSec - 1,
+        sideIndex: nextSide,
+        holdRemainingSec: nextRemaining,
+        message,
       });
     }, 1000);
     return () => window.clearTimeout(id);
-  }, [live.phase, live.paused, live.holdRemainingSec, finishCurrentSide, tick]);
+  }, [live.phase, live.paused, live.holdRemainingSec, finishCurrentSide, tick, speakNow]);
 
   useEffect(() => {
     if (live.phase !== "active_reps" || live.paused) return;
@@ -1042,6 +1197,7 @@ export function useWorkoutSession() {
     const nextPaused = !prev.paused;
     if (nextPaused) {
       pauseVoiceRef.current();
+      pauseWorkoutMusic();
       // Abort in-flight countdown speech so resume can restart from remaining value.
       if (prev.phase === "countdown") {
         flowGenRef.current += 1;
@@ -1052,6 +1208,13 @@ export function useWorkoutSession() {
     }
     resumeVoiceRef.current();
     setLive({ ...prev, paused: false, message: "Riprendiamo." });
+    if (
+      prev.phase === "active_hold" ||
+      prev.phase === "active_reps" ||
+      prev.phase === "side_switch"
+    ) {
+      startWorkoutMusic();
+    }
     if (prev.phase === "countdown") {
       const gen = ++flowGenRef.current;
       const fromValue = Math.max(1, prev.countdownValue || 3);
@@ -1064,6 +1227,42 @@ export function useWorkoutSession() {
     const item = currentExercise(state);
     if (!item) return;
     if (state.sidesTotal <= 1) return;
+    const lat = lateralityForItem(item);
+    const continuous = isContinuousUnilateralHold(lat.protocol, item);
+
+    if (continuous && state.phase === "active_hold") {
+      const perSide = state.holdPerSideSec || item.durationSec || 0;
+      if (state.sideIndex === 0 && state.holdRemainingSec > perSide) {
+        holdCueRef.current.sideChangeSpoken = true;
+        const logs = appendSideLog(state, lat, {
+          completed: false,
+          skipped: true,
+          actualReps: null,
+          durationSecCompleted: Math.max(0, perSide * 2 - state.holdRemainingSec),
+        });
+        const message = continuousSideChangeMessage(lat);
+        setLive({
+          ...state,
+          logs,
+          sideIndex: 1,
+          holdRemainingSec: perSide,
+          message,
+        });
+        speakNow(message);
+        return;
+      }
+      cancelFlow();
+      finishCurrentSide(
+        { ...state, sideIndex: 1 },
+        {
+          actualReps: null,
+          durationSecCompleted: perSide,
+          continuousComplete: true,
+        },
+      );
+      return;
+    }
+
     cancelFlow();
     const elapsed =
       item.durationSec && !item.reps
@@ -1074,7 +1273,7 @@ export function useWorkoutSession() {
       durationSecCompleted: elapsed,
       skipped: true,
     });
-  }, [cancelFlow, finishCurrentSide]);
+  }, [cancelFlow, finishCurrentSide, speakNow]);
 
   const repeatInstructions = useCallback(() => {
     const item = currentExercise(liveRef.current);

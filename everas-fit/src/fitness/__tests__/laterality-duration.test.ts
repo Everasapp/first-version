@@ -25,16 +25,17 @@ describe("laterality catalog coverage", () => {
     expect(resolveLaterality("wu-hip-mobility").protocol).toBe("alternating");
   });
 
-  it("doubles unilateral sequential and contralateral", () => {
+  it("doubles unilateral sequential; contralateral stays one bout", () => {
     expect(resolveLaterality("cd-quad-stretch").sequentialSides).toBe(2);
     expect(resolveLaterality("cd-quad-stretch").protocol).toBe(
       "unilateral_sequential",
     );
+    expect(resolveLaterality("cd-quad-stretch").durationIsPerSide).toBe(true);
     expect(resolveLaterality("ex-bird-dog").protocol).toBe("contralateral");
-    expect(resolveLaterality("ex-bird-dog").sequentialSides).toBe(2);
+    expect(resolveLaterality("ex-bird-dog").sequentialSides).toBe(1);
   });
 
-  it("keeps default side switch at 10 seconds", () => {
+  it("keeps default side switch at 10 seconds for reps sequential", () => {
     expect(resolveLaterality("cd-quad-stretch").sideSwitchSec).toBe(10);
   });
 
@@ -85,7 +86,7 @@ describe("duration uses real laterality", () => {
     const uni = estimateExerciseWorkSec(unilateral);
     // Bilateral: 10 reps * ~3s * 2 sets
     expect(bi).toBe(10 * (getExercise("ex-chair-squat")!.secondsPerRep || 3) * 2);
-    // Unilateral hold: 30s * 2 sides * 2 sets + 10s switch * 2 sets
-    expect(uni).toBe(30 * 2 * 2 + 10 * 2);
+    // Continuous unilateral hold: 30s per side × 2 × 2 sets, no switch pause
+    expect(uni).toBe(30 * 2 * 2);
   });
 });

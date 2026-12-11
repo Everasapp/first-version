@@ -61,6 +61,14 @@ export function readAudioPreferences(): EveraAudioPreferences {
         typeof parsed.metronomeVolume === "number"
           ? clamp(parsed.metronomeVolume, 0, 1)
           : DEFAULT_AUDIO_PREFERENCES.metronomeVolume,
+      musicEnabled:
+        typeof parsed.musicEnabled === "boolean"
+          ? parsed.musicEnabled
+          : DEFAULT_AUDIO_PREFERENCES.musicEnabled,
+      musicVolume:
+        typeof parsed.musicVolume === "number"
+          ? clamp(parsed.musicVolume, 0, 1)
+          : DEFAULT_AUDIO_PREFERENCES.musicVolume,
     };
   } catch {
     return DEFAULT_AUDIO_PREFERENCES;

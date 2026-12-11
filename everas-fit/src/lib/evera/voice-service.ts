@@ -1,4 +1,8 @@
 import { setMetronomeSpeakingDuck } from "@/src/lib/audio/metronomeTick";
+import {
+  setMusicSpeakingDuck,
+  syncWorkoutMusicFromPrefs,
+} from "@/src/lib/audio/workoutMusic";
 import { readAudioPreferences, writeAudioPreferences } from "./preferences";
 import {
   DEFAULT_AUDIO_PREFERENCES,
@@ -19,6 +23,11 @@ import {
 } from "./voice-selection";
 
 type StoreListener = () => void;
+
+function setSpeakingDuck(active: boolean) {
+  setMetronomeSpeakingDuck(active);
+  setMusicSpeakingDuck(active);
+}
 
 function isSpeechSupported() {
   return (
@@ -101,6 +110,7 @@ class EveraVoiceService {
     this.initialized = true;
 
     this.prefs = readAudioPreferences();
+    syncWorkoutMusicFromPrefs(this.prefs);
     this.commit();
 
     if (!isSpeechSupported()) {
@@ -161,6 +171,7 @@ class EveraVoiceService {
 
     this.prefs = next;
     writeAudioPreferences(this.prefs);
+    syncWorkoutMusicFromPrefs(this.prefs);
 
     if (!this.prefs.voiceEnabled) {
       if (
@@ -185,6 +196,7 @@ class EveraVoiceService {
     this.prefs = { ...DEFAULT_AUDIO_PREFERENCES };
     this.ensureDefaultItalianVoicePreference();
     writeAudioPreferences(this.prefs);
+    syncWorkoutMusicFromPrefs(this.prefs);
     if (this.state === "muted") this.state = "idle";
     this.errorMessage = null;
     this.syncActiveVoiceLabel();
@@ -245,7 +257,7 @@ class EveraVoiceService {
 
     if (!this.prefs.voiceEnabled) {
       this.state = "muted";
-      setMetronomeSpeakingDuck(false);
+      setSpeakingDuck(false);
       this.commit();
       return;
     }
@@ -258,7 +270,7 @@ class EveraVoiceService {
     }
 
     this.state = "preparing";
-    setMetronomeSpeakingDuck(true);
+    setSpeakingDuck(true);
     this.commit();
 
     window.speechSynthesis.cancel();
@@ -272,7 +284,7 @@ class EveraVoiceService {
       this.errorMessage = ITALIAN_VOICE_MISSING_MESSAGE;
       this.activeVoiceName = null;
       this.activeVoiceLang = null;
-      setMetronomeSpeakingDuck(false);
+      setSpeakingDuck(false);
       this.commit();
       return;
     }
@@ -298,7 +310,7 @@ class EveraVoiceService {
       if (!utterance.voice || !isItalianLang(utterance.voice.lang)) {
         this.state = "error";
         this.errorMessage = ITALIAN_VOICE_MISSING_MESSAGE;
-        setMetronomeSpeakingDuck(false);
+        setSpeakingDuck(false);
         this.commit();
         return;
       }
@@ -309,7 +321,7 @@ class EveraVoiceService {
           if (settled) return;
           settled = true;
           if (generation === this.speakGeneration) {
-            setMetronomeSpeakingDuck(false);
+            setSpeakingDuck(false);
           }
           resolve();
         };
@@ -317,7 +329,7 @@ class EveraVoiceService {
         utterance.onstart = () => {
           if (generation !== this.speakGeneration) return;
           this.state = "speaking";
-          setMetronomeSpeakingDuck(true);
+          setSpeakingDuck(true);
           this.activeVoiceName = utterance.voice?.name ?? this.activeVoiceName;
           this.activeVoiceLang = utterance.voice?.lang ?? this.activeVoiceLang;
           this.commit();
@@ -345,7 +357,7 @@ class EveraVoiceService {
         };
         utterance.onresume = () => {
           this.state = "speaking";
-          setMetronomeSpeakingDuck(true);
+          setSpeakingDuck(true);
           this.commit();
         };
 
@@ -359,7 +371,7 @@ class EveraVoiceService {
     } catch {
       this.state = "error";
       this.errorMessage = "Si è verificato un errore durante la sintesi vocale.";
-      setMetronomeSpeakingDuck(false);
+      setSpeakingDuck(false);
       this.commit();
     }
   }
@@ -377,7 +389,7 @@ class EveraVoiceService {
     this.pausedByUser = false;
     window.speechSynthesis.resume();
     this.state = "speaking";
-    setMetronomeSpeakingDuck(true);
+    setSpeakingDuck(true);
     this.commit();
   }
 
@@ -385,7 +397,7 @@ class EveraVoiceService {
     this.speakGeneration += 1;
     this.pausedByUser = false;
     this.utterance = null;
-    setMetronomeSpeakingDuck(false);
+    setSpeakingDuck(false);
     if (isSpeechSupported()) {
       window.speechSynthesis.cancel();
     }

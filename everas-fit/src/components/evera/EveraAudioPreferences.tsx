@@ -192,7 +192,7 @@ export function EveraAudioPreferences() {
 
       <label className="flex flex-col gap-2 text-sm">
         <span className="font-medium text-[var(--ef-text)]">
-          Volume · {Math.round(prefs.volume * 100)}%
+          Volume voce · {Math.round(prefs.volume * 100)}%
         </span>
         <input
           type="range"
@@ -204,6 +204,36 @@ export function EveraAudioPreferences() {
           className="accent-[var(--ef-primary)]"
           aria-label="Volume della voce di Evera"
         />
+      </label>
+
+      <Checkbox
+        label="Musica durante gli esercizi"
+        checked={prefs.musicEnabled !== false}
+        onChange={(event) =>
+          setPreferences({ musicEnabled: event.target.checked })
+        }
+      />
+
+      <label className="flex flex-col gap-2 text-sm">
+        <span className="font-medium text-[var(--ef-text)]">
+          Volume musica · {Math.round((prefs.musicVolume ?? 0.45) * 100)}%
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={prefs.musicVolume ?? 0.45}
+          disabled={prefs.musicEnabled === false}
+          onChange={(event) =>
+            setPreferences({ musicVolume: Number(event.target.value) })
+          }
+          className="accent-[var(--ef-primary)]"
+          aria-label="Volume della musica di allenamento"
+        />
+        <span className="text-xs text-[var(--ef-text-secondary)]">
+          Indipendente dalla voce. Si abbassa automaticamente quando parla Evera.
+        </span>
       </label>
 
       <Checkbox

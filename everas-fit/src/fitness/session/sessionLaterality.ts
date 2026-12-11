@@ -63,9 +63,19 @@ export function appendSideLog(
 
 export function sideAnnounceMessage(lat: LateralityResolved, sideIndex: number): string {
   const label = sideIndex === 0 ? lat.sideLabels.first : lat.sideLabels.second;
-  return `Ora lavoriamo sul ${label}. Lato ${sideIndex + 1} di 2.`;
+  const clock = sideIndex === 0 ? lat.clockLabels.first : lat.clockLabels.second;
+  return `Partiamo dal ${label}. ${clock}.`;
 }
 
 export function sideSwitchMessage(lat: LateralityResolved): string {
   return `Primo lato concluso. Cambia posizione: prepara il ${lat.sideLabels.second}. Hai ${lat.sideSwitchSec} secondi.`;
+}
+
+/** Mid-hold continuous flip (no pause timer). */
+export function continuousSideChangeMessage(lat: LateralityResolved): string {
+  return `Cambio, passa al lato sinistro. ${lat.sideLabels.second}.`;
+}
+
+export function clockSideLabel(lat: LateralityResolved, sideIndex: number): "DESTRA" | "SINISTRA" {
+  return sideIndex === 0 ? lat.clockLabels.first : lat.clockLabels.second;
 }

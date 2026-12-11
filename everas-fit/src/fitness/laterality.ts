@@ -1,7 +1,12 @@
 /**
  * Laterality protocol for EverasFit catalog exercises.
- * Unilateral sequential = full work on side 1, switch pause, full work on side 2.
- * Alternating / contralateral = single bout; sides alternate within the set (no duration doubling).
+ *
+ * Unilateral sequential (hold/timer): catalog duration is **per side**.
+ * One continuous cronometro = duration × 2; mid-point flips DESTRA → SINISTRA
+ * without a separate side_switch pause.
+ *
+ * Unilateral sequential (reps): still two sequential bouts with a short switch.
+ * Alternating / contralateral = single bout; continuous side alternation (no ×2).
  */
 
 export type LateralityProtocol =
@@ -20,6 +25,13 @@ export type LateralityResolved = {
   sideSwitchSec: number;
   sideLabels: { first: string; second: string };
   sideIds: { first: SideId; second: SideId };
+  /** Compact timer labels. */
+  clockLabels: { first: "DESTRA"; second: "SINISTRA" };
+  /**
+   * Catalog `durationSec` / `reps` are defined per side when true.
+   * Always true for unilateral_sequential.
+   */
+  durationIsPerSide: boolean;
 };
 
 const DEFAULT_SWITCH_SEC = 10;
@@ -82,10 +94,10 @@ const BY_ID: Record<
     sideLabels: { first: "gamba destra", second: "gamba sinistra" },
   },
 
-  // —— Contralateral pattern (counted as one bout; announce alternate) ——
+  // —— Contralateral / continuous alternation within one bout ——
   "ex-bird-dog": { protocol: "contralateral" },
 
-  // —— Unilateral sequential (full bout per side) ——
+  // —— Unilateral sequential (per-side duration; continuous timer for holds) ——
   "wu-ankle-mobility": {
     protocol: "unilateral_sequential",
     sideLabels: { first: "piede destro", second: "piede sinistro" },
@@ -157,8 +169,7 @@ export function resolveLaterality(
   const mapped = BY_ID[exerciseId];
   const protocol =
     overrides?.laterality ?? mapped?.protocol ?? "bilateral_simultaneous";
-  const sequential =
-    protocol === "unilateral_sequential" || protocol === "contralateral";
+  const sequential = protocol === "unilateral_sequential";
   const labels =
     overrides?.sideLabels ??
     mapped?.sideLabels ??
@@ -174,11 +185,26 @@ export function resolveLaterality(
     sideSwitchSec: Math.max(5, Math.min(30, switchSec)),
     sideLabels: labels,
     sideIds: { first: "right", second: "left" },
+    clockLabels: { first: "DESTRA", second: "SINISTRA" },
+    durationIsPerSide: sequential,
   };
 }
 
 export function lateralityNeedsSequentialSides(protocol: LateralityProtocol): boolean {
-  return protocol === "unilateral_sequential" || protocol === "contralateral";
+  return protocol === "unilateral_sequential";
+}
+
+/** Hold/timer unilateral: one cronometro spanning both sides (no mid pause). */
+export function isContinuousUnilateralHold(
+  protocol: LateralityProtocol,
+  item: { durationSec: number | null; reps: number | null },
+): boolean {
+  return (
+    protocol === "unilateral_sequential" &&
+    item.durationSec != null &&
+    item.durationSec > 0 &&
+    item.reps == null
+  );
 }
 
 export function listLateralityCatalog(): Array<{

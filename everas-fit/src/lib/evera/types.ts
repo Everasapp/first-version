@@ -24,6 +24,10 @@ export type EveraAudioPreferences = {
   metronomeEnabled: boolean;
   /** 0–1 volume for metronome ticks. */
   metronomeVolume: number;
+  /** Instrumental workout loop during active exercise timers. */
+  musicEnabled: boolean;
+  /** 0–1 volume for workout music (independent from Evera voice). */
+  musicVolume: number;
 };
 
 export const DEFAULT_AUDIO_PREFERENCES: EveraAudioPreferences = {
@@ -36,6 +40,8 @@ export const DEFAULT_AUDIO_PREFERENCES: EveraAudioPreferences = {
   animationsEnabled: true,
   metronomeEnabled: true,
   metronomeVolume: 0.35,
+  musicEnabled: true,
+  musicVolume: 0.45,
 };
 
 export type EveraVoiceSnapshot = {

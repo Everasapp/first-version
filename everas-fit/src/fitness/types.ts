@@ -259,7 +259,12 @@ export type LiveSessionState = {
   countdownValue: number;
   restRemainingSec: number;
   holdRemainingSec: number;
-  /** Seconds remaining in side-switch pause. */
+  /**
+   * Per-side hold duration for continuous unilateral timers.
+   * 0 when not in a continuous unilateral hold.
+   */
+  holdPerSideSec: number;
+  /** Seconds remaining in side-switch pause (reps-only sequential). */
   sideSwitchRemainingSec: number;
   /** 0-based side index within unilateral sequential bout. */
   sideIndex: number;

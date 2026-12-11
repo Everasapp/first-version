@@ -2,6 +2,7 @@
 
 import {
   Check,
+  Music2,
   Pause,
   Play,
   RotateCcw,
@@ -17,7 +18,11 @@ import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
 import { ProgressBar } from "@/src/components/ui/ProgressBar";
 import { getExercise } from "@/src/fitness/catalog/exercises";
-import { lateralityForItem } from "@/src/fitness/session/sessionLaterality";
+import { isContinuousUnilateralHold } from "@/src/fitness/laterality";
+import {
+  clockSideLabel,
+  lateralityForItem,
+} from "@/src/fitness/session/sessionLaterality";
 import type { EquipmentId, SessionDifficultyRating } from "@/src/fitness/types";
 import { useEveraVoice } from "@/src/hooks/useEveraVoice";
 import { usePrefersReducedMotion } from "@/src/hooks/usePrefersReducedMotion";
@@ -406,14 +411,21 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
   const lat = current ? lateralityForItem(current) : null;
   const sequentialSides =
     lat != null &&
-    (lat.protocol === "unilateral_sequential" || lat.protocol === "contralateral") &&
+    lat.protocol === "unilateral_sequential" &&
     live.sidesTotal > 1;
-  const sideLabel =
+  const continuousHold =
+    lat != null && current != null && isContinuousUnilateralHold(lat.protocol, current);
+  const sideClock =
+    sequentialSides && lat ? clockSideLabel(lat, live.sideIndex) : null;
+  const sideDetail =
     sequentialSides && lat
       ? live.sideIndex === 0
         ? lat.sideLabels.first
         : lat.sideLabels.second
       : null;
+
+  const musicOn = prefs.musicEnabled !== false;
+  const musicVolume = prefs.musicVolume ?? 0.45;
 
   const phaseMetric = (() => {
     if (!current) return { label: "Timer", value: "—" };
@@ -433,6 +445,12 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
       return {
         label: "Ripetizioni",
         value: `${live.spokenRep}/${current.reps}`,
+      };
+    }
+    if (continuousHold && sideClock) {
+      return {
+        label: `Tenuta · ${sideClock}`,
+        value: formatClock(live.holdRemainingSec),
       };
     }
     return { label: "Tenuta", value: formatClock(live.holdRemainingSec) };
@@ -469,21 +487,54 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
             showLabel
           />
           {live.paused ? <Badge tone="warning">In pausa</Badge> : null}
-          {sideLabel ? (
-            <Badge tone="primary" className="max-w-[42%] truncate">
-              {sideLabel} · {live.sideIndex + 1}/{live.sidesTotal}
+          {sideClock ? (
+            <Badge tone="primary" className="max-w-[48%] truncate">
+              {sideClock}
+              {sideDetail ? ` · ${sideDetail}` : ""}
+              {continuousHold ? "" : ` · ${live.sideIndex + 1}/${live.sidesTotal}`}
             </Badge>
           ) : null}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="ml-auto size-9 shrink-0"
-            aria-label={voiceOn ? "Disattiva voce Evera" : "Attiva voce Evera"}
-            onClick={() => setPreferences({ voiceEnabled: !voiceOn })}
-          >
-            {voiceOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-0.5">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9"
+              aria-label={musicOn ? "Disattiva musica" : "Attiva musica"}
+              onClick={() => setPreferences({ musicEnabled: !musicOn })}
+            >
+              {musicOn ? <Music2 className="size-4" /> : <VolumeX className="size-4" />}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9"
+              aria-label={voiceOn ? "Disattiva voce Evera" : "Attiva voce Evera"}
+              onClick={() => setPreferences({ voiceEnabled: !voiceOn })}
+            >
+              {voiceOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+            </Button>
+          </div>
         </div>
+        {musicOn ? (
+          <label className="flex items-center gap-2 px-0.5 text-xs text-[var(--ef-text-secondary)]">
+            <span className="shrink-0">Musica</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={musicVolume}
+              onChange={(event) =>
+                setPreferences({ musicVolume: Number(event.target.value) })
+              }
+              className="h-1.5 w-full accent-[var(--ef-primary)]"
+              aria-label="Volume musica allenamento"
+            />
+            <span className="w-8 shrink-0 text-right tabular-nums">
+              {Math.round(musicVolume * 100)}
+            </span>
+          </label>
+        ) : null}
 
         <div className="flex flex-wrap gap-1.5 [&_button]:min-h-[36px] [&_button]:gap-1 [&_button]:px-2.5 [&_button]:py-1.5 [&_button]:text-xs [&_svg]:size-3.5">
           {live.phase === "welcome" ? (
@@ -645,7 +696,9 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
                     {sequentialSides ? "Lato" : "Carico"}
                   </p>
                   <p className="mt-0.5 truncate text-sm font-semibold tracking-tight text-[var(--ef-text)]">
-                    {sequentialSides
+                    {sequentialSides && sideClock
+                      ? sideClock
+                      : sequentialSides
                       ? `${live.sideIndex + 1}/${live.sidesTotal}`
                       : current.loadKg != null
                         ? `${current.loadKg} kg`
