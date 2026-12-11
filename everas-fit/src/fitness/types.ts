@@ -172,6 +172,10 @@ export type SessionExerciseLog = {
   plannedSets: number;
   completedSets: number;
   plannedReps: number | null;
+  /**
+   * Per-set guided targets (not manual measurements).
+   * Timer-counted reps are never treated as user-confirmed values.
+   */
   actualReps: number[];
   loadKg: number | null;
   skipped: boolean;
@@ -181,6 +185,8 @@ export type SessionExerciseLog = {
   sides?: SessionSideLog[];
   /** Optional cumulative hold seconds across sides/sets (legacy may omit). */
   durationSecCompleted?: number | null;
+  /** False when the set advanced automatically from the guided timer. */
+  repsMeasured?: boolean;
 };
 
 export type WorkoutSessionRecord = {

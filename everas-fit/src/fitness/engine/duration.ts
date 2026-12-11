@@ -1,4 +1,4 @@
-import { isContinuousUnilateralHold, resolveLaterality } from "../laterality";
+import { resolveLaterality } from "../laterality";
 import type { ResolvedExercise } from "../types";
 
 const DEFAULT_TRANSITION_SEC = 18;
@@ -9,7 +9,7 @@ const COUNTDOWN_SEC = 4;
 /**
  * Effective session duration from resolved content + laterality protocol.
  * No generic bilateral multiplier — unilateral sequential doubles work only.
- * Continuous unilateral holds use one timer (per-side × 2) with no switch pause.
+ * Side changes are immediate (announce only); no mid-set rest pause.
  */
 export function estimateExerciseWorkSec(item: ResolvedExercise): number {
   const sets = Math.max(1, item.sets);
@@ -19,9 +19,6 @@ export function estimateExerciseWorkSec(item: ResolvedExercise): number {
     sideLabels: item.definition.sideLabels,
   });
   const sideBouts = lat.sequentialSides;
-  const continuousHold = isContinuousUnilateralHold(lat.protocol, item);
-  const switchOverhead =
-    sideBouts === 2 && !continuousHold ? lat.sideSwitchSec * sets : 0;
 
   let boutSec = 0;
   if (item.durationSec != null && item.reps == null) {
@@ -33,7 +30,7 @@ export function estimateExerciseWorkSec(item: ResolvedExercise): number {
     boutSec = 30;
   }
 
-  return boutSec * sideBouts * sets + switchOverhead;
+  return boutSec * sideBouts * sets;
 }
 
 export function estimateSessionDurationSec(
@@ -58,10 +55,8 @@ export function estimateSessionDurationSec(
       sideSwitchSec: item.definition.sideSwitchSec,
       sideLabels: item.definition.sideLabels,
     });
-    const continuousHold = isContinuousUnilateralHold(lat.protocol, item);
-    const countdownsPerExercise = continuousHold
-      ? sets
-      : lat.sequentialSides * sets;
+    // One full countdown per set (2nd unilateral side starts with Via only).
+    const countdownsPerExercise = sets;
     const prep = INTRO_ESTIMATE_SEC + COUNTDOWN_SEC * countdownsPerExercise;
 
     total +=

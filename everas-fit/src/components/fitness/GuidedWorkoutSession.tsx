@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Check,
   Music2,
   Pause,
   Play,
@@ -65,40 +64,6 @@ function InfoBlock({ title, children }: { title: string; children: React.ReactNo
       </h3>
       <div className="text-sm leading-relaxed text-[var(--ef-text)]">{children}</div>
     </section>
-  );
-}
-
-function ConfirmRepsPanel({
-  initial,
-  onConfirm,
-}: {
-  initial: number;
-  onConfirm: (value: number) => void;
-}) {
-  const [value, setValue] = useState(initial);
-  return (
-    <div className="space-y-2 rounded-[0.75rem] border border-[var(--ef-border)] bg-[var(--ef-elevated)] p-3">
-      <p className="text-sm font-medium text-[var(--ef-text)]">
-        Quante ripetizioni hai eseguito davvero?
-      </p>
-      <input
-        type="number"
-        min={0}
-        max={30}
-        value={value}
-        onChange={(event) => setValue(Number(event.target.value))}
-        className="min-h-[44px] w-full rounded-[var(--ef-radius-md)] border border-[var(--ef-border)] bg-[var(--ef-bg)] px-3 text-[var(--ef-text)]"
-      />
-      <Button
-        onClick={() => {
-          const fallback = initial;
-          onConfirm(Number.isFinite(value) ? value : fallback);
-        }}
-      >
-        <Check className="size-4" aria-hidden />
-        Conferma ripetizioni
-      </Button>
-    </div>
   );
 }
 
@@ -584,14 +549,6 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
             Esci
           </Button>
         </div>
-
-        {live.phase === "confirm_reps" ? (
-          <ConfirmRepsPanel
-            key={`${live.exerciseIndex}-${live.setIndex}-${live.sideIndex}`}
-            initial={live.confirmedReps ?? current?.reps ?? 0}
-            onConfirm={(value) => session.confirmReps(value)}
-          />
-        ) : null}
 
         {live.phase === "adjust" ? (
           <div className="space-y-2 rounded-[0.75rem] border border-[var(--ef-border)] bg-[var(--ef-elevated)] p-3">

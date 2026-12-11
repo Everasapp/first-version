@@ -35,7 +35,7 @@ describe("laterality catalog coverage", () => {
     expect(resolveLaterality("ex-bird-dog").sequentialSides).toBe(1);
   });
 
-  it("keeps default side switch at 10 seconds for reps sequential", () => {
+  it("keeps sideSwitchSec metadata but flow no longer pauses on it", () => {
     expect(resolveLaterality("cd-quad-stretch").sideSwitchSec).toBe(10);
   });
 
@@ -86,7 +86,7 @@ describe("duration uses real laterality", () => {
     const uni = estimateExerciseWorkSec(unilateral);
     // Bilateral: 10 reps * ~3s * 2 sets
     expect(bi).toBe(10 * (getExercise("ex-chair-squat")!.secondsPerRep || 3) * 2);
-    // Continuous unilateral hold: 30s per side × 2 × 2 sets, no switch pause
+    // Unilateral hold: 30s per side × 2 × 2 sets (immediate side change, no pause)
     expect(uni).toBe(30 * 2 * 2);
   });
 });

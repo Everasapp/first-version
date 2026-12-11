@@ -35,7 +35,6 @@ import {
   restStartMessage,
 } from "./sessionSpeech";
 import {
-  confirmRepsMessage,
   exerciseCompleteMessage,
   setStartMessage,
 } from "./sessionVoicePlan";
@@ -116,23 +115,29 @@ function withLogSlot(state: LiveSessionState): SessionExerciseLog[] {
   return logs;
 }
 
-/** Record a finished set into logs (idempotent for the current setIndex). */
-function recordFinishedSet(
+/**
+ * Record a finished set from the guided timer (idempotent for setIndex).
+ * Stores the planned/guided target for volume continuity — not a manual measurement.
+ */
+function recordGuidedSetComplete(
   state: LiveSessionState,
-  actual: number,
+  guidedTarget: number,
 ): SessionExerciseLog[] {
   const logs = withLogSlot(state);
   const entry = { ...logs[state.exerciseIndex]! };
   const expectedLen = state.setIndex + 1;
   if (entry.actualReps.length >= expectedLen) {
     const nextReps = [...entry.actualReps];
-    nextReps[expectedLen - 1] = actual;
+    nextReps[expectedLen - 1] = guidedTarget;
     entry.actualReps = nextReps;
   } else {
-    entry.actualReps = [...entry.actualReps, actual];
+    entry.actualReps = [...entry.actualReps, guidedTarget];
   }
   entry.completedSets = entry.actualReps.length;
   entry.skipped = false;
+  entry.repsMeasured = false;
+  entry.notes =
+    entry.notes ?? "Completamento guidato: ripetizioni non misurate manualmente.";
   logs[state.exerciseIndex] = entry;
   return logs;
 }
@@ -778,53 +783,53 @@ export function useWorkoutSession() {
     setHasInterrupted(false);
   }, [clearTimers]);
 
-  const goToConfirmOrRestAfterSides = useCallback(
-    (state: LiveSessionState, actual: number, isHold: boolean) => {
-      const logs = recordFinishedSet(state, actual);
+  /** After a full set (both sides if unilateral): rest or next exercise — no confirm UI. */
+  const proceedAfterSetComplete = useCallback(
+    (state: LiveSessionState, isHold: boolean) => {
       const item = currentExercise(state);
       if (!item) return;
-      if (isHold) {
-        const moreSets = state.setIndex + 1 < item.sets;
-        const moreExercises = state.exerciseIndex + 1 < state.queue.length;
-        const nextState = { ...state, logs, confirmedReps: actual, holdRemainingSec: 0 };
-        if (!moreSets) {
-          speakNow(exerciseCompleteMessage(item.definition.nameIt));
-        }
-        if (moreSets || (item.block === "main" && item.restSec > 0 && moreExercises)) {
-          restCueRef.current = {
-            startSpoken: false,
-            tenSpoken: false,
-            counted: new Set(),
-            finishing: false,
-            initialSec: 0,
-          };
-          setLive({
-            ...nextState,
-            phase: "rest",
-            restRemainingSec: item.restSec,
-            message: restStartMessage(item.restSec),
-          });
-          return;
-        }
-        const nextIndex = state.exerciseIndex + 1;
-        if (nextIndex >= state.queue.length) {
-          enterFeedback(nextState);
-        } else {
-          openExercise(nextIndex, nextState);
-        }
-        return;
-      }
-      const confirmMsg = confirmRepsMessage();
-      setLive({
+      stopWorkoutMusic();
+
+      const guidedTarget = isHold ? 1 : (item.reps ?? 0);
+      const logs = recordGuidedSetComplete(state, guidedTarget);
+      const moreSets = state.setIndex + 1 < item.sets;
+      const moreExercises = state.exerciseIndex + 1 < state.queue.length;
+      const nextState = {
         ...state,
         logs,
+        confirmedReps: guidedTarget,
         holdRemainingSec: 0,
-        phase: "confirm_reps",
-        confirmedReps: actual,
-        message:
-          "Ho contato le ripetizioni guidate. Ora indica quante ne hai eseguite davvero.",
-      });
-      speakNow(confirmMsg);
+        holdPerSideSec: 0,
+        spokenRep: 0,
+      };
+
+      if (!moreSets) {
+        speakNow(exerciseCompleteMessage(item.definition.nameIt));
+      }
+
+      if (moreSets || (item.block === "main" && item.restSec > 0 && moreExercises)) {
+        restCueRef.current = {
+          startSpoken: false,
+          tenSpoken: false,
+          counted: new Set(),
+          finishing: false,
+          initialSec: 0,
+        };
+        setLive({
+          ...nextState,
+          phase: "rest",
+          restRemainingSec: item.restSec,
+          message: restStartMessage(item.restSec),
+        });
+        return;
+      }
+
+      const nextIndex = state.exerciseIndex + 1;
+      if (nextIndex >= state.queue.length) {
+        enterFeedback(nextState);
+      } else {
+        openExercise(nextIndex, nextState);
+      }
     },
     [enterFeedback, openExercise, speakNow],
   );
@@ -845,8 +850,6 @@ export function useWorkoutSession() {
       const lat = lateralityForItem(item);
       const sequential = lat.protocol === "unilateral_sequential";
       const continuous = isContinuousUnilateralHold(lat.protocol, item);
-
-      stopWorkoutMusic();
 
       if (payload.continuousComplete && continuous) {
         const perSide = state.holdPerSideSec || item.durationSec || 0;
@@ -882,14 +885,15 @@ export function useWorkoutSession() {
           holdPerSideSec: 0,
           spokenRep: 0,
         };
-        goToConfirmOrRestAfterSides(withLogs, 1, true);
+        proceedAfterSetComplete(withLogs, true);
         return;
       }
 
+      // Guided timer counts are not stored as measured reps.
       const logs = appendSideLog(state, lat, {
         completed: !payload.skipped,
         skipped: Boolean(payload.skipped),
-        actualReps: payload.actualReps,
+        actualReps: null,
         durationSecCompleted: payload.durationSecCompleted,
       });
       const withLogs = {
@@ -903,24 +907,33 @@ export function useWorkoutSession() {
         sequential && !continuous && state.sideIndex + 1 < state.sidesTotal;
 
       if (moreSides) {
-        const switchSec = lat.sideSwitchSec;
+        // Immediate side change: music keeps playing, no rest, no confirm.
+        const nextSide = state.sideIndex + 1;
+        const gen = ++flowGenRef.current;
+        const changeMsg = sideSwitchMessage(lat);
+        holdCueRef.current = { sideChangeSpoken: false, endCounted: new Set() };
+        repBeatRef.current = 0;
         setLive({
           ...withLogs,
-          phase: "side_switch",
-          sideSwitchRemainingSec: switchSec,
-          message: sideSwitchMessage(lat),
+          sideIndex: nextSide,
+          sideSwitchRemainingSec: 0,
+          phase: "exercise_explain",
+          message: changeMsg,
         });
-        void speakRef.current(sideSwitchMessage(lat));
+        void (async () => {
+          await speakRef.current(changeMsg);
+          if (gen !== flowGenRef.current || liveRef.current.paused) return;
+          await speakRef.current("Via!");
+          if (gen !== flowGenRef.current || liveRef.current.paused) return;
+          beginActiveWork();
+        })();
         return;
       }
 
-      const actual =
-        payload.actualReps ??
-        (payload.durationSecCompleted != null ? 1 : item.reps ?? 1);
       const isHold = Boolean(item.durationSec && !item.reps);
-      goToConfirmOrRestAfterSides(withLogs, actual, isHold);
+      proceedAfterSetComplete(withLogs, isHold);
     },
-    [goToConfirmOrRestAfterSides],
+    [beginActiveWork, proceedAfterSetComplete],
   );
 
   useEffect(() => {
@@ -1185,47 +1198,14 @@ export function useWorkoutSession() {
     // cannot cancel an in-flight rest and silence the next set.
   }, [live.phase, live.paused, tick]);
 
+  /** Legacy entry point — auto flow no longer stops on confirm_reps. */
   const confirmReps = useCallback(
-    (actual: number) => {
+    (_actual: number) => {
       const state = liveRef.current;
-      const item = currentExercise(state);
-      if (!item) return;
-      const safeActual = Number.isFinite(actual) ? Math.max(0, actual) : item.reps ?? 1;
-      const logs = recordFinishedSet(state, safeActual);
-
-      const moreSets = state.setIndex + 1 < item.sets;
-      const moreExercises = state.exerciseIndex + 1 < state.queue.length;
-      const nextState = { ...state, logs, confirmedReps: safeActual };
-
-      if (!moreSets) {
-        speakNow(exerciseCompleteMessage(item.definition.nameIt));
-      }
-
-      if (moreSets || (item.block === "main" && item.restSec > 0 && moreExercises)) {
-        restCueRef.current = {
-          startSpoken: false,
-          tenSpoken: false,
-          counted: new Set(),
-          finishing: false,
-          initialSec: 0,
-        };
-        setLive({
-          ...nextState,
-          phase: "rest",
-          restRemainingSec: item.restSec,
-          message: restStartMessage(item.restSec),
-        });
-        return;
-      }
-
-      const nextIndex = state.exerciseIndex + 1;
-      if (nextIndex >= state.queue.length) {
-        enterFeedback(nextState);
-      } else {
-        openExercise(nextIndex, nextState);
-      }
+      if (state.phase !== "confirm_reps") return;
+      proceedAfterSetComplete(state, false);
     },
-    [openExercise, enterFeedback, speakNow],
+    [proceedAfterSetComplete],
   );
 
   const togglePause = useCallback(() => {

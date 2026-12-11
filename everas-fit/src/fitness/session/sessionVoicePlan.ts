@@ -18,7 +18,7 @@ export type VoicePlanItem = {
 
 /**
  * Expected Evera announcement *kinds* across all sets for regression tests.
- * Does not drive the live session — documents the required multi-set voice contract.
+ * Hands-free: no confirm_reps; unilateral side change has no rest pause.
  */
 export type VoiceCueKind =
   | "set_start"
@@ -26,8 +26,6 @@ export type VoiceCueKind =
   | "countdown"
   | "rep"
   | "side_change"
-  | "side_switch_pause"
-  | "confirm_reps"
   | "rest_start"
   | "rest_end"
   | "exercise_done";
@@ -48,21 +46,10 @@ export function buildMultiSetVoiceCuePlan(item: VoicePlanItem): VoiceCueKind[] {
     } else if (item.reps != null) {
       for (let side = 0; side < sides; side += 1) {
         if (side > 0) {
-          cues.push("side_switch_pause");
-          cues.push("side_start");
-          cues.push("countdown");
+          cues.push("side_change");
+          // Immediate Via on second side (no full countdown / no rest).
         }
         cues.push("rep");
-      }
-      cues.push("confirm_reps");
-    } else if (sequential && !continuous) {
-      // duration per side with pause (legacy path; holds now continuous)
-      for (let side = 0; side < sides; side += 1) {
-        if (side > 0) {
-          cues.push("side_switch_pause");
-          cues.push("side_start");
-          cues.push("countdown");
-        }
       }
     }
 
@@ -81,15 +68,10 @@ export function setStartMessage(setIndex: number, sets: number, nameIt: string):
   return `Serie ${setIndex + 1} di ${sets}. ${nameIt}. Preparati.`;
 }
 
-export function confirmRepsMessage(): string {
-  return "Conteggio guidato concluso. Dimmi quante ripetizioni hai completato davvero.";
-}
-
 export function exerciseCompleteMessage(nameIt: string): string {
   return `Esercizio ${nameIt} completato.`;
 }
 
-/** Sanity helpers used by session + tests. */
 export function expectedSideChangeCopy(lat: LateralityResolved): string {
   return continuousSideChangeMessage(lat);
 }

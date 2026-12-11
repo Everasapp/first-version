@@ -68,10 +68,10 @@ export function sideAnnounceMessage(lat: LateralityResolved, sideIndex: number):
 }
 
 export function sideSwitchMessage(lat: LateralityResolved): string {
-  return `Primo lato concluso. Cambia posizione: prepara il ${lat.sideLabels.second}. Hai ${lat.sideSwitchSec} secondi.`;
+  return `Cambio, passa al ${lat.sideLabels.second}.`;
 }
 
-/** Mid-hold continuous flip (no pause timer). */
+/** Mid-hold / mid-set flip without rest pause. */
 export function continuousSideChangeMessage(lat: LateralityResolved): string {
   return `Cambio, passa al lato sinistro. ${lat.sideLabels.second}.`;
 }
