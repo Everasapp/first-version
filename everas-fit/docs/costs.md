@@ -14,6 +14,7 @@ Goal: keep Phase 1 / early MVP at €0 beyond Cursor, within free quotas.
 | Web Push (VAPID) + Cron | Workout reminders via D1 + Workers | Free; ~1.4k cron req/day + per-notification fetch; no paid vendor |
 | Push providers (OneSignal etc.) | Not used | Would leave free tier — not approved |
 | R2 incremental cache | Optional OpenNext cache | Free tier available; not enabled (SSG uses Static Assets cache) |
-| Cloudflare D1 (`LEADS_DB`) | Newsletter / registration emails | Free tier; no R2/KV/Paid |
+| Cloudflare D1 (`LEADS_DB`) | Leads + auth sessions + user sync blobs | Free tier (5M reads / 100k writes / day) |
+| Resend (transactional email) | OTP login codes only | Free tier (≤100/day); API key required — not a Cloudflare paid upgrade |
 
 No paid APIs are enabled in Phase 1.

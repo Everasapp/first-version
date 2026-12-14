@@ -6,4 +6,7 @@ interface CloudflareEnv {
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
   CRON_SECRET?: string;
+  AUTH_SECRET?: string;
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
 }

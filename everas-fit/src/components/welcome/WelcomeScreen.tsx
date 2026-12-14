@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Play, Square } from "lucide-react";
+import { AuthEmailPanel } from "@/src/components/auth/AuthEmailPanel";
 import { BrandLogo } from "@/src/components/layout/BrandLogo";
 import { Button } from "@/src/components/ui/Button";
 import { Badge } from "@/src/components/ui/Badge";
@@ -12,15 +13,19 @@ import { it } from "@/src/i18n/it";
 import { useDemoSession } from "@/src/hooks/useDemoSession";
 import { usePrefersReducedMotion } from "@/src/hooks/usePrefersReducedMotion";
 import { useUserProfile } from "@/src/hooks/useUserProfile";
+import { fetchAuthMe } from "@/src/lib/auth/client";
+import { pullRemoteToLocal } from "@/src/lib/sync/engine";
 import {
   getStayLoggedInPreference,
   setStayLoggedInPreference,
 } from "@/src/profile/storage";
 
+type WelcomeMode = "home" | "login" | "link_local";
+
 export function WelcomeScreen() {
   const router = useRouter();
   const { enterDemo } = useDemoSession();
-  const { ready, hasProfile } = useUserProfile();
+  const { ready, hasProfile, profile } = useUserProfile();
   const videoRef = useRef<HTMLVideoElement>(null);
   const startLockRef = useRef(false);
   /** When true, ignore any pending autoplay/play() promises. */
@@ -29,6 +34,8 @@ export function WelcomeScreen() {
   const [muted, setMuted] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [stayLoggedIn, setStayLoggedIn] = useState(true);
+  const [mode, setMode] = useState<WelcomeMode>("home");
+  const [authChecking, setAuthChecking] = useState(true);
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
@@ -36,12 +43,30 @@ export function WelcomeScreen() {
     setStayLoggedIn(getStayLoggedInPreference());
   }, [ready]);
 
-  // Returning users with a valid profile go straight to home.
+  // Session cookie first: restore account across browsers / PWA.
   useEffect(() => {
-    if (!ready || !hasProfile) return;
-    if (!getStayLoggedInPreference()) return;
-    enterDemo();
-    router.replace("/home");
+    if (!ready) return;
+    let cancelled = false;
+    void (async () => {
+      const auth = await fetchAuthMe();
+      if (cancelled) return;
+      if (auth.authenticated && auth.user) {
+        await pullRemoteToLocal(auth.user).catch(() => null);
+        if (cancelled) return;
+        setStayLoggedInPreference(true);
+        enterDemo();
+        router.replace("/home");
+        return;
+      }
+      setAuthChecking(false);
+      // Local-only returning user: stay on welcome so Accedi / Collega are visible.
+      if (hasProfile && getStayLoggedInPreference()) {
+        // Keep local shortcut but do not hide Accedi.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [ready, hasProfile, enterDemo, router]);
 
   const stopVideo = () => {
@@ -187,8 +212,7 @@ export function WelcomeScreen() {
     router.push("/home");
   };
 
-  // While auto-redirecting a remembered session, keep the welcome shell calm.
-  if (ready && hasProfile && stayLoggedIn) {
+  if (!ready || authChecking) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[var(--ef-bg)] text-sm text-[var(--ef-text-secondary)]">
         {it.common.loading}
@@ -274,62 +298,88 @@ export function WelcomeScreen() {
           </p>
 
           <div className="rounded-2xl border border-[var(--ef-border)] bg-[rgb(21_29_53_/_82%)] p-4 text-center text-sm leading-relaxed text-[var(--ef-text-secondary)]">
-            Allenamenti adattivi, progresso chiaro e una guida che ti conosce, pensata per donne
-            adulte dai 18 anni in su. Registrati con nome e email: il programma resta su questo
-            dispositivo.
+            Allenamenti adattivi e progresso chiaro. Con l&apos;account EverasFit ritrovi
+            programma e storico su iPhone, Android, desktop e PWA — non solo su questo browser.
           </div>
         </div>
 
         <div className="mt-5 flex flex-col gap-3">
-          <label className="flex min-h-[44px] items-start gap-3 rounded-2xl border border-[var(--ef-border)] bg-[rgb(21_29_53_/_82%)] px-3 py-3 text-sm text-[var(--ef-text)]">
-            <input
-              type="checkbox"
-              className="mt-1 size-4 accent-[var(--ef-primary)]"
-              checked={stayLoggedIn}
-              onChange={(event) => setStayLoggedIn(event.target.checked)}
+          {mode === "login" || mode === "link_local" ? (
+            <AuthEmailPanel
+              mode={mode === "link_local" ? "link_local" : "login"}
+              initialEmail={profile?.email || ""}
+              title={mode === "link_local" ? "Collega il profilo locale" : "Accedi"}
+              subtitle={
+                mode === "link_local"
+                  ? "Verifica l’email già usata in onboarding: trasferiamo profilo e storico al tuo account senza ripetere l’onboarding."
+                  : "Hai già un account? Inserisci l’email: ti inviamo un codice di accesso (niente password)."
+              }
+              onSuccess={() => {
+                setStayLoggedInPreference(stayLoggedIn);
+                enterDemo();
+                router.replace("/home");
+              }}
+              onCancel={() => setMode("home")}
             />
-            <span>
-              <strong className="font-semibold">Resta connessa</strong> su questo dispositivo
-              dopo la registrazione.
-            </span>
-          </label>
-
-          {hasProfile ? (
-            <>
-              <Button size="lg" className="w-full" onClick={goHome} disabled={!ready}>
-                Continua come profilo salvato
-              </Button>
-              <Button
-                size="lg"
-                variant="secondary"
-                className="w-full"
-                onClick={startProfileCreation}
-                disabled={!ready}
-              >
-                Crea un nuovo profilo
-              </Button>
-            </>
           ) : (
             <>
-              <Button size="lg" className="w-full" onClick={startProfileCreation} disabled={!ready}>
-                {it.welcome.start}
-              </Button>
-              <Button
-                size="lg"
-                variant="secondary"
-                className="w-full"
-                onClick={startProfileCreation}
-                disabled={!ready}
-              >
-                {it.welcome.login}
-              </Button>
+              <label className="flex min-h-[44px] items-start gap-3 rounded-2xl border border-[var(--ef-border)] bg-[rgb(21_29_53_/_82%)] px-3 py-3 text-sm text-[var(--ef-text)]">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-4 accent-[var(--ef-primary)]"
+                  checked={stayLoggedIn}
+                  onChange={(event) => setStayLoggedIn(event.target.checked)}
+                />
+                <span>
+                  <strong className="font-semibold">Resta connessa</strong> su questo dispositivo
+                  dopo l&apos;accesso.
+                </span>
+              </label>
+
+              {hasProfile ? (
+                <>
+                  <Button size="lg" className="w-full" onClick={goHome}>
+                    Continua su questo dispositivo
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    className="w-full"
+                    onClick={() => setMode("link_local")}
+                  >
+                    Collega account e sincronizza
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="ghost"
+                    className="w-full"
+                    onClick={() => setMode("login")}
+                  >
+                    Accedi con un&apos;altra email
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button size="lg" className="w-full" onClick={startProfileCreation}>
+                    Inizia il tuo percorso
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    className="w-full"
+                    onClick={() => setMode("login")}
+                  >
+                    Hai già un account? Accedi
+                  </Button>
+                </>
+              )}
+              <p className="text-center text-xs text-[var(--ef-text-secondary)]">
+                {hasProfile
+                  ? "Profilo trovato solo su questo browser. Collegalo a un account per usarlo anche da Safari, PWA o altri dispositivi."
+                  : "Nuove utenti: onboarding personalizzato. Già registrata: Accedi con codice email."}
+              </p>
             </>
           )}
-          <p className="text-center text-xs text-[var(--ef-text-secondary)]">
-            {hasProfile
-              ? "Profilo trovato su questo browser."
-              : "Registrati con nome e email. Con «Resta connessa» non dovrai ripetere l’onboarding."}
-          </p>
           <p className="text-center text-[10px] leading-relaxed text-[var(--ef-text-secondary)]">
             {PRODUCT.disclaimer}
           </p>

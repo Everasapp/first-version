@@ -7,6 +7,7 @@ import { AppHeader } from "./AppHeader";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import { Modal } from "@/src/components/ui/Modal";
+import { SyncBootstrap } from "@/src/components/auth/SyncBootstrap";
 import { PWAInstallBanner } from "@/src/components/pwa/PWAInstallBanner";
 import { PWA_OPEN_INSTALL_EVENT } from "@/src/lib/pwa/install";
 import { it } from "@/src/i18n/it";
@@ -52,6 +53,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <BottomNav />
         </div>
       </div>
+
+      <SyncBootstrap />
 
       <PWAInstallBanner
         forceOpen={forceInstall}

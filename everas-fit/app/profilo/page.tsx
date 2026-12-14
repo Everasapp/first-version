@@ -7,6 +7,7 @@ import { DemoGate } from "@/src/components/layout/DemoGate";
 import { ProfileEditor } from "@/src/components/profile/ProfileEditor";
 import { EveraAudioPreferences } from "@/src/components/evera/EveraAudioPreferences";
 import { PWAInstallSettings } from "@/src/components/pwa/PWAInstallSettings";
+import { AccountSection } from "@/src/components/auth/AccountSection";
 import { WorkoutReminderSettings } from "@/src/components/profile/WorkoutReminderSettings";
 import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
@@ -111,11 +112,13 @@ export default function ProfiloPage() {
             <p className="mt-1 text-sm text-[var(--ef-text-secondary)]">{it.profile.subtitle}</p>
           </div>
 
+          <AccountSection />
+
           <Card className="space-y-3 p-4">
             <p className="text-sm leading-relaxed text-[var(--ef-text-secondary)]">
-              Il programma e lo storico restano su questo dispositivo. L&apos;email è salvata
-              anche per eventuali newsletter (solo se hai acconsentito). Usa export/import per
-              trasferire il profilo su un altro browser.
+              Con l&apos;account sincronizzato, profilo e storico ti seguono su altri dispositivi.
+              Resta comunque un salvataggio locale per l&apos;uso offline. Export/import è il
+              backup manuale di emergenza.
             </p>
             <label className="flex min-h-[44px] items-start gap-3 text-sm text-[var(--ef-text)]">
               <input
