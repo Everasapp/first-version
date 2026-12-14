@@ -104,8 +104,10 @@ export function useWorkoutReminder(
       const ctx = contextRef.current;
       markFiredToday(key, dayKey());
       await showWorkoutNotification({
-        title: "È il momento di allenarti!",
-        body: `${ctx.focusLabel} · ${ctx.durationMin} min — Evera ti aspetta`,
+        title: "È ora di allenarti! 💪",
+        body: ctx.title
+          ? `${ctx.title}. Evera ti aspetta per il tuo allenamento di oggi. Sei pronta?`
+          : "Evera ti aspetta per il tuo allenamento di oggi. Sei pronta?",
         tag: `everasfit-${slot.kind}`,
       });
       openDue(slot);

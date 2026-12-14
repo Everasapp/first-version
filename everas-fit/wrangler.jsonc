@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "everas-fit",
-  "main": ".open-next/worker.js",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-28",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
@@ -16,6 +16,14 @@
       "migrations_dir": "migrations"
     }
   ],
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "vars": {
+    "APP_BASE_URL": "https://everas-fit.m-canalis.workers.dev",
+    "VAPID_PUBLIC_KEY": "BBd8kkHODBLAXJ_KkYKVWWth1Hco_Zr0NpMqxhLvJrskDm2ckH0LJB1hSPG23I0cySWI7MFODXwR9XxKyc0vGJ0",
+    "VAPID_SUBJECT": "mailto:hello@everas.it"
+  },
   "observability": {
     "enabled": false
   }

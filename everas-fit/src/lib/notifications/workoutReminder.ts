@@ -1,6 +1,6 @@
 /**
- * Local workout reminders via Web Notifications + service worker.
- * Free-tier / no push server — works while the PWA is installed or the tab can schedule.
+ * In-app workout reminder helpers (permission + local notification display).
+ * Closed-app delivery uses Web Push (see src/lib/notifications/pushClient.ts).
  */
 
 export const SNOOZE_MINUTES = [10, 20, 30, 40, 50, 60] as const;
@@ -138,7 +138,7 @@ export async function showWorkoutNotification(input: {
     tag: input.tag ?? "everasfit-workout-reminder",
     renotify: true,
     requireInteraction: true,
-    data: { url: "/home?reminder=1", kind: "workout-reminder" },
+    data: { url: "/allenamento?from=reminder", kind: "workout-reminder" },
     // Supported on Chromium / Android; ignored elsewhere.
     actions: [
       { action: "start", title: "Inizia adesso" },

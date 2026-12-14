@@ -37,12 +37,12 @@
 
 - Add to Home Screen supported; no native `beforeinstallprompt`
 - Standalone display works; splash uses apple-touch-icon / theme colors where supported
-- Background sync and reliable push require later native or paid providers — not enabled now
+- Web Push reminders: iOS 16.4+ only after Add to Home Screen (see `docs/push-reminders.md`)
 
 ### Android / Chrome
 
 - Install prompt available when manifest + SW criteria are met
-- Push predisposed in architecture, not activated in Phase 1
+- Web Push workout reminders via VAPID + Cron (Cloudflare Free)
 
 ### Offline
 

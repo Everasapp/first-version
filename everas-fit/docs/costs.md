@@ -11,7 +11,8 @@ Goal: keep Phase 1 / early MVP at €0 beyond Cursor, within free quotas.
 | Web Speech API | Evera voice (Phase 4) | Browser API, free; quality varies |
 | Local audio files | Workout music (Phase 4) | Storage/bandwidth only if hosted; licensing must be commercial-safe |
 | Professional TTS | Optional later | Paid — requires approval |
-| Push providers | Optional later | May leave free tier — requires approval |
+| Web Push (VAPID) + Cron | Workout reminders via D1 + Workers | Free; ~1.4k cron req/day + per-notification fetch; no paid vendor |
+| Push providers (OneSignal etc.) | Not used | Would leave free tier — not approved |
 | R2 incremental cache | Optional OpenNext cache | Free tier available; not enabled (SSG uses Static Assets cache) |
 | Cloudflare D1 (`LEADS_DB`) | Newsletter / registration emails | Free tier; no R2/KV/Paid |
 

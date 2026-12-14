@@ -6,6 +6,7 @@ import { readUserProfile, writeUserProfile } from "@/src/profile/storage";
 import { advanceSessionCursor } from "../engine/rotation";
 import { SAFETY_PAIN_MESSAGE } from "../safety";
 import { appendWorkoutSession, readProgramSettings, readWorkoutHistory } from "../storage";
+import { markWorkoutCompletedRemote } from "@/src/lib/notifications/pushClient";
 import type {
   DifficultyFeedback,
   LiveSessionState,
@@ -490,6 +491,14 @@ export function useWorkoutSession() {
       };
 
       appendWorkoutSession(record);
+
+      if (record.completionPercent >= 50 && !state.interruptedForPain) {
+        const kind =
+          (state.prep?.sessionKind ?? "primary") === "secondary_mobility"
+            ? "secondary"
+            : "primary";
+        void markWorkoutCompletedRemote(kind);
+      }
 
       const advances =
         (state.prep?.advancesCursor ?? true) &&

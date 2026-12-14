@@ -12,6 +12,7 @@ import {
   GOAL_OPTIONS,
   LEVEL_OPTIONS,
   LIFE_PHASE_OPTIONS,
+  levelLabel,
 } from "@/src/profile/labels";
 import { expandWeekSchedule } from "@/src/profile/schedule";
 import { syncProgramSettingsFromProfile } from "@/src/profile/syncProgramSettings";
@@ -29,6 +30,8 @@ import {
 } from "@/src/profile/validation";
 import { finalizeProfile } from "@/src/profile/defaults";
 import { registerLead } from "@/src/lib/leads/registerLead";
+import { syncPushWithServer } from "@/src/lib/notifications/pushClient";
+import { readReminderPrefs } from "@/src/lib/notifications/reminderPrefs";
 
 const DUMBBELL_PRESETS = [0.5, 1, 1.5, 2, 3, 4, 5];
 
@@ -100,6 +103,14 @@ export function ProfileEditor({ profile, onSave }: Props) {
         newsletterOptIn: saved.newsletterOptIn,
         source: "profile",
       });
+      const reminderPrefs = readReminderPrefs();
+      if (reminderPrefs.enabled) {
+        void syncPushWithServer({
+          profile: saved,
+          prefs: reminderPrefs,
+          workoutLabel: `Total Body — ${levelLabel(saved.level)}`,
+        });
+      }
       setError(null);
       setMessage("Profilo salvato: livello e calendario aggiornati su questo dispositivo.");
     } finally {

@@ -1,7 +1,7 @@
 /* EverasFit service worker — shell only. Do not cache personal/health data. */
 /* Bump SHELL_CACHE when shell/icon/brand assets or offline routes change so clients drop stale caches. */
 /* localStorage keys (profile, history, settings) are never touched by this worker. */
-const SHELL_CACHE = "everasfit-shell-v9";
+const SHELL_CACHE = "everasfit-shell-v10";
 
 /** App shells needed offline after install. Keep small — no exercise media. */
 const SHELL_ASSETS = [
@@ -116,11 +116,55 @@ self.addEventListener("message", (event) => {
   }
 });
 
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "È ora di allenarti! 💪",
+    body: "Evera ti aspetta per il tuo allenamento di oggi. Sei pronta?",
+    url: "/allenamento?from=reminder",
+    tag: "everasfit-workout-reminder",
+  };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === "object") {
+        payload = { ...payload, ...parsed };
+      }
+    }
+  } catch {
+    try {
+      const text = event.data && event.data.text();
+      if (text) payload.body = text;
+    } catch {
+      // keep defaults
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title || "EverasFit", {
+      body: payload.body,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: payload.tag || "everasfit-workout-reminder",
+      renotify: true,
+      requireInteraction: true,
+      data: {
+        url: payload.url || "/allenamento?from=reminder",
+        kind: payload.kind || "workout-reminder",
+      },
+      actions: [
+        { action: "open", title: "Apri allenamento" },
+        { action: "snooze-10", title: "Tra 10 min" },
+      ],
+    }),
+  );
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const action = event.action || "open";
   const targetUrl =
-    (event.notification.data && event.notification.data.url) || "/home?reminder=1";
+    (event.notification.data && event.notification.data.url) ||
+    "/allenamento?from=reminder";
 
   const message =
     action === "start"
@@ -129,7 +173,9 @@ self.addEventListener("notificationclick", (event) => {
         ? { type: "EVERASFIT_REMINDER_SNOOZE", minutes: 10 }
         : { type: "EVERASFIT_OPEN_REMINDER" };
 
-  const openUrl = action === "start" ? "/allenamento" : targetUrl;
+  // Open workout hub — never auto-start the timer.
+  const openUrl =
+    action === "snooze-10" ? "/home?reminder=1" : targetUrl || "/allenamento?from=reminder";
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {

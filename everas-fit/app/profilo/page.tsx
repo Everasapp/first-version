@@ -7,6 +7,7 @@ import { DemoGate } from "@/src/components/layout/DemoGate";
 import { ProfileEditor } from "@/src/components/profile/ProfileEditor";
 import { EveraAudioPreferences } from "@/src/components/evera/EveraAudioPreferences";
 import { PWAInstallSettings } from "@/src/components/pwa/PWAInstallSettings";
+import { WorkoutReminderSettings } from "@/src/components/profile/WorkoutReminderSettings";
 import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
 import { LoadingState } from "@/src/components/ui/LoadingState";
@@ -137,6 +138,8 @@ export default function ProfiloPage() {
           />
 
           <EveraAudioPreferences />
+
+          <WorkoutReminderSettings profile={profile} />
 
           <PWAInstallSettings />
 

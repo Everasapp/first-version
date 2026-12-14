@@ -56,7 +56,7 @@ export function WorkoutReminderCard({
 
         <div>
           <h3 className="text-[1.35rem] font-extrabold leading-tight tracking-tight text-[var(--ef-text)] sm:text-2xl">
-            È il momento di allenarti!
+            È ora di allenarti! 💪
           </h3>
           <p className="mt-1.5 text-sm leading-relaxed text-[var(--ef-text-secondary)]">
             Evera ti aspetta per il tuo allenamento di oggi.
