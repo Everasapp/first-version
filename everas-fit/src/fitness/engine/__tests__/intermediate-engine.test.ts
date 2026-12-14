@@ -23,6 +23,7 @@ function stubProfile(
     newsletterOptIn: false,
     ageBand,
     level,
+    declaredLevel: level,
     lifePhase: null,
     heightCm: null,
     weightKg: null,

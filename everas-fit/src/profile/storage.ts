@@ -134,6 +134,12 @@ function normalizeProfile(raw: unknown): UserProfile | null {
       typeof (parsed as { primaryGoal?: unknown }).primaryGoal === "string"
         ? ((parsed as { primaryGoal: UserProfile["primaryGoal"] }).primaryGoal)
         : null,
+    declaredLevel:
+      (parsed as { declaredLevel?: unknown }).declaredLevel === "beginner" ||
+      (parsed as { declaredLevel?: unknown }).declaredLevel === "intermediate" ||
+      (parsed as { declaredLevel?: unknown }).declaredLevel === "advanced"
+        ? ((parsed as { declaredLevel: UserProfile["declaredLevel"] }).declaredLevel)
+        : null,
     heightCm:
       typeof (parsed as { heightCm?: unknown }).heightCm === "number"
         ? (parsed as { heightCm: number }).heightCm

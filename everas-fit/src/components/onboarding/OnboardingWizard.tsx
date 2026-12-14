@@ -29,6 +29,7 @@ import {
   getNotificationPermission,
   requestNotificationPermission,
 } from "@/src/lib/notifications/workoutReminder";
+import { recommendFitnessLevel } from "@/src/fitness/engine/recommendLevel";
 import { createEmptyProfileDraft, finalizeProfile } from "@/src/profile/defaults";
 import {
   AGE_BAND_OPTIONS,
@@ -81,23 +82,25 @@ const STEPS = [
   "Età",
   "Fase della vita",
   "Misure",
-  "Livello",
+  "Esperienza",
   "Obiettivi",
   "Attrezzatura",
   "Frequenza e calendario",
+  "Livello consigliato",
   "Riepilogo",
 ] as const;
 
 const EVERA_STEP_MESSAGES = [
   "Come ti chiami e qual è la tua email? Così posso salutarti e creare il tuo account.",
   "Ti ho inviato un codice a 6 cifre. Verifica l’email per proteggere il tuo percorso.",
-  "Seleziona la tua fascia d'età. Non determina il livello: sei tu a scegliere quanto sei preparata.",
+  "Seleziona la tua fascia d'età. Non determina da sola il livello: è un segnale tra gli altri.",
   "In quale fase della vita ti trovi? È facoltativo. Puoi saltare o cancellare quando vuoi.",
   "Altezza e peso sono facoltativi: aiutano stime e progressi, non decidono da soli l’intensità.",
-  "A che punto ti senti oggi? Scegli tu il livello: non lo ricavo da età o peso.",
+  "Come ti senti rispetto all’allenamento oggi? Questa esperienza sarà il criterio principale.",
   "Cosa ti motiva di più? Puoi sceglierne più di uno e indicare quello principale.",
   "Cosa hai a disposizione a casa? Adatteremo gli esercizi all'attrezzatura reale.",
   "Giorni, orari e durata della sessione. I promemoria restano facoltativi.",
+  "Ho analizzato il tuo profilo. Puoi accettare il livello consigliato o sceglierne un altro.",
   "Ecco il tuo percorso. Ascolta il corpo: in caso di dolore interrompi e consulta un professionista se serve.",
 ];
 
@@ -155,6 +158,34 @@ export function OnboardingWizard() {
         return `${weekdayLabel(slot.dayOfWeek)} ${times}`;
       });
   }, [draft.schedule]);
+
+  const levelRecommendation = useMemo(() => {
+    const declared = draft.declaredLevel ?? draft.level;
+    return recommendFitnessLevel({
+      declaredLevel: declared,
+      ageBand: draft.ageBand,
+      heightCm: draft.heightCm,
+      weightKg: draft.weightKg,
+      goals: draft.goals,
+      primaryGoal: draft.primaryGoal,
+      weeklySessions: countWeeklySessions(expandWeekSchedule(draft.schedule)),
+      preferredSessionMinutes: draft.preferredSessionMinutes,
+    });
+  }, [draft]);
+
+  const recommendationSeedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (step !== 9) return;
+    const key = `${levelRecommendation.declared}:${levelRecommendation.recommended}:${draft.goals.join(",")}`;
+    if (recommendationSeedRef.current === key) return;
+    recommendationSeedRef.current = key;
+    setDraft((current) => ({
+      ...current,
+      declaredLevel: current.declaredLevel ?? current.level,
+      level: levelRecommendation.recommended,
+    }));
+  }, [step, levelRecommendation, draft.goals]);
 
   const goToStep = (next: number, historyMode: "push" | "replace" | "none" = "push") => {
     const clamped = Math.max(0, Math.min(STEPS.length - 1, next));
@@ -700,10 +731,11 @@ export function OnboardingWizard() {
                       <Flame className="size-4" />
                     )
                   }
-                  selected={draft.level === option.value}
+                  selected={(draft.declaredLevel ?? draft.level) === option.value}
                   onClick={() =>
                     setDraft((current) => ({
                       ...current,
+                      declaredLevel: option.value as FitnessLevel,
                       level: option.value as FitnessLevel,
                     }))
                   }
@@ -842,6 +874,58 @@ export function OnboardingWizard() {
           ) : null}
 
           {step === 9 ? (
+            <div className="flex flex-col gap-3">
+              <Card className="space-y-3 p-4 ring-1 ring-[rgb(34_211_197_/_28%)]">
+                <p className="text-base font-extrabold tracking-tight text-[var(--ef-text)]">
+                  Abbiamo analizzato il tuo profilo. Evera ti consiglia di iniziare con un
+                  programma di livello {levelLabel(levelRecommendation.recommended)}.
+                </p>
+                <ul className="space-y-1.5 text-sm leading-relaxed text-[var(--ef-text-secondary)]">
+                  {levelRecommendation.reasons.map((reason) => (
+                    <li key={reason}>· {reason}</li>
+                  ))}
+                </ul>
+                {levelRecommendation.differsFromDeclared ? (
+                  <p className="text-xs text-[var(--ef-text-secondary)]">
+                    Esperienza dichiarata: {levelLabel(levelRecommendation.declared)}. Puoi
+                    restare su quella scelta o seguire il consiglio di Evera.
+                  </p>
+                ) : null}
+              </Card>
+              <p className="text-sm font-medium text-[var(--ef-text)]">
+                Accetta il livello consigliato oppure scegline un altro
+              </p>
+              {LEVEL_OPTIONS.map((option) => (
+                <SelectableCard
+                  key={`rec-${option.value}`}
+                  title={option.label}
+                  description={
+                    option.value === levelRecommendation.recommended
+                      ? `Consigliato da Evera · ${option.description}`
+                      : option.description
+                  }
+                  icon={
+                    option.value === "beginner" ? (
+                      <Sprout className="size-4" />
+                    ) : option.value === "intermediate" ? (
+                      <Activity className="size-4" />
+                    ) : (
+                      <Flame className="size-4" />
+                    )
+                  }
+                  selected={draft.level === option.value}
+                  onClick={() =>
+                    setDraft((current) => ({
+                      ...current,
+                      level: option.value as FitnessLevel,
+                    }))
+                  }
+                />
+              ))}
+            </div>
+          ) : null}
+
+          {step === 10 ? (
             <Card className="space-y-3 p-4">
               <SummaryRow label="Nome" value={draft.name.trim()} />
               <SummaryRow label="Email" value={(draft.email ?? "").trim()} />
@@ -856,7 +940,11 @@ export function OnboardingWizard() {
                 label="Peso"
                 value={draft.weightKg != null ? `${draft.weightKg} kg` : "Non indicato"}
               />
-              <SummaryRow label="Livello" value={levelLabel(draft.level)} />
+              <SummaryRow
+                label="Esperienza dichiarata"
+                value={levelLabel(draft.declaredLevel ?? draft.level)}
+              />
+              <SummaryRow label="Livello programma" value={levelLabel(draft.level)} />
               <SummaryRow label="Obiettivi" value={goalLabels(draft.goals).join(", ")} />
               <SummaryRow
                 label="Obiettivo principale"

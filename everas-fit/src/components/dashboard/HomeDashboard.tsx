@@ -21,6 +21,7 @@ import { useFitnessData } from "@/src/hooks/useFitnessData";
 import { useUserProfile } from "@/src/hooks/useUserProfile";
 import { useWorkoutReminder } from "@/src/hooks/useWorkoutReminder";
 import { getNextSessionIndex, SESSIONS_PER_LEVEL } from "@/src/fitness/engine/rotation";
+import { readLevelChangeSuggestion } from "@/src/fitness/levelSuggestion";
 import { needsProfileEnrichment } from "@/src/profile/completeness";
 import { goalLabels, levelLabel } from "@/src/profile/labels";
 
@@ -162,6 +163,10 @@ export function HomeDashboard() {
   const plannedIsRest = baseline.today.kind === "rest";
   const hasRealHistory = stats.count > 0;
   const hasProfile = profile != null;
+  const levelSuggestion = useMemo(
+    () => (profile ? readLevelChangeSuggestion(profile.level) : null),
+    [profile, history],
+  );
 
   const activityChoices = (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -332,6 +337,20 @@ export function HomeDashboard() {
           </p>
           <Button variant="secondary" onClick={() => router.push("/profilo")}>
             Completa profilo
+          </Button>
+        </Card>
+      ) : null}
+
+      {profile && levelSuggestion ? (
+        <Card className="space-y-2 p-4 ring-1 ring-[rgb(34_211_197_/_28%)]">
+          <p className="text-sm font-semibold text-[var(--ef-text)]">
+            Evera suggerisce il livello {levelLabel(levelSuggestion.suggested)}
+          </p>
+          <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+            {levelSuggestion.reasonIt} Il cambio non è automatico: decidi tu dal Profilo.
+          </p>
+          <Button variant="secondary" onClick={() => router.push("/profilo")}>
+            Vai al Profilo
           </Button>
         </Card>
       ) : null}

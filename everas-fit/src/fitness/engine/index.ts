@@ -17,6 +17,7 @@ export * from "./adaptation/compose";
 export * from "./sessions/beginner";
 export * from "./sessions/intermediate";
 export * from "./sessions/advanced";
+export * from "./recommendLevel";
 export { getSessionTemplateForLevel } from "./sessions/registry";
 
 import type { UserProfile } from "@/src/profile/types";

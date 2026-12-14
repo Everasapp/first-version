@@ -116,8 +116,9 @@ export function validateName(name: string): string | null {
 
 /**
  * Onboarding steps:
- * 0 Nome/email · 1 OTP · 2 Età · 3 Fase vita · 4 Misure (opz.) · 5 Livello ·
- * 6 Obiettivi · 7 Attrezzatura · 8 Calendario + durata + promemoria · 9 Riepilogo
+ * 0 Nome/email · 1 OTP · 2 Età · 3 Fase vita · 4 Misure (opz.) · 5 Esperienza ·
+ * 6 Obiettivi · 7 Attrezzatura · 8 Calendario + durata + promemoria ·
+ * 9 Livello consigliato · 10 Riepilogo
  */
 export function validateDraftForStep(
   step: number,
@@ -135,7 +136,9 @@ export function validateDraftForStep(
     case 4:
       return validateBodyMetrics(draft);
     case 5:
-      return draft.level ? null : "Seleziona un livello.";
+      return draft.level || draft.declaredLevel
+        ? null
+        : "Seleziona il tuo livello di esperienza.";
     case 6:
       return validateGoals(draft);
     case 7:
@@ -143,6 +146,8 @@ export function validateDraftForStep(
     case 8:
       return validateSchedule(draft);
     case 9:
+      return draft.level ? null : "Scegli un livello per continuare.";
+    case 10:
       return validateProfileComplete(draft);
     default:
       return null;

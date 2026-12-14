@@ -91,7 +91,13 @@ export type UserProfile = {
   /** Explicit opt-in for EverasFit newsletter / product updates. */
   newsletterOptIn: boolean;
   ageBand: AgeBand;
+  /** Active program level (may differ from declared after recommendation). */
   level: FitnessLevel;
+  /**
+   * Experience the user declared during onboarding (primary signal for recommendation).
+   * Null on legacy profiles.
+   */
+  declaredLevel: FitnessLevel | null;
   /** Optional; never inferred from ageBand alone. */
   lifePhase: LifePhase;
   /** Optional body metrics — never used alone to set intensity. */

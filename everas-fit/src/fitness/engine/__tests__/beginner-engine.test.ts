@@ -59,6 +59,7 @@ function baseProfile(over: Partial<UserProfile> = {}): UserProfile {
     newsletterOptIn: false,
     ageBand: "50+",
     level: "beginner",
+    declaredLevel: "beginner",
     lifePhase: "menopause_post",
     heightCm: null,
     weightKg: null,

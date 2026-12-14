@@ -106,7 +106,7 @@ export function ProfileEditor({ profile, onSave }: Props) {
     }
     if (affectsProgram(profile, normalized as UserProfile)) {
       const ok = window.confirm(
-        "Queste modifiche aggiornano il programma personalizzato. Lo storico degli allenamenti resta salvato. Continuare?",
+        "Queste modifiche aggiornano gli allenamenti futuri (serie, ripetizioni, intensità e recuperi). Lo storico e i progressi restano salvati. Una sessione già in corso non viene interrotta. Continuare?",
       );
       if (!ok) return;
     }
@@ -116,7 +116,9 @@ export function ProfileEditor({ profile, onSave }: Props) {
         ...normalized,
         id: profile.id,
         createdAt: profile.createdAt,
+        declaredLevel: profile.declaredLevel ?? normalized.declaredLevel,
         nextSessionIndexByLevel: profile.nextSessionIndexByLevel,
+        // Keep an in-progress pointer; do not cancel or rewrite a live session.
         interruptedSession: profile.interruptedSession,
       });
       const saved = onSave(next) ?? next;
@@ -225,7 +227,19 @@ export function ProfileEditor({ profile, onSave }: Props) {
         />
 
         <div className="space-y-2">
-          <p className="text-sm font-medium text-[var(--ef-text)]">Livello</p>
+          <p className="text-sm font-medium text-[var(--ef-text)]">
+            Livello di allenamento
+          </p>
+          <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+            Puoi cambiarlo in qualsiasi momento. I prossimi allenamenti si adattano (serie,
+            ripetizioni, intensità, recuperi). Storico, progressi e una sessione già avviata
+            restano invariati: non rifai l&apos;onboarding.
+          </p>
+          {draft.declaredLevel ? (
+            <p className="text-xs text-[var(--ef-text-secondary)]">
+              Esperienza dichiarata in registrazione: {levelLabel(draft.declaredLevel)}.
+            </p>
+          ) : null}
           {LEVEL_OPTIONS.map((option) => (
             <SelectableCard
               key={option.value}
@@ -241,7 +255,7 @@ export function ProfileEditor({ profile, onSave }: Props) {
             />
           ))}
           <p className="text-xs text-[var(--ef-text-secondary)]">
-            Dopo aver scelto il livello, premi Salva. Lo storico allenamenti non viene cancellato.
+            Dopo aver scelto il livello, premi Salva per aggiornare il programma futuro.
           </p>
         </div>
 
