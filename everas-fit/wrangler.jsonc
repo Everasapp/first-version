@@ -28,7 +28,7 @@
   },
   "vars": {
     "APP_BASE_URL": "https://fit.everas.it",
-    "LEGACY_REDIRECT": "0",
+    "LEGACY_REDIRECT": "1",
     "VAPID_PUBLIC_KEY": "BBd8kkHODBLAXJ_KkYKVWWth1Hco_Zr0NpMqxhLvJrskDm2ckH0LJB1hSPG23I0cySWI7MFODXwR9XxKyc0vGJ0",
     "VAPID_SUBJECT": "mailto:hello@everas.it"
   },
