@@ -16,6 +16,8 @@ export type ExerciseImageKey =
   | "dumbbell-row"
   | "tricep-kickback"
   | "assisted-split-squat"
+  | "half-kneeling-db-press"
+  | "db-farmer-march"
   | "dumbbell-curl"
   | "lateral-raise"
   | "glute-bridge"
@@ -98,6 +100,8 @@ export const READY_EXERCISE_IMAGE_KEYS = new Set<ExerciseImageKey>([
   "dumbbell-row",
   "tricep-kickback",
   "assisted-split-squat",
+  "half-kneeling-db-press",
+  "db-farmer-march",
   "dumbbell-curl",
   "lateral-raise",
   "glute-bridge",
@@ -159,6 +163,8 @@ export const EXERCISE_IMAGE_PATHS: Record<ExerciseImageKey, string> = {
   "dumbbell-row": `${EXERCISE_IMAGE_BASE}/dumbbell-row.webp`,
   "tricep-kickback": `${EXERCISE_IMAGE_BASE}/tricep-kickback.webp`,
   "assisted-split-squat": `${EXERCISE_IMAGE_BASE}/assisted-split-squat.webp`,
+  "half-kneeling-db-press": `${EXERCISE_IMAGE_BASE}/half-kneeling-db-press.webp`,
+  "db-farmer-march": `${EXERCISE_IMAGE_BASE}/db-farmer-march.webp`,
   "dumbbell-curl": `${EXERCISE_IMAGE_BASE}/dumbbell-curl.webp`,
   "lateral-raise": `${EXERCISE_IMAGE_BASE}/lateral-raise.webp`,
   "glute-bridge": `${EXERCISE_IMAGE_BASE}/glute-bridge.webp`,

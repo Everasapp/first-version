@@ -89,19 +89,19 @@ export const INTERMEDIATE_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
     main: [
       "ex-knee-pushup",
       "ex-db-row",
-      "ex-seated-overhead-press-light",
+      "ex-half-kneeling-db-press",
       "ex-tricep-kickback",
       "ex-db-curl",
       "ex-lateral-raise",
       "ex-scapular-retraction",
-      "ex-suitcase-hold",
+      "ex-db-farmer-march",
     ],
     cooldown: ["cd-chest-open", "cd-upper-trap-stretch", "cd-breathing"],
     mainDefaults: MAIN_VOLUME,
   }),
   recoveryDemand: "moderate",
   status: "pending_professional_validation",
-  notesForValidation: "Intermedio upper: press + row + hold. Verificare carico manubri.",
+  notesForValidation: "Intermedio upper: half-kneeling press + row + kickback + farmer march.",
 };
 
 export const INTERMEDIATE_SESSION_04_CORE_BALANCE: TrainingSessionTemplate = {
@@ -178,7 +178,7 @@ export const INTERMEDIATE_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
       "ex-sit-to-stand",
       "ex-low-step-up",
       "ex-knee-pushup",
-      "ex-suitcase-hold",
+      "ex-db-farmer-march",
       "ex-standing-woodchop-light",
       "ex-glute-bridge",
       "ex-dead-bug-easy",

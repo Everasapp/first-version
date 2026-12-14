@@ -115,6 +115,22 @@ const BY_ID: Record<
     protocol: "unilateral_sequential",
     sideLabels: { first: "gamba destra avanti", second: "gamba sinistra avanti" },
   },
+  "ex-half-kneeling-db-press": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "lato destro", second: "lato sinistro" },
+  },
+  "ex-db-farmer-march": {
+    protocol: "alternating",
+    sideLabels: { first: "ginocchio destro", second: "ginocchio sinistro" },
+  },
+  "ex-single-leg-balance-support": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "gamba destra", second: "gamba sinistra" },
+  },
+  "ex-side-plank-knees": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "fianco destro", second: "fianco sinistro" },
+  },
   "wu-ankle-mobility": {
     protocol: "unilateral_sequential",
     sideLabels: { first: "piede destro", second: "piede sinistro" },
@@ -130,14 +146,6 @@ const BY_ID: Record<
   "cd-upper-trap-stretch": {
     protocol: "unilateral_sequential",
     sideLabels: { first: "lato destro", second: "lato sinistro" },
-  },
-  "ex-single-leg-balance-support": {
-    protocol: "unilateral_sequential",
-    sideLabels: { first: "gamba destra", second: "gamba sinistra" },
-  },
-  "ex-side-plank-knees": {
-    protocol: "unilateral_sequential",
-    sideLabels: { first: "fianco destro", second: "fianco sinistro" },
   },
   "ex-suitcase-hold": {
     protocol: "unilateral_sequential",
