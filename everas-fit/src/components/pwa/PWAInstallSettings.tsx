@@ -46,8 +46,9 @@ export function PWAInstallSettings() {
             Installa {PRODUCT.name}
           </p>
           <p className="mt-1 text-xs leading-relaxed text-[var(--ef-text-secondary)]">
-            Aggiungi l&apos;app alla Home o al desktop. I dati restano nello
-            stesso browser/dispositivo: usa Esporta profilo se cambi telefono.
+            Su Android: apri in Chrome → menu ⋮ → Installa app / Aggiungi a
+            schermata Home. I dati restano su questo dispositivo: usa Esporta
+            profilo se cambi telefono.
           </p>
         </div>
       </div>

@@ -41,4 +41,13 @@ describe("PWA install helpers", () => {
   it("prefers native prompt when deferred event exists", () => {
     expect(resolveInstallMode(true)).toBe("prompt");
   });
+
+  it("uses android steps when no deferred prompt on Android", () => {
+    vi.stubGlobal("navigator", {
+      ...window.navigator,
+      userAgent:
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+    });
+    expect(resolveInstallMode(false)).toBe("android");
+  });
 });

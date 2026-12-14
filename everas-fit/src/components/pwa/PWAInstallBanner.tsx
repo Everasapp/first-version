@@ -199,6 +199,45 @@ export function PWAInstallBanner({ forceOpen = false, onClose }: Props) {
           </ol>
         ) : null}
 
+        {mode === "android" ? (
+          <ol className="relative mx-4 mb-3 space-y-2 rounded-xl bg-[var(--ef-elevated)]/80 px-3 py-3 text-xs text-[var(--ef-text-secondary)]">
+            <li className="flex gap-2">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--ef-primary)] text-[10px] font-bold text-[#0B1026]">
+                1
+              </span>
+              <span>
+                Apri{" "}
+                <strong className="text-[var(--ef-text)]">fit.everas.it</strong> in{" "}
+                <strong className="text-[var(--ef-text)]">Chrome</strong> (non da
+                WhatsApp, Instagram o Facebook).
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--ef-secondary)] text-[10px] font-bold text-white">
+                2
+              </span>
+              <span>
+                Tocca i tre puntini{" "}
+                <strong className="text-[var(--ef-text)]">⋮</strong> in alto a
+                destra.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--ef-primary)] text-[10px] font-bold text-[#0B1026]">
+                3
+              </span>
+              <span>
+                Scegli{" "}
+                <strong className="text-[var(--ef-text)]">Installa app</strong> o{" "}
+                <strong className="text-[var(--ef-text)]">
+                  Aggiungi a schermata Home
+                </strong>
+                , poi conferma.
+              </span>
+            </li>
+          </ol>
+        ) : null}
+
         {mode === "manual" ? (
           <p className="relative mx-4 mb-3 rounded-xl bg-[var(--ef-elevated)]/80 px-3 py-3 text-xs leading-relaxed text-[var(--ef-text-secondary)]">
             Dal menu del browser scegli{" "}
@@ -218,7 +257,7 @@ export function PWAInstallBanner({ forceOpen = false, onClose }: Props) {
             >
               {installing ? "Installazione…" : "Installa app"}
             </Button>
-          ) : mode === "ios" || mode === "manual" ? (
+          ) : mode === "ios" || mode === "android" || mode === "manual" ? (
             <Button className="flex-1" onClick={() => close(true)}>
               Ho capito
             </Button>

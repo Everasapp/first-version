@@ -17,7 +17,7 @@ export type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
 
-export type PwaInstallMode = "prompt" | "ios" | "manual" | null;
+export type PwaInstallMode = "prompt" | "ios" | "android" | "manual" | null;
 
 export function isStandaloneDisplay(): boolean {
   if (typeof window === "undefined") return false;
@@ -100,10 +100,19 @@ export function shouldSuppressInstallBanner(pathname: string): boolean {
   return false;
 }
 
+/** In-app browsers (WhatsApp, Instagram, Facebook, Gmail…) rarely support PWA install. */
+export function isRestrictedInAppBrowser(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent;
+  return /FBAN|FBAV|Instagram|Line\/|Twitter|LinkedInApp|WhatsApp|GSA\//i.test(ua);
+}
+
 export function resolveInstallMode(hasDeferredPrompt: boolean): PwaInstallMode {
   if (isStandaloneDisplay()) return null;
   if (hasDeferredPrompt) return "prompt";
   if (isIosDevice()) return "ios";
+  // Android without deferred prompt: show Chrome menu steps (not vague "desktop" copy).
+  if (isAndroidDevice()) return "android";
   // Desktop Safari / Firefox / etc. without beforeinstallprompt
   return "manual";
 }
