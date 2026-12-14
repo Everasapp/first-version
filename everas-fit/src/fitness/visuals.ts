@@ -14,12 +14,15 @@ export type ExerciseImageKey =
   | "knee-pushup"
   | "floor-pushup"
   | "dumbbell-row"
+  | "dumbbell-row-bodyweight"
   | "tricep-kickback"
   | "assisted-split-squat"
   | "half-kneeling-db-press"
   | "db-farmer-march"
   | "dumbbell-curl"
+  | "dumbbell-curl-bodyweight"
   | "lateral-raise"
+  | "lateral-raise-bodyweight"
   | "glute-bridge"
   | "calf-raise"
   | "dead-bug"
@@ -36,6 +39,7 @@ export type ExerciseImageKey =
   | "seated-leg-extension"
   | "scapular-retraction"
   | "seated-overhead-press"
+  | "seated-overhead-press-bodyweight"
   | "upper-trap-stretch"
   | "bird-dog"
   | "single-leg-balance"
@@ -45,6 +49,7 @@ export type ExerciseImageKey =
   | "gentle-spine-stretch"
   | "step-touch"
   | "suitcase-hold"
+  | "suitcase-hold-bodyweight"
   | "low-step-up"
   | "standing-woodchop"
   | "neck-release"
@@ -98,12 +103,15 @@ export const READY_EXERCISE_IMAGE_KEYS = new Set<ExerciseImageKey>([
   "knee-pushup",
   "floor-pushup",
   "dumbbell-row",
+  "dumbbell-row-bodyweight",
   "tricep-kickback",
   "assisted-split-squat",
   "half-kneeling-db-press",
   "db-farmer-march",
   "dumbbell-curl",
+  "dumbbell-curl-bodyweight",
   "lateral-raise",
+  "lateral-raise-bodyweight",
   "glute-bridge",
   "calf-raise",
   "dead-bug",
@@ -119,6 +127,7 @@ export const READY_EXERCISE_IMAGE_KEYS = new Set<ExerciseImageKey>([
   "figure-four-stretch",
   "scapular-retraction",
   "seated-overhead-press",
+  "seated-overhead-press-bodyweight",
   "upper-trap-stretch",
   "bird-dog",
   "single-leg-balance",
@@ -128,6 +137,7 @@ export const READY_EXERCISE_IMAGE_KEYS = new Set<ExerciseImageKey>([
   "gentle-spine-stretch",
   "step-touch",
   "suitcase-hold",
+  "suitcase-hold-bodyweight",
   "low-step-up",
   "neck-release",
   "world-greatest-modified",
@@ -161,12 +171,15 @@ export const EXERCISE_IMAGE_PATHS: Record<ExerciseImageKey, string> = {
   "knee-pushup": `${EXERCISE_IMAGE_BASE}/knee-pushup.webp`,
   "floor-pushup": `${EXERCISE_IMAGE_BASE}/floor-pushup.webp`,
   "dumbbell-row": `${EXERCISE_IMAGE_BASE}/dumbbell-row.webp`,
+  "dumbbell-row-bodyweight": `${EXERCISE_IMAGE_BASE}/dumbbell-row-bodyweight.webp`,
   "tricep-kickback": `${EXERCISE_IMAGE_BASE}/tricep-kickback.webp`,
   "assisted-split-squat": `${EXERCISE_IMAGE_BASE}/assisted-split-squat.webp`,
   "half-kneeling-db-press": `${EXERCISE_IMAGE_BASE}/half-kneeling-db-press.webp`,
   "db-farmer-march": `${EXERCISE_IMAGE_BASE}/db-farmer-march.webp`,
   "dumbbell-curl": `${EXERCISE_IMAGE_BASE}/dumbbell-curl.webp`,
+  "dumbbell-curl-bodyweight": `${EXERCISE_IMAGE_BASE}/dumbbell-curl-bodyweight.webp`,
   "lateral-raise": `${EXERCISE_IMAGE_BASE}/lateral-raise.webp`,
+  "lateral-raise-bodyweight": `${EXERCISE_IMAGE_BASE}/lateral-raise-bodyweight.webp`,
   "glute-bridge": `${EXERCISE_IMAGE_BASE}/glute-bridge.webp`,
   "calf-raise": `${EXERCISE_IMAGE_BASE}/calf-raise.webp`,
   "dead-bug": `${EXERCISE_IMAGE_BASE}/dead-bug.webp`,
@@ -182,6 +195,7 @@ export const EXERCISE_IMAGE_PATHS: Record<ExerciseImageKey, string> = {
   "seated-leg-extension": `${EXERCISE_IMAGE_BASE}/seated-leg-extension.webp`,
   "scapular-retraction": `${EXERCISE_IMAGE_BASE}/scapular-retraction.webp`,
   "seated-overhead-press": `${EXERCISE_IMAGE_BASE}/seated-overhead-press.webp`,
+  "seated-overhead-press-bodyweight": `${EXERCISE_IMAGE_BASE}/seated-overhead-press-bodyweight.webp`,
   "upper-trap-stretch": `${EXERCISE_IMAGE_BASE}/upper-trap-stretch.webp`,
   "bird-dog": `${EXERCISE_IMAGE_BASE}/bird-dog.webp`,
   "single-leg-balance": `${EXERCISE_IMAGE_BASE}/single-leg-balance.webp`,
@@ -191,6 +205,7 @@ export const EXERCISE_IMAGE_PATHS: Record<ExerciseImageKey, string> = {
   "gentle-spine-stretch": `${EXERCISE_IMAGE_BASE}/gentle-spine-stretch.webp`,
   "step-touch": `${EXERCISE_IMAGE_BASE}/step-touch.webp`,
   "suitcase-hold": `${EXERCISE_IMAGE_BASE}/suitcase-hold.webp`,
+  "suitcase-hold-bodyweight": `${EXERCISE_IMAGE_BASE}/suitcase-hold-bodyweight.webp`,
   "low-step-up": `${EXERCISE_IMAGE_BASE}/low-step-up.webp`,
   "standing-woodchop": `${EXERCISE_IMAGE_BASE}/standing-woodchop.webp`,
   "neck-release": `${EXERCISE_IMAGE_BASE}/neck-release.webp`,
