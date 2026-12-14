@@ -1,13 +1,14 @@
 /* EverasFit service worker — shell only. Do not cache personal/health data. */
 /* Bump SHELL_CACHE when shell/icon/brand assets or offline routes change so clients drop stale caches. */
 /* localStorage keys (profile, history, settings) are never touched by this worker. */
-const SHELL_CACHE = "everasfit-shell-v6";
+const SHELL_CACHE = "everasfit-shell-v7";
 
 /** App shells needed offline after install. Keep small — no exercise media. */
 const SHELL_ASSETS = [
   "/",
   "/home",
   "/allenamento",
+  "/camminata",
   "/progressi",
   "/profilo",
   "/onboarding",
@@ -39,7 +40,7 @@ self.addEventListener("activate", (event) => {
 
 /**
  * Navigations stay network-first so a new deploy’s HTML/JS hashes update promptly
- * after SW v6 activates (precache + claim). Offline falls back to shell cache.
+ * after SW v7 activates (precache + claim). Offline falls back to shell cache.
  * HTML Worker CPU is addressed by OpenNext cache interception (P1), not by
  * serving stale documents forever.
  */

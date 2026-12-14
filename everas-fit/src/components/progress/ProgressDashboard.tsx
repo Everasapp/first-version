@@ -10,7 +10,9 @@ import {
   type ProgressPeriod,
 } from "@/src/fitness/progress";
 import type { WorkoutSessionRecord } from "@/src/fitness/types";
+import type { WalkSessionRecord } from "@/src/walk/types";
 import type { DaySchedule } from "@/src/profile/types";
+import { ActivityCalendar } from "./ActivityCalendar";
 import { CompletionRingCard } from "./CompletionRingCard";
 import { EveraInsightsCard } from "./EveraInsightsCard";
 import { MacroAreaRow } from "./MacroAreaRow";
@@ -18,9 +20,11 @@ import { PeriodFilter } from "./PeriodFilter";
 
 export function ProgressDashboard({
   history,
+  walks,
   schedule,
 }: {
   history: WorkoutSessionRecord[];
+  walks: WalkSessionRecord[];
   schedule: DaySchedule[];
 }) {
   const [period, setPeriod] = useState<ProgressPeriod>("week");
@@ -40,73 +44,50 @@ export function ProgressDashboard({
     [period, history, completion, macros],
   );
 
-  const empty = history.length === 0;
+  const empty = history.length === 0 && walks.length === 0;
 
   return (
     <div className="flex flex-col gap-5">
+      <ActivityCalendar history={history} walks={walks} schedule={schedule} />
+
       <PeriodFilter value={period} onChange={setPeriod} />
 
       {empty ? (
         <EmptyState
           title="Il tuo percorso inizia qui"
-          description="Completa il primo allenamento guidato: poi vedrai completamento, minuti e come hai allenato spalle, petto, schiena e il resto del corpo — solo con i tuoi dati reali."
+          description="Completa un allenamento o una camminata: il calendario e i progressi si aggiornano con i tuoi dati reali."
         />
       ) : (
         <>
-          <CompletionRingCard stats={completion} />
+          {history.length > 0 ? <CompletionRingCard stats={completion} /> : null}
 
-          <section className="space-y-3">
-            <div>
-              <h2 className="text-lg font-semibold text-[var(--ef-text)]">
-                Come hai allenato il tuo corpo
-              </h2>
-              <p className="mt-1 text-sm text-[var(--ef-text-secondary)]">
-                Distribuzione indicativa del lavoro nel periodo selezionato. Non è una misura clinica.
-              </p>
-            </div>
-            <div className="flex flex-col gap-2">
-              {macros.map((area) => (
-                <MacroAreaRow
-                  key={area.id}
-                  area={area}
-                  expanded={expandedId === area.id}
-                  onToggle={() =>
-                    setExpandedId((cur) => (cur === area.id ? null : area.id))
-                  }
-                />
-              ))}
-            </div>
-          </section>
-
-          <EveraInsightsCard insights={insights} />
-
-          <details className="rounded-2xl border border-[var(--ef-border)] bg-[var(--ef-card)] p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-[var(--ef-text)]">
-              Storico sessioni
-            </summary>
-            <ul className="mt-3 space-y-2">
-              {history
-                .filter((s) => {
-                  const t = Date.parse(s.startedAt);
-                  return t >= range.start.getTime() && t <= range.end.getTime();
-                })
-                .map((session) => (
-                  <li
-                    key={session.id}
-                    className="rounded-xl bg-[var(--ef-bg)]/50 px-3 py-2 text-xs text-[var(--ef-text-secondary)]"
-                  >
-                    <span className="font-semibold text-[var(--ef-text)]">
-                      {session.sessionName ?? "Sessione"}
-                    </span>
-                    {" · "}
-                    {session.completionPercent}% ·{" "}
-                    {Math.round(session.durationSec / 60)} min ·{" "}
-                    {new Date(session.startedAt).toLocaleString("it-IT")}
-                    {session.sessionKind === "secondary_mobility" ? " · recupero" : ""}
-                  </li>
+          {history.length > 0 ? (
+            <section className="space-y-3">
+              <div>
+                <h2 className="text-lg font-semibold text-[var(--ef-text)]">
+                  Come hai allenato il tuo corpo
+                </h2>
+                <p className="mt-1 text-sm text-[var(--ef-text-secondary)]">
+                  Distribuzione indicativa del lavoro nel periodo selezionato. Non è
+                  una misura clinica.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2">
+                {macros.map((area) => (
+                  <MacroAreaRow
+                    key={area.id}
+                    area={area}
+                    expanded={expandedId === area.id}
+                    onToggle={() =>
+                      setExpandedId((cur) => (cur === area.id ? null : area.id))
+                    }
+                  />
                 ))}
-            </ul>
-          </details>
+              </div>
+            </section>
+          ) : null}
+
+          {history.length > 0 ? <EveraInsightsCard insights={insights} /> : null}
         </>
       )}
     </div>

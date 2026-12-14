@@ -5,10 +5,12 @@ import { DemoGate } from "@/src/components/layout/DemoGate";
 import { ProgressDashboard } from "@/src/components/progress/ProgressDashboard";
 import { useFitnessData } from "@/src/hooks/useFitnessData";
 import { useUserProfile } from "@/src/hooks/useUserProfile";
+import { useWalkHistory } from "@/src/hooks/useWalkHistory";
 import { it } from "@/src/i18n/it";
 
 export default function ProgressiPage() {
   const { history } = useFitnessData();
+  const walks = useWalkHistory();
   const { profile } = useUserProfile();
   const schedule = profile?.schedule ?? [];
 
@@ -19,11 +21,11 @@ export default function ProgressiPage() {
           <div>
             <h1 className="text-2xl font-semibold text-[var(--ef-text)]">{it.progress.title}</h1>
             <p className="mt-1 text-sm text-[var(--ef-text-secondary)]">
-              Completamento, lavoro muscolare indicativo e osservazioni di Evera dal tuo storico.
+              Calendario delle attività, camminate e allenamenti — solo dati reali.
             </p>
           </div>
 
-          <ProgressDashboard history={history} schedule={schedule} />
+          <ProgressDashboard history={history} walks={walks} schedule={schedule} />
         </div>
       </AppShell>
     </DemoGate>

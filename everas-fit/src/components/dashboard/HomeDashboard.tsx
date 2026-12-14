@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, HeartPulse, Scale } from "lucide-react";
+import { CalendarDays, Footprints, HeartPulse, Play, Scale } from "lucide-react";
 import { buildFitnessDashboard } from "@/src/fitness/dashboard";
 import { formatItalianDate } from "@/src/lib/format";
 import { it } from "@/src/i18n/it";
@@ -47,8 +47,7 @@ export function HomeDashboard() {
               scheduledTime: "-",
               plannedDurationMin: 15,
               muscleGroups: ["Mobilità"],
-              optionalLightActivity:
-                "Camminata leggera o stretching facoltativo (10-15 min).",
+              optionalLightActivity: "Camminata leggera facoltativa (10-15 min).",
             }
           : {
               kind: "workout" as const,
@@ -162,65 +161,88 @@ export function HomeDashboard() {
   const hasRealHistory = stats.count > 0;
   const hasProfile = profile != null;
 
-  const workoutBlock = isRestDay ? (
-    <Card className="relative overflow-hidden p-4 ring-1 ring-[rgb(34_211_197_/_18%)]">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_right,rgb(34_211_197_/_16%),transparent_55%)]" />
-      <div className="relative">
-        <Badge tone="neutral">{it.home.restDay}</Badge>
-        <h3 className="mt-2 text-xl font-extrabold tracking-tight text-[var(--ef-text)] sm:text-2xl">
-          {data.today.title}
-        </h3>
-        <p className="mt-1.5 text-sm leading-relaxed text-[var(--ef-text-secondary)]">
-          {data.today.optionalLightActivity}
-        </p>
-        <p className="mt-2 text-xs font-medium text-[var(--ef-text-secondary)]">
-          Facoltativo · {data.today.plannedDurationMin} min ·{" "}
-          {data.today.muscleGroups.join(", ")}
-        </p>
-        <Button
-          className="mt-3"
-          variant="secondary"
-          onClick={() => router.push("/allenamento")}
-        >
-          Apri programma
-        </Button>
-      </div>
-    </Card>
-  ) : (
+  const activityChoices = (
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <Button
+        size="lg"
+        className="w-full justify-center"
+        onClick={() => router.push("/allenamento")}
+      >
+        <Play className="size-5 fill-current" aria-hidden />
+        Inizia allenamento
+      </Button>
+      <Button
+        size="lg"
+        variant="secondary"
+        className="w-full justify-center"
+        onClick={() => router.push("/camminata")}
+      >
+        <Footprints className="size-5" aria-hidden />
+        Inizia camminata
+      </Button>
+    </div>
+  );
+
+  const workoutBlock = (
     <div className="space-y-3">
-      <WorkoutCard
-        title={data.today.title}
-        scheduledTime={data.today.scheduledTime}
-        plannedDurationMin={data.today.plannedDurationMin}
-        muscleGroups={data.today.muscleGroups}
-        level={data.level}
-        onStart={() => router.push("/allenamento")}
-      />
-      {data.today.sessionsOnDay === 2 ? (
-        <Card className="space-y-2 p-4">
-          <div className="flex flex-wrap gap-2">
-            <Badge tone="violet">Seconda sessione</Badge>
-            <Badge tone={data.today.secondaryDone ? "success" : "neutral"}>
-              {data.today.secondaryDone ? "Completata" : "Da fare"}
-            </Badge>
-            <Badge tone={data.today.primaryDone ? "success" : "warning"}>
-              1ª {data.today.primaryDone ? "fatta" : "in sospeso"}
-            </Badge>
+      {activityChoices}
+      {isRestDay ? (
+        <Card className="relative overflow-hidden p-4 ring-1 ring-[rgb(34_211_197_/_18%)]">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_right,rgb(34_211_197_/_16%),transparent_55%)]" />
+          <div className="relative space-y-2">
+            <Badge tone="neutral">{it.home.restDay}</Badge>
+            <h3 className="text-xl font-extrabold tracking-tight text-[var(--ef-text)] sm:text-2xl">
+              {data.today.title}
+            </h3>
+            <p className="text-sm leading-relaxed text-[var(--ef-text-secondary)]">
+              Camminata leggera facoltativa
+            </p>
+            <p className="text-xs font-medium text-[var(--ef-text-secondary)]">
+              Facoltativo · {data.today.plannedDurationMin} min · non obbligatoria
+              e indipendente dall&apos;allenamento
+            </p>
           </div>
-          <h3 className="text-base font-extrabold text-[var(--ef-text)]">
-            {data.today.secondaryTitle ?? "Sessione leggera · mobilità"}
-          </h3>
-          <p className="text-sm text-[var(--ef-text-secondary)]">
-            Orario {data.today.secondaryTime ?? "—"} · mobilità / stretching /
-            respirazione · non avanza il ciclo delle 7
-          </p>
-          {!data.today.secondaryDone ? (
-            <Button variant="secondary" onClick={() => router.push("/allenamento")}>
-              Apri sessione leggera
-            </Button>
-          ) : null}
         </Card>
-      ) : null}
+      ) : (
+        <>
+          <WorkoutCard
+            title={data.today.title}
+            scheduledTime={data.today.scheduledTime}
+            plannedDurationMin={data.today.plannedDurationMin}
+            muscleGroups={data.today.muscleGroups}
+            level={data.level}
+            onStart={() => router.push("/allenamento")}
+          />
+          {data.today.sessionsOnDay === 2 ? (
+            <Card className="space-y-2 p-4">
+              <div className="flex flex-wrap gap-2">
+                <Badge tone="violet">Seconda sessione</Badge>
+                <Badge tone={data.today.secondaryDone ? "success" : "neutral"}>
+                  {data.today.secondaryDone ? "Completata" : "Da fare"}
+                </Badge>
+                <Badge tone={data.today.primaryDone ? "success" : "warning"}>
+                  1ª {data.today.primaryDone ? "fatta" : "in sospeso"}
+                </Badge>
+              </div>
+              <h3 className="text-base font-extrabold text-[var(--ef-text)]">
+                {data.today.secondaryTitle ?? "Sessione leggera · mobilità"}
+              </h3>
+              <p className="text-sm text-[var(--ef-text-secondary)]">
+                Orario {data.today.secondaryTime ?? "—"} · mobilità / stretching /
+                respirazione · non avanza il ciclo delle 7
+              </p>
+              {!data.today.secondaryDone ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => router.push("/allenamento")}
+                >
+                  Apri sessione leggera
+                </Button>
+              ) : null}
+            </Card>
+          ) : null}
+        </>
+      )}
     </div>
   );
 

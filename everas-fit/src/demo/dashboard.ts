@@ -104,7 +104,7 @@ function restToday() {
     plannedDurationMin: 15,
     muscleGroups: ["Mobilità"],
     optionalLightActivity:
-      "Camminata leggera o stretching facoltativo (10-15 min). Niente carico intenso.",
+      "Camminata leggera facoltativa (10-15 min). Niente carico intenso.",
   };
 }
 
