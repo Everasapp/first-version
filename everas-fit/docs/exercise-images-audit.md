@@ -480,4 +480,28 @@ Ri-scattare o re-crop a **1024×576** mantenendo lo stesso movimento. Se il re-c
 
 ## 8. Aggiornamento P0 (14/12/2026)
 
-Integrate le 7 foto corrette (varianti a corpo libero + side plank ginocchia + soft-balance-sway). P0 catalogo chiusa. `side-plank-feet.webp` resta orfana per Advanced.
+Integrate le 7 foto corrette (varianti a corpo libero + side plank ginocchia + soft-balance-sway). P0 catalogo chiusa.
+
+## 9. Batch sostituzioni + P1 asset (14/12/2026)
+
+Sostituite/aggiornate in WebP e registrate in `visuals.ts`:
+
+| File | Catalogo attuale |
+|------|------------------|
+| `single-leg-balance.webp` | `ex-single-leg-balance-support` |
+| `db-farmer-march.webp` | `ex-db-farmer-march` |
+| `floor-pushup.webp` | `ex-floor-pushup` |
+| `knee-pushup.webp` | `ex-knee-pushup` |
+| `tricep-kickback.webp` | `ex-tricep-kickback` |
+| `assisted-split-squat.webp` | `ex-assisted-split-squat` |
+| `dumbbell-row.webp` | `ex-db-row` |
+| `half-kneeling-db-press.webp` | `ex-half-kneeling-db-press` |
+| `side-plank-feet.webp` | pronto (Advanced futuro) |
+| `single-leg-rdl-support.webp` | pronto (P1, esercizio non ancora in catalogo) |
+| `dead-bug-full.webp` | pronto (P1) |
+| `dead-bug-extended.webp` | pronto (P1) |
+| `thread-the-needle.webp` | pronto (P1) |
+| `hip-90-90.webp` | pronto (P1) |
+| `pallof-press-hold.webp` | pronto (P1, elastico) |
+
+P1 file gap chiuso; collegamento sessioni Int/Adv resta passo codice successivo.

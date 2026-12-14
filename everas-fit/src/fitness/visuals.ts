@@ -45,6 +45,13 @@ export type ExerciseImageKey =
   | "single-leg-balance"
   | "seated-posture-scapular"
   | "side-plank-knees"
+  | "side-plank-feet"
+  | "single-leg-rdl-support"
+  | "dead-bug-extended"
+  | "dead-bug-full"
+  | "thread-the-needle"
+  | "hip-90-90"
+  | "pallof-press-hold"
   | "pelvic-tilt"
   | "gentle-spine-stretch"
   | "step-touch"
@@ -133,6 +140,13 @@ export const READY_EXERCISE_IMAGE_KEYS = new Set<ExerciseImageKey>([
   "single-leg-balance",
   "seated-posture-scapular",
   "side-plank-knees",
+  "side-plank-feet",
+  "single-leg-rdl-support",
+  "dead-bug-extended",
+  "dead-bug-full",
+  "thread-the-needle",
+  "hip-90-90",
+  "pallof-press-hold",
   "pelvic-tilt",
   "gentle-spine-stretch",
   "step-touch",
@@ -201,6 +215,13 @@ export const EXERCISE_IMAGE_PATHS: Record<ExerciseImageKey, string> = {
   "single-leg-balance": `${EXERCISE_IMAGE_BASE}/single-leg-balance.webp`,
   "seated-posture-scapular": `${EXERCISE_IMAGE_BASE}/seated-posture-scapular.webp`,
   "side-plank-knees": `${EXERCISE_IMAGE_BASE}/side-plank-knees.webp`,
+  "side-plank-feet": `${EXERCISE_IMAGE_BASE}/side-plank-feet.webp`,
+  "single-leg-rdl-support": `${EXERCISE_IMAGE_BASE}/single-leg-rdl-support.webp`,
+  "dead-bug-extended": `${EXERCISE_IMAGE_BASE}/dead-bug-extended.webp`,
+  "dead-bug-full": `${EXERCISE_IMAGE_BASE}/dead-bug-full.webp`,
+  "thread-the-needle": `${EXERCISE_IMAGE_BASE}/thread-the-needle.webp`,
+  "hip-90-90": `${EXERCISE_IMAGE_BASE}/hip-90-90.webp`,
+  "pallof-press-hold": `${EXERCISE_IMAGE_BASE}/pallof-press-hold.webp`,
   "pelvic-tilt": `${EXERCISE_IMAGE_BASE}/pelvic-tilt.webp`,
   "gentle-spine-stretch": `${EXERCISE_IMAGE_BASE}/gentle-spine-stretch.webp`,
   "step-touch": `${EXERCISE_IMAGE_BASE}/step-touch.webp`,
