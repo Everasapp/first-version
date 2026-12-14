@@ -99,6 +99,14 @@ export default function AllenamentoPage() {
                   Prossima sessione guidata da Evera: {preview.sessionName}. Preparazione
                   con attrezzatura e durata stimata prima di iniziare.
                 </p>
+                {preview.durationNote ? (
+                  <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+                    {preview.durationNote}
+                    {preview.durationAlternativeMinutes
+                      ? ` Puoi aggiornare la durata dal Profilo (consigliati ${preview.durationAlternativeMinutes} min).`
+                      : null}
+                  </p>
+                ) : null}
                 {preview.disclaimer ? (
                   <p className="text-xs text-[var(--ef-text-secondary)]">{preview.disclaimer}</p>
                 ) : null}

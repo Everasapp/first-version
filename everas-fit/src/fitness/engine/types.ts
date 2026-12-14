@@ -109,6 +109,13 @@ export type ProgressionSuggestion = {
   blockReason: string | null;
 };
 
+export type SessionDurationFit = {
+  preferredMinutes: number | null;
+  fitsPreferred: boolean;
+  alternativeMinutes: number | null;
+  noteIt: string | null;
+};
+
 export type ResolvedTrainingSession = {
   template: TrainingSessionTemplate;
   queue: ResolvedExercise[];
@@ -118,6 +125,7 @@ export type ResolvedTrainingSession = {
   everaIntro: string;
   estimatedDurationMin: number;
   estimatedDurationSec: number;
+  durationFit: SessionDurationFit;
   isDevelopmentPreview: boolean;
   progressionSuggestion: ProgressionSuggestion | null;
   validationDisclaimerIt: string;

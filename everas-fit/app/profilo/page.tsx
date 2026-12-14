@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/src/components/layout/AppShell";
 import { DemoGate } from "@/src/components/layout/DemoGate";
@@ -176,7 +177,18 @@ export default function ProfiloPage() {
           </Card>
 
           <Card className="space-y-3 p-5">
+            <h2 className="text-base font-semibold text-[var(--ef-text)]">
+              Privacy e condizioni
+            </h2>
             <p className="text-sm text-[var(--ef-text-secondary)]">{PRODUCT.disclaimer}</p>
+            <div className="flex flex-wrap gap-3 text-sm">
+              <Link href="/privacy" className="font-semibold text-[var(--ef-primary)]">
+                Informativa privacy
+              </Link>
+              <Link href="/termini" className="font-semibold text-[var(--ef-primary)]">
+                Termini di utilizzo
+              </Link>
+            </div>
             <Button variant="danger" onClick={eraseEverything}>
               Cancella profilo e storico
             </Button>

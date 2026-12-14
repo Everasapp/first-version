@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { resolveNextSessionForProfile } from "../index";
 import { createEmptyProfileDraft, finalizeProfile } from "@/src/profile/defaults";
 import type { UserProfile } from "@/src/profile/types";
-import { fitQueueToPreferredMinutes } from "../adaptation/apply";
 import { estimateSessionDurationMin } from "../duration";
 
 function profile(overrides: Partial<UserProfile>): UserProfile {
@@ -27,7 +26,7 @@ describe("training personalization", () => {
     expect(beginner.template.id).not.toBe(advanced.template.id);
   });
 
-  it("trims volume toward preferred session minutes", () => {
+  it("keeps estimated duration near preferred session minutes", () => {
     const resolved = resolveNextSessionForProfile(
       profile({
         level: "intermediate",
@@ -36,9 +35,32 @@ describe("training personalization", () => {
         primaryGoal: "tone",
       }),
     );
-    const fitted = fitQueueToPreferredMinutes(resolved.queue, 20);
-    expect(estimateSessionDurationMin(fitted)).toBeLessThanOrEqual(
-      estimateSessionDurationMin(resolved.queue) + 1,
+    expect(resolved.estimatedDurationMin).toBeLessThanOrEqual(21);
+    expect(resolved.durationFit.fitsPreferred).toBe(true);
+    expect(estimateSessionDurationMin(resolved.queue)).toBe(
+      resolved.estimatedDurationMin,
     );
+  });
+
+  it("proposes an alternative when a safe short session cannot fit", () => {
+    const resolved = resolveNextSessionForProfile(
+      profile({
+        level: "advanced",
+        preferredSessionMinutes: 20,
+        goals: ["strength", "muscle"],
+        primaryGoal: "strength",
+        equipment: {
+          items: ["mat", "dumbbells"],
+          dumbbellWeightsKg: [4, 5],
+          otherNote: "",
+        },
+      }),
+    );
+    if (!resolved.durationFit.fitsPreferred) {
+      expect(resolved.durationFit.alternativeMinutes).toBeGreaterThanOrEqual(20);
+      expect(resolved.durationFit.noteIt).toMatch(/proponiamo|minuti/i);
+    } else {
+      expect(resolved.estimatedDurationMin).toBeLessThanOrEqual(21);
+    }
   });
 });

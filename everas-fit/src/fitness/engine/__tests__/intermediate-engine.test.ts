@@ -81,11 +81,17 @@ describe("Intermediate / Advanced cycles", () => {
   it("resolves higher main-set volume for intermediate vs beginner", () => {
     const beginner = resolveTrainingSession(
       getSessionTemplateForLevel("beginner", 0),
-      adaptationContextFromProfile(stubProfile("beginner", "50+")),
+      adaptationContextFromProfile({
+        ...stubProfile("beginner", "50+"),
+        preferredSessionMinutes: 45,
+      }),
     );
     const intermediate = resolveTrainingSession(
       getSessionTemplateForLevel("intermediate", 0),
-      adaptationContextFromProfile(stubProfile("intermediate", "18-29")),
+      adaptationContextFromProfile({
+        ...stubProfile("intermediate", "18-29"),
+        preferredSessionMinutes: 45,
+      }),
     );
     const avg = (xs: number[]) =>
       xs.reduce((a, b) => a + b, 0) / Math.max(xs.length, 1);

@@ -1,6 +1,5 @@
 import type { EquipmentId, ResolvedExercise } from "../../types";
 import { getCatalogExercise } from "../catalog";
-import { estimateSessionDurationMin, estimateSessionDurationSec } from "../duration";
 import type {
   AdaptationAdjustments,
   AdaptationContext,
@@ -8,7 +7,11 @@ import type {
   TrainingSessionTemplate,
 } from "../types";
 import { composeSessionSlots } from "./compose";
+import { fitQueueToPreferredMinutes } from "./durationFit";
 import { computeAdaptations, suggestProgression } from "./rules";
+
+export { fitQueueToPreferredMinutes } from "./durationFit";
+export type { DurationFitResult } from "./durationFit";
 
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
@@ -136,49 +139,17 @@ export function collectRequiredEquipment(queue: ResolvedExercise[]): EquipmentId
 const VALIDATION_DISCLAIMER =
   "Anteprima di sviluppo dell'Adaptive Training Engine. I programmi e le regole richiedono validazione da parte di un professionista qualificato prima della pubblicazione. EverasFit non è uno strumento medico.";
 
-/** Gently trim main-block volume so the session fits preferred minutes. */
-export function fitQueueToPreferredMinutes(
-  queue: ResolvedExercise[],
-  preferredMinutes: number | null | undefined,
-): ResolvedExercise[] {
-  if (!preferredMinutes || preferredMinutes < 15) return queue;
-  let next = queue.map((item) => ({ ...item }));
-  let minutes = estimateSessionDurationMin(next);
-  let guard = 0;
-  while (minutes > preferredMinutes + 2 && guard < 12) {
-    guard += 1;
-    const mainIndexes = next
-      .map((item, index) => (item.block === "main" ? index : -1))
-      .filter((index) => index >= 0);
-    if (mainIndexes.length === 0) break;
-    const idx = mainIndexes[mainIndexes.length - 1]!;
-    const item = next[idx]!;
-    if (item.sets > 2) {
-      next[idx] = { ...item, sets: item.sets - 1 };
-    } else if (mainIndexes.length > 3) {
-      next = next.filter((_, i) => i !== idx);
-    } else if (item.reps != null && item.reps > 8) {
-      next[idx] = { ...item, reps: item.reps - 1 };
-    } else {
-      break;
-    }
-    minutes = estimateSessionDurationMin(next);
-  }
-  return next;
-}
-
 export function resolveTrainingSession(
   template: TrainingSessionTemplate,
   context: AdaptationContext,
 ): ResolvedTrainingSession {
   const adjustments = computeAdaptations(context);
-  const queue = fitQueueToPreferredMinutes(
+  const durationFit = fitQueueToPreferredMinutes(
     resolveTemplateQueue(template, context, adjustments),
     context.preferredSessionMinutes,
   );
+  const queue = durationFit.queue;
   const requiredEquipment = collectRequiredEquipment(queue);
-  const estimatedDurationSec = estimateSessionDurationSec(queue);
-  const estimatedDurationMin = estimateSessionDurationMin(queue);
   const isDevelopmentPreview = queue.some(
     (item) => item.definition.assetReady === false,
   );
@@ -192,8 +163,8 @@ export function resolveTrainingSession(
     template: {
       ...template,
       estimatedMinutes: {
-        min: Math.max(15, estimatedDurationMin - 3),
-        max: estimatedDurationMin + 4,
+        min: Math.max(10, durationFit.estimatedDurationMin - 2),
+        max: durationFit.estimatedDurationMin + 2,
       },
     },
     queue,
@@ -201,8 +172,9 @@ export function resolveTrainingSession(
     requiredEquipment,
     optionalAccessories: ["water", "towel"],
     everaIntro,
-    estimatedDurationMin,
-    estimatedDurationSec,
+    estimatedDurationMin: durationFit.estimatedDurationMin,
+    estimatedDurationSec: durationFit.estimatedDurationSec,
+    durationFit,
     isDevelopmentPreview,
     progressionSuggestion,
     validationDisclaimerIt: VALIDATION_DISCLAIMER,

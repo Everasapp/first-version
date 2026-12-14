@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, Flame, Sprout } from "lucide-react";
 import { AuthEmailPanel } from "@/src/components/auth/AuthEmailPanel";
@@ -29,6 +30,7 @@ import {
   getNotificationPermission,
   requestNotificationPermission,
 } from "@/src/lib/notifications/workoutReminder";
+import { resolveNextSessionForProfile } from "@/src/fitness/engine";
 import { recommendFitnessLevel } from "@/src/fitness/engine/recommendLevel";
 import { createEmptyProfileDraft, finalizeProfile } from "@/src/profile/defaults";
 import {
@@ -171,6 +173,18 @@ export function OnboardingWizard() {
       weeklySessions: countWeeklySessions(expandWeekSchedule(draft.schedule)),
       preferredSessionMinutes: draft.preferredSessionMinutes,
     });
+  }, [draft]);
+
+  const sessionPreview = useMemo(() => {
+    try {
+      const previewProfile = finalizeProfile({
+        ...draft,
+        declaredLevel: draft.declaredLevel ?? draft.level,
+      });
+      return resolveNextSessionForProfile(previewProfile);
+    } catch {
+      return null;
+    }
   }, [draft]);
 
   const recommendationSeedRef = useRef<string | null>(null);
@@ -599,6 +613,15 @@ export function OnboardingWizard() {
                 Raccogliamo solo i dati utili a personalizzare allenamenti e account
                 (nome, email, preferenze, misure facoltative). Non usiamo peso, altezza o
                 BMI come unico criterio di intensità e non forniamo consulenza medica.
+                Continuando accetti i{" "}
+                <Link href="/termini" className="font-semibold text-[var(--ef-primary)]">
+                  Termini di utilizzo
+                </Link>{" "}
+                e l&apos;
+                <Link href="/privacy" className="font-semibold text-[var(--ef-primary)]">
+                  Informativa privacy
+                </Link>
+                . Alcuni contenuti legali sono ancora da confermare.
               </p>
             </div>
           ) : null}
@@ -842,6 +865,9 @@ export function OnboardingWizard() {
                 <p className="text-sm font-semibold text-[var(--ef-text)]">
                   Tempo disponibile per ogni allenamento
                 </p>
+                <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+                  Include riscaldamento, esercizi, cambi di lato, recuperi e defaticamento.
+                </p>
                 <div className="flex flex-col gap-2">
                   {SESSION_DURATION_OPTIONS.map((option) => (
                     <SelectableCard
@@ -857,6 +883,16 @@ export function OnboardingWizard() {
                     />
                   ))}
                 </div>
+                {sessionPreview?.durationFit.noteIt ? (
+                  <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+                    {sessionPreview.durationFit.noteIt}
+                  </p>
+                ) : sessionPreview ? (
+                  <p className="text-xs text-[var(--ef-text-secondary)]">
+                    Anteprima con il livello attuale: circa {sessionPreview.estimatedDurationMin}{" "}
+                    minuti.
+                  </p>
+                ) : null}
               </Card>
               <Card className="space-y-4 p-4">
                 <ReminderPrefsPanel
@@ -926,71 +962,111 @@ export function OnboardingWizard() {
           ) : null}
 
           {step === 10 ? (
-            <Card className="space-y-3 p-4">
-              <SummaryRow label="Nome" value={draft.name.trim()} />
-              <SummaryRow label="Email" value={(draft.email ?? "").trim()} />
-              <SummaryRow label="Email verificata" value={emailVerified ? "Sì" : "No"} />
-              <SummaryRow label="Fascia d'età" value={ageBandLabel(draft.ageBand)} />
-              <SummaryRow label="Fase della vita" value={lifePhaseLabel(draft.lifePhase)} />
-              <SummaryRow
-                label="Altezza"
-                value={draft.heightCm != null ? `${draft.heightCm} cm` : "Non indicata"}
-              />
-              <SummaryRow
-                label="Peso"
-                value={draft.weightKg != null ? `${draft.weightKg} kg` : "Non indicato"}
-              />
-              <SummaryRow
-                label="Esperienza dichiarata"
-                value={levelLabel(draft.declaredLevel ?? draft.level)}
-              />
-              <SummaryRow label="Livello programma" value={levelLabel(draft.level)} />
-              <SummaryRow label="Obiettivi" value={goalLabels(draft.goals).join(", ")} />
-              <SummaryRow
-                label="Obiettivo principale"
-                value={
-                  draft.primaryGoal
-                    ? goalLabels([draft.primaryGoal]).join(", ")
-                    : "—"
-                }
-              />
-              <SummaryRow
-                label="Durata sessione"
-                value={
-                  draft.preferredSessionMinutes
-                    ? `${draft.preferredSessionMinutes} min`
-                    : "—"
-                }
-              />
-              <SummaryRow
-                label="Frequenza"
-                value={`${countTrainingDays(draft.schedule)} giorni · ${countWeeklySessions(draft.schedule)} sessioni / settimana`}
-              />
-              <SummaryRow label="Calendario" value={summarySchedule.join(" · ") || "—"} />
-              <SummaryRow
-                label="Promemoria"
-                value={
-                  reminderPrefs.enabled
-                    ? `Attivi · ${reminderPrefs.leadMinutes
-                        .map((m) => (m === 0 ? "orario" : `${m} min prima`))
-                        .join(", ")}`
-                    : "Disattivati"
-                }
-              />
-              <SummaryRow
-                label="Attrezzatura"
-                value={draft.equipment.items
-                  .map(
-                    (id) =>
-                      EQUIPMENT_OPTIONS.find((item) => item.value === id)?.label ?? id,
-                  )
-                  .join(", ")}
-              />
-              <p className="pt-1 text-xs leading-relaxed text-[var(--ef-text-secondary)]">
-                Ascolta il corpo: interrompi gli esercizi in caso di dolore o malessere. EverasFit
-                non è uno strumento medico: se hai dubbi, consulta un professionista sanitario.
-              </p>
-            </Card>
+            <div className="flex flex-col gap-3">
+              <Card className="space-y-2 p-4 ring-1 ring-[rgb(34_211_197_/_28%)]">
+                <p className="text-sm font-extrabold text-[var(--ef-text)]">
+                  Livello consigliato da Evera:{" "}
+                  {levelLabel(levelRecommendation.recommended)}
+                </p>
+                <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+                  {levelRecommendation.reasons[0]}
+                  {levelRecommendation.reasons[1]
+                    ? ` ${levelRecommendation.reasons[1]}`
+                    : ""}
+                </p>
+                <SummaryRow
+                  label="Livello scelto per il programma"
+                  value={levelLabel(draft.level)}
+                />
+                {draft.level !== levelRecommendation.recommended ? (
+                  <p className="text-xs text-[var(--ef-text-secondary)]">
+                    Hai selezionato manualmente un livello diverso da quello consigliato.
+                    Potrai modificarlo in qualsiasi momento dal Profilo.
+                  </p>
+                ) : (
+                  <p className="text-xs text-[var(--ef-text-secondary)]">
+                    Hai accettato il livello consigliato. Potrai cambiarlo dal Profilo senza
+                    perdere lo storico.
+                  </p>
+                )}
+              </Card>
+              <Card className="space-y-3 p-4">
+                <SummaryRow label="Nome" value={draft.name.trim()} />
+                <SummaryRow label="Email" value={(draft.email ?? "").trim()} />
+                <SummaryRow label="Email verificata" value={emailVerified ? "Sì" : "No"} />
+                <SummaryRow label="Fascia d'età" value={ageBandLabel(draft.ageBand)} />
+                <SummaryRow label="Fase della vita" value={lifePhaseLabel(draft.lifePhase)} />
+                <SummaryRow
+                  label="Altezza"
+                  value={draft.heightCm != null ? `${draft.heightCm} cm` : "Non indicata"}
+                />
+                <SummaryRow
+                  label="Peso"
+                  value={draft.weightKg != null ? `${draft.weightKg} kg` : "Non indicato"}
+                />
+                <SummaryRow
+                  label="Esperienza dichiarata"
+                  value={levelLabel(draft.declaredLevel ?? draft.level)}
+                />
+                <SummaryRow label="Obiettivi" value={goalLabels(draft.goals).join(", ")} />
+                <SummaryRow
+                  label="Obiettivo principale"
+                  value={
+                    draft.primaryGoal
+                      ? goalLabels([draft.primaryGoal]).join(", ")
+                      : "—"
+                  }
+                />
+                <SummaryRow
+                  label="Durata scelta"
+                  value={
+                    draft.preferredSessionMinutes
+                      ? `${draft.preferredSessionMinutes} min`
+                      : "—"
+                  }
+                />
+                {sessionPreview ? (
+                  <SummaryRow
+                    label="Durata stimata prima sessione"
+                    value={`~${sessionPreview.estimatedDurationMin} min`}
+                  />
+                ) : null}
+                {sessionPreview?.durationFit.noteIt ? (
+                  <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+                    {sessionPreview.durationFit.noteIt}
+                  </p>
+                ) : null}
+                <SummaryRow
+                  label="Frequenza"
+                  value={`${countTrainingDays(draft.schedule)} giorni · ${countWeeklySessions(draft.schedule)} sessioni / settimana`}
+                />
+                <SummaryRow label="Calendario" value={summarySchedule.join(" · ") || "—"} />
+                <SummaryRow
+                  label="Promemoria"
+                  value={
+                    reminderPrefs.enabled
+                      ? `Attivi · ${reminderPrefs.leadMinutes
+                          .map((m) => (m === 0 ? "orario" : `${m} min prima`))
+                          .join(", ")}`
+                      : "Disattivati"
+                  }
+                />
+                <SummaryRow
+                  label="Attrezzatura"
+                  value={draft.equipment.items
+                    .map(
+                      (id) =>
+                        EQUIPMENT_OPTIONS.find((item) => item.value === id)?.label ?? id,
+                    )
+                    .join(", ")}
+                />
+                <p className="pt-1 text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+                  Ascolta il corpo: interrompi gli esercizi in caso di dolore o malessere.
+                  EverasFit non è uno strumento medico: se hai dubbi, consulta un
+                  professionista sanitario.
+                </p>
+              </Card>
+            </div>
           ) : null}
 
           {error ? (

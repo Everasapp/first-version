@@ -306,6 +306,11 @@ export function ProfileEditor({ profile, onSave }: Props) {
           <p className="text-sm font-medium text-[var(--ef-text)]">
             Tempo disponibile per sessione
           </p>
+          <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+            Il programma include riscaldamento, esercizi, cambi di lato, recuperi e
+            defaticamento entro il tempo scelto. Se non è sostenibile in sicurezza, Evera
+            propone una durata alternativa.
+          </p>
           {SESSION_DURATION_OPTIONS.map((option) => (
             <SelectableCard
               key={option.value}
