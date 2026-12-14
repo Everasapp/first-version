@@ -1,7 +1,7 @@
 /* EverasFit service worker — shell only. Do not cache personal/health data. */
 /* Bump SHELL_CACHE when shell/icon/brand assets or offline routes change so clients drop stale caches. */
 /* localStorage keys (profile, history, settings) are never touched by this worker. */
-const SHELL_CACHE = "everasfit-shell-v12";
+const SHELL_CACHE = "everasfit-shell-v13";
 
 /** App shells needed offline after install. Keep small — no exercise media. */
 const SHELL_ASSETS = [
@@ -13,12 +13,14 @@ const SHELL_ASSETS = [
   "/profilo",
   "/onboarding",
   "/manifest.webmanifest",
-  "/icons/favicon-32.png",
-  "/icons/favicon-48.png",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/maskable-512.png",
-  "/icons/apple-touch-icon.png",
+  "/icons/favicon-v13.png",
+  "/icons/favicon-48-v13.png",
+  "/icons/icon-192-v13.png",
+  "/icons/icon-512-v13.png",
+  "/icons/maskable-512-v13.png",
+  "/icons/apple-touch-icon-v13.png",
+  "/apple-touch-icon-v13.png",
+  "/apple-touch-icon.png",
   "/brand/everasfit-logo.webp",
 ];
 
@@ -144,8 +146,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title || "EverasFit", {
       body: payload.body,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: "/icons/icon-192-v13.png",
+      badge: "/icons/icon-192-v13.png",
       tag: payload.tag || "everasfit-workout-reminder",
       renotify: true,
       requireInteraction: true,

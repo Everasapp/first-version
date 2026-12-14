@@ -1,8 +1,18 @@
 /_next/static/*
   Cache-Control: public,max-age=31536000,immutable
 
+# Versioned PWA icons — short TTL; new filenames bypass stale CDN/device caches.
 /icons/*
-  Cache-Control: public,max-age=86400
+  Cache-Control: public,max-age=3600,must-revalidate
+
+/apple-touch-icon.png
+  Cache-Control: public,max-age=3600,must-revalidate
+
+/apple-touch-icon-v13.png
+  Cache-Control: public,max-age=3600,must-revalidate
+
+/apple-touch-icon-precomposed.png
+  Cache-Control: public,max-age=3600,must-revalidate
 
 /placeholders/*
   Cache-Control: public,max-age=86400,stale-while-revalidate=604800
@@ -14,4 +24,7 @@
   Cache-Control: public,max-age=86400,stale-while-revalidate=604800
 
 /manifest.webmanifest
-  Cache-Control: public,max-age=3600
+  Cache-Control: public,max-age=300,must-revalidate
+
+/sw.js
+  Cache-Control: public,max-age=0,must-revalidate

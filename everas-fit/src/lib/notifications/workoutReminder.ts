@@ -133,8 +133,8 @@ export async function showWorkoutNotification(input: {
     actions?: Array<{ action: string; title: string }>;
   } = {
     body: input.body,
-    icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    icon: "/icons/icon-192-v13.png",
+    badge: "/icons/icon-192-v13.png",
     tag: input.tag ?? "everasfit-workout-reminder",
     renotify: true,
     requireInteraction: true,
