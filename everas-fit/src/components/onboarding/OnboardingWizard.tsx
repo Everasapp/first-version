@@ -42,6 +42,12 @@ import {
   weekdayLabel,
 } from "@/src/profile/labels";
 import {
+  clearOnboardingProgress,
+  hasCompletedProfile,
+  readOnboardingProgress,
+  writeOnboardingProgress,
+} from "@/src/profile/onboardingDraft";
+import {
   countTrainingDays,
   countWeeklySessions,
   expandWeekSchedule,
@@ -92,25 +98,42 @@ const EVERA_STEP_MESSAGES = [
 
 const DUMBBELL_PRESETS = [0.5, 1, 1.5, 2, 3, 4, 5];
 
+function loadInitialProgress() {
+  const saved = readOnboardingProgress();
+  if (saved) return { ...saved, resumed: true as const };
+  return {
+    step: 0,
+    draft: createEmptyProfileDraft(),
+    emailVerified: false,
+    stayLoggedIn: getStayLoggedInPreference(),
+    reminderPrefs: readReminderPrefs(),
+    resumed: false as const,
+  };
+}
+
 export function OnboardingWizard() {
   const router = useRouter();
   const { saveProfile } = useUserProfile();
   const { enterDemo } = useDemoSession();
-  const [step, setStep] = useState(0);
+  const initial = useMemo(() => loadInitialProgress(), []);
+  const [step, setStep] = useState(initial.step);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [draft, setDraft] = useState<ProfileDraft>(() => createEmptyProfileDraft());
-  const [stayLoggedIn, setStayLoggedIn] = useState(() => getStayLoggedInPreference());
-  const [emailVerified, setEmailVerified] = useState(false);
+  const [draft, setDraft] = useState<ProfileDraft>(() => initial.draft);
+  const [stayLoggedIn, setStayLoggedIn] = useState(() => initial.stayLoggedIn);
+  const [emailVerified, setEmailVerified] = useState(initial.emailVerified);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
-  const [reminderPrefs, setReminderPrefs] = useState<ReminderPrefs>(() =>
-    readReminderPrefs(),
+  const [reminderPrefs, setReminderPrefs] = useState<ReminderPrefs>(
+    () => initial.reminderPrefs,
   );
+  const [showResumeBanner, setShowResumeBanner] = useState(initial.resumed);
   const [pushPermission, setPushPermission] = useState(getNotificationPermission);
   const [reminderStatus, setReminderStatus] = useState<string | null>(null);
   const [reminderError, setReminderError] = useState<string | null>(null);
   const [reminderBusy, setReminderBusy] = useState(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
+  const stepRef = useRef(step);
+  stepRef.current = step;
   const pushSupport = useMemo(() => detectPushSupport(), []);
 
   const progress = Math.round(((step + 1) / STEPS.length) * 100);
@@ -128,6 +151,52 @@ export function OnboardingWizard() {
       });
   }, [draft.schedule]);
 
+  const goToStep = (next: number, historyMode: "push" | "replace" | "none" = "push") => {
+    const clamped = Math.max(0, Math.min(STEPS.length - 1, next));
+    setStep(clamped);
+    if (typeof window === "undefined" || historyMode === "none") return;
+    const state = { efOnboarding: true, step: clamped };
+    if (historyMode === "replace") {
+      window.history.replaceState(state, "", `/onboarding?step=${clamped}`);
+    } else {
+      window.history.pushState(state, "", `/onboarding?step=${clamped}`);
+    }
+  };
+
+  // Persist every answer so refresh / accidental exit can resume.
+  useEffect(() => {
+    writeOnboardingProgress({
+      step,
+      draft,
+      emailVerified,
+      stayLoggedIn,
+      reminderPrefs,
+    });
+  }, [step, draft, emailVerified, stayLoggedIn, reminderPrefs]);
+
+  // Browser back/forward stays inside the wizard steps when possible.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.history.replaceState(
+      { efOnboarding: true, step: stepRef.current },
+      "",
+      `/onboarding?step=${stepRef.current}`,
+    );
+    const onPop = (event: PopStateEvent) => {
+      const state = event.state as { efOnboarding?: boolean; step?: number } | null;
+      if (state?.efOnboarding && typeof state.step === "number") {
+        setStep(Math.max(0, Math.min(STEPS.length - 1, state.step)));
+        return;
+      }
+      // Left the wizard stack with an incomplete profile → return to resume.
+      if (!hasCompletedProfile()) {
+        router.replace(`/onboarding?step=${stepRef.current}`);
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [router]);
+
   useEffect(() => {
     void fetchAuthMe().then((auth) => {
       if (!auth.authenticated || !auth.user) return;
@@ -137,6 +206,8 @@ export function OnboardingWizard() {
         ...current,
         email: current.email?.trim() ? current.email : auth.user!.email,
       }));
+      // Skip OTP step if session already valid.
+      setStep((current) => (current === 1 ? 2 : current));
     });
   }, []);
 
@@ -153,7 +224,7 @@ export function OnboardingWizard() {
     setEmailVerified(true);
     setDraft((current) => ({ ...current, email: user.email }));
     setError(null);
-    setStep(2);
+    goToStep(2, "push");
   };
 
   const updateReminderPrefs = (next: ReminderPrefs) => {
@@ -235,11 +306,11 @@ export function OnboardingWizard() {
         const same =
           normalizeEmail(authUser.email) === normalizeEmail(normalized.email ?? "");
         if (same) {
-          setStep(2);
+          goToStep(2, "push");
           return;
         }
       }
-      setStep(1);
+      goToStep(1, "push");
       return;
     }
 
@@ -248,12 +319,12 @@ export function OnboardingWizard() {
         showError("Verifica l’email con il codice ricevuto per continuare.");
         return;
       }
-      setStep(2);
+      goToStep(2, "push");
       return;
     }
 
     if (step < STEPS.length - 1) {
-      setStep((current) => current + 1);
+      goToStep(step + 1, "push");
       return;
     }
 
@@ -269,6 +340,7 @@ export function OnboardingWizard() {
         const profile = finalizeProfile(normalized);
         saveProfile(profile);
         syncProgramSettingsFromProfile(profile);
+        clearOnboardingProgress();
 
         void registerLead({
           name: profile.name,
@@ -283,14 +355,9 @@ export function OnboardingWizard() {
             prefs: reminderPrefs,
             workoutLabel: `Total Body — ${levelLabel(profile.level)}`,
           });
-          // Preference already saved; device activation can retry from Profilo / SyncBootstrap
-          // when push is not yet available (e.g. iOS before Home Screen install).
         }
 
-        const synced = await pushLocalToServer();
-        if (!synced.ok) {
-          // Local profile is saved; sync can retry via SyncBootstrap.
-        }
+        await pushLocalToServer();
 
         enterDemo();
         router.replace("/home");
@@ -306,11 +373,22 @@ export function OnboardingWizard() {
 
   const goBack = () => {
     setError(null);
+    // Stay inside the wizard: from age (2) after OTP, go to registration (0), not OTP again.
     if (step === 2 && emailVerified) {
-      setStep(0);
+      goToStep(0, "push");
       return;
     }
-    setStep((current) => Math.max(0, current - 1));
+    if (step <= 0) return;
+    // Prefer browser history so Indietro and browser-back stay aligned.
+    if (
+      typeof window !== "undefined" &&
+      window.history.state &&
+      (window.history.state as { efOnboarding?: boolean }).efOnboarding
+    ) {
+      window.history.back();
+      return;
+    }
+    goToStep(step - 1, "replace");
   };
 
   const toggleEquipment = (item: EquipmentId) => {
@@ -393,6 +471,25 @@ export function OnboardingWizard() {
           <ProgressBar value={progress} />
         </div>
 
+        {showResumeBanner ? (
+          <Card className="mt-4 border-[rgb(34_211_197_/_35%)] p-4">
+            <p className="text-sm font-semibold text-[var(--ef-primary)]">
+              Riprendi la configurazione del tuo profilo
+            </p>
+            <p className="mt-1 text-xs text-[var(--ef-text-secondary)]">
+              Abbiamo recuperato le risposte già inserite. Puoi continuare o tornare indietro
+              per modificarle.
+            </p>
+            <Button
+              variant="ghost"
+              className="mt-2"
+              onClick={() => setShowResumeBanner(false)}
+            >
+              Continua
+            </Button>
+          </Card>
+        ) : null}
+
         <Card className="mt-4 p-4">
           <p className="text-sm leading-relaxed text-[var(--ef-text)]">
             {EVERA_STEP_MESSAGES[step]}
@@ -466,8 +563,7 @@ export function OnboardingWizard() {
               subtitle="Inserisci il codice a 6 cifre inviato all’indirizzo che hai indicato. Così il tuo programma resta collegato al tuo account."
               onSuccess={onOtpSuccess}
               onCancel={() => {
-                setEmailVerified(false);
-                setStep(0);
+                goToStep(0, "replace");
               }}
             />
           ) : null}

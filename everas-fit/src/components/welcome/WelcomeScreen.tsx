@@ -16,6 +16,10 @@ import { useUserProfile } from "@/src/hooks/useUserProfile";
 import { fetchAuthMe } from "@/src/lib/auth/client";
 import { pullRemoteToLocal } from "@/src/lib/sync/engine";
 import {
+  hasCompletedProfile,
+  needsOnboardingResume,
+} from "@/src/profile/onboardingDraft";
+import {
   getStayLoggedInPreference,
   setStayLoggedInPreference,
 } from "@/src/profile/storage";
@@ -44,6 +48,7 @@ export function WelcomeScreen() {
   }, [ready]);
 
   // Session cookie first: restore account across browsers / PWA.
+  // Auth alone is NOT profile completion — incomplete onboarding resumes wizard.
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
@@ -54,8 +59,17 @@ export function WelcomeScreen() {
         await pullRemoteToLocal(auth.user).catch(() => null);
         if (cancelled) return;
         setStayLoggedInPreference(true);
-        enterDemo();
-        router.replace("/home");
+        if (hasCompletedProfile()) {
+          enterDemo();
+          router.replace("/home");
+          return;
+        }
+        // OTP done / empty remote / draft in progress → finish onboarding first.
+        router.replace("/onboarding");
+        return;
+      }
+      if (needsOnboardingResume()) {
+        router.replace("/onboarding");
         return;
       }
       setAuthChecking(false);
@@ -316,8 +330,12 @@ export function WelcomeScreen() {
               }
               onSuccess={() => {
                 setStayLoggedInPreference(stayLoggedIn);
-                enterDemo();
-                router.replace("/home");
+                if (hasCompletedProfile()) {
+                  enterDemo();
+                  router.replace("/home");
+                  return;
+                }
+                router.replace("/onboarding");
               }}
               onCancel={() => setMode("home")}
             />

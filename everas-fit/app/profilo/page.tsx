@@ -50,9 +50,12 @@ export default function ProfiloPage() {
         <AppShell>
           <Card className="space-y-3 p-5">
             <p className="text-sm text-[var(--ef-text-secondary)]">
-              Nessun profilo locale trovato. Completa l&apos;onboarding per iniziare.
+              Nessun profilo registrato. Riprendi la configurazione del tuo profilo per
+              personalizzare il programma.
             </p>
-            <Button onClick={() => router.push("/onboarding")}>Crea profilo</Button>
+            <Button onClick={() => router.push("/onboarding")}>
+              Riprendi la configurazione
+            </Button>
           </Card>
         </AppShell>
       </DemoGate>
