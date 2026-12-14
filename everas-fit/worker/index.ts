@@ -7,8 +7,27 @@
 import { default as handler } from "../.open-next/worker.js";
 import { runPushDispatch } from "../src/server/push/dispatch";
 
+const LEGACY_HOST = "everas-fit.m-canalis.workers.dev";
+const OFFICIAL_ORIGIN = "https://fit.everas.it";
+
 const worker = {
-  fetch: handler.fetch,
+  async fetch(
+    request: Request,
+    env: CloudflareEnv,
+    ctx: ExecutionContext,
+  ): Promise<Response> {
+    const url = new URL(request.url);
+    // Redirect legacy workers.dev → official domain when enabled (no loops on fit.everas.it).
+    if (
+      url.hostname === LEGACY_HOST &&
+      env.LEGACY_REDIRECT === "1" &&
+      url.hostname !== "fit.everas.it"
+    ) {
+      const dest = new URL(url.pathname + url.search, OFFICIAL_ORIGIN);
+      return Response.redirect(dest.toString(), 308);
+    }
+    return handler.fetch(request, env, ctx);
+  },
 
   async scheduled(
     _controller: { cron: string; scheduledTime: number },

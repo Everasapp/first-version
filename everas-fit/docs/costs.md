@@ -6,7 +6,7 @@ Goal: keep Phase 1 / early MVP at €0 beyond Cursor, within free quotas.
 |---|---|---|
 | GitHub | Source control | Free for private repo usage already in place |
 | Cloudflare Workers | Host EverasFit | Free tier has request limits; commercial growth may need paid Workers |
-| Cloudflare DNS | Future `fit.everas.it` | Usually included with domain; no change in Phase 1 |
+| Cloudflare DNS | Custom Domain `fit.everas.it` on Worker | Free (zone already on Cloudflare) |
 | Supabase (shared later) | Auth + DB | Free tier limits; shared Auth quota with EVERAS; health data isolation concerns |
 | Web Speech API | Evera voice (Phase 4) | Browser API, free; quality varies |
 | Local audio files | Workout music (Phase 4) | Storage/bandwidth only if hosted; licensing must be commercial-safe |

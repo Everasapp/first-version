@@ -21,13 +21,17 @@ Profile/history lived only in browser storage (localStorage/IndexedDB). Safari o
 - Workers: OTP + sync API share the 100k req/day Free quota with the site + cron
 - Resend Free: up to 100 emails/day, 3k/month (OTP only)
 
+## Official origin
+
+Production URL: **https://fit.everas.it** (`APP_BASE_URL`). Relative API paths (`/api/...`) work on any host; cookies are host-scoped to `fit.everas.it`.
+
 ## Secrets Marina must set
 
 1. **AUTH_SECRET** — random ≥24 chars (session/OTP pepper)  
    `npx wrangler secret put AUTH_SECRET`
 2. **RESEND_API_KEY** — from [resend.com](https://resend.com) Free account  
    `npx wrangler secret put RESEND_API_KEY`
-3. Optional **EMAIL_FROM** — verified sender, e.g. `EverasFit <noreply@your-domain>`  
+3. Optional **EMAIL_FROM** — verified sender on Resend for `everas.it`, e.g. `EverasFit <noreply@fit.everas.it>` or `EverasFit <noreply@everas.it>`  
    Until a domain is verified on Resend, use `EverasFit <onboarding@resend.dev>` (can only send to the Resend account owner email for testing).
 
 Without `RESEND_API_KEY`, Accedi returns a clear error: email sending not configured.

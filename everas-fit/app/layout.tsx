@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { PRODUCT } from "@/src/content/product";
+import { OFFICIAL_ORIGIN } from "@/src/content/site";
 import { ServiceWorkerRegister } from "@/src/components/layout/ServiceWorkerRegister";
 import "./globals.css";
 
@@ -12,6 +13,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(OFFICIAL_ORIGIN),
   applicationName: PRODUCT.name,
   title: {
     default: `${PRODUCT.name} · ${PRODUCT.taglineIt}`,
@@ -19,6 +21,9 @@ export const metadata: Metadata = {
   },
   description: PRODUCT.welcomeIntro,
   manifest: "/manifest.webmanifest",
+  alternates: {
+    canonical: "/",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
