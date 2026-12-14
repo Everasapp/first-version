@@ -613,15 +613,16 @@ export function OnboardingWizard() {
                 Raccogliamo solo i dati utili a personalizzare allenamenti e account
                 (nome, email, preferenze, misure facoltative). Non usiamo peso, altezza o
                 BMI come unico criterio di intensità e non forniamo consulenza medica.
-                Continuando accetti i{" "}
+                Puoi consultare le bozze di{" "}
+                <Link href="/privacy" className="font-semibold text-[var(--ef-primary)]">
+                  Informativa privacy
+                </Link>{" "}
+                e{" "}
                 <Link href="/termini" className="font-semibold text-[var(--ef-primary)]">
                   Termini di utilizzo
                 </Link>{" "}
-                e l&apos;
-                <Link href="/privacy" className="font-semibold text-[var(--ef-primary)]">
-                  Informativa privacy
-                </Link>
-                . Alcuni contenuti legali sono ancora da confermare.
+                (in attesa di approvazione definitiva: le sezioni [DA CONFERMARE] non sono
+                ancora vincolanti).
               </p>
             </div>
           ) : null}

@@ -30,4 +30,20 @@ describe("durationFit", () => {
     expect(resolved.estimatedDurationMin).toBeLessThanOrEqual(31);
     expect(resolved.durationFit.fitsPreferred).toBe(true);
   });
+
+  it("fits a 20-minute preference for beginner profiles", () => {
+    const profile = finalizeProfile({
+      ...createEmptyProfileDraft(),
+      level: "beginner",
+      declaredLevel: "beginner",
+      preferredSessionMinutes: 20,
+      goals: ["wellbeing", "mobility"],
+      primaryGoal: "wellbeing",
+      equipment: { items: ["mat", "chair"], dumbbellWeightsKg: [], otherNote: "" },
+    });
+    const resolved = resolveNextSessionForProfile(profile);
+    expect(resolved.estimatedDurationMin).toBeLessThanOrEqual(21);
+    expect(resolved.durationFit.preferredMinutes).toBe(20);
+    expect(resolved.durationFit.fitsPreferred).toBe(true);
+  });
 });

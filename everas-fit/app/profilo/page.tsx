@@ -181,16 +181,28 @@ export default function ProfiloPage() {
               Privacy e condizioni
             </h2>
             <p className="text-sm text-[var(--ef-text-secondary)]">{PRODUCT.disclaimer}</p>
+            <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+              Le pagine legali sono bozze tecniche in attesa della tua approvazione
+              definitiva. Le sezioni [DA CONFERMARE] non sono ancora vincolanti.
+            </p>
             <div className="flex flex-wrap gap-3 text-sm">
               <Link href="/privacy" className="font-semibold text-[var(--ef-primary)]">
-                Informativa privacy
+                Informativa privacy (bozza)
               </Link>
               <Link href="/termini" className="font-semibold text-[var(--ef-primary)]">
-                Termini di utilizzo
+                Termini di utilizzo (bozza)
               </Link>
             </div>
+            <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+              Per eliminare l&apos;account remoto e tutti i dati collegati usa{" "}
+              <strong className="font-semibold text-[var(--ef-text)]">
+                Elimina account e dati
+              </strong>{" "}
+              nella sezione Account sopra (con conferma esplicita). Qui puoi solo svuotare
+              i dati salvati su questo browser.
+            </p>
             <Button variant="danger" onClick={eraseEverything}>
-              Cancella profilo e storico
+              Cancella solo dati locali su questo browser
             </Button>
             <Button
               variant="ghost"

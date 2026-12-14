@@ -85,7 +85,11 @@ export default function AllenamentoPage() {
               <Badge tone="violet">
                 Sessione {preview.prep.sessionNumber}/7
               </Badge>
-              <Badge tone="neutral">~{preview.estimatedMinutes} min</Badge>
+              <Badge tone="neutral">
+                {preview.preferredMinutes
+                  ? `Scelta ${preview.preferredMinutes} min · stimata ~${preview.estimatedMinutes} min`
+                  : `~${preview.estimatedMinutes} min`}
+              </Badge>
               {preview.gated ? (
                 <Badge tone="warning">Progressione moderata dal feedback</Badge>
               ) : null}
@@ -96,9 +100,16 @@ export default function AllenamentoPage() {
             <>
               <Card className="space-y-3 p-4">
                 <p className="text-sm leading-relaxed text-[var(--ef-text)]">
-                  Prossima sessione guidata da Evera: {preview.sessionName}. Preparazione
-                  con attrezzatura e durata stimata prima di iniziare.
+                  Prossima sessione guidata da Evera: {preview.sessionName}. La durata
+                  stimata include riscaldamento, esercizi, cambi di lato, recuperi e
+                  defaticamento.
                 </p>
+                {preview.preferredMinutes ? (
+                  <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+                    Tempo disponibile scelto: {preview.preferredMinutes} min · durata
+                    calibrata: circa {preview.estimatedMinutes} min.
+                  </p>
+                ) : null}
                 {preview.durationNote ? (
                   <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
                     {preview.durationNote}

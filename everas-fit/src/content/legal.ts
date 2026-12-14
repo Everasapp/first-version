@@ -2,10 +2,15 @@
  * Privacy & Terms copy grounded in the current EverasFit implementation.
  * Blocks marked [DA CONFERMARE] must be reviewed by Marina / legal counsel
  * before treating this text as a final privacy notice or contract.
+ *
+ * Publication: draft pending Marina approval — not a definitive legal notice yet.
  */
 
+/** Technical draft online for review; not approved as final legal text. */
+export const LEGAL_PUBLICATION_STATUS = "draft_pending_approval" as const;
+
 export const LEGAL_PENDING_NOTICE =
-  "Alcune sezioni sono contrassegnate [DA CONFERMARE]: richiedono conferma di Marina o verifica legale prima di considerarle definitive.";
+  "BOZZA IN ATTESA DI APPROVAZIONE. Alcune sezioni sono contrassegnate [DA CONFERMARE]: richiedono conferma di Marina o verifica legale prima della pubblicazione definitiva. Non inventiamo titolare, periodi di conservazione o dichiarazioni di conformità.";
 
 export const LEGAL_LAST_REVIEWED = "2026-12-14";
 

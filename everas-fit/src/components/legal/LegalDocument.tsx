@@ -3,6 +3,7 @@ import { Card } from "@/src/components/ui/Card";
 import {
   LEGAL_LAST_REVIEWED,
   LEGAL_PENDING_NOTICE,
+  LEGAL_PUBLICATION_STATUS,
   type LegalSection,
 } from "@/src/content/legal";
 import { PRODUCT } from "@/src/content/product";
@@ -35,13 +36,16 @@ export function LegalDocument({
           {intro}
         </p>
         <p className="mt-2 text-xs text-[var(--ef-text-secondary)]">
-          Bozza allineata al prodotto · revisione {LEGAL_LAST_REVIEWED}
+          Stato: {LEGAL_PUBLICATION_STATUS === "draft_pending_approval"
+            ? "bozza tecnica in revisione"
+            : LEGAL_PUBLICATION_STATUS}{" "}
+          · aggiornamento {LEGAL_LAST_REVIEWED}
         </p>
       </div>
 
-      <Card className="space-y-2 border-[rgb(248_113_113_/_30%)] p-4">
+      <Card className="space-y-2 border-[rgb(248_113_113_/_35%)] p-4 ring-1 ring-[rgb(248_113_113_/_25%)]">
         <p className="text-sm font-semibold text-[var(--ef-text)]">
-          Contenuti da confermare
+          Bozza — non ancora approvata
         </p>
         <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
           {LEGAL_PENDING_NOTICE}

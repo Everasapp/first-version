@@ -78,6 +78,7 @@ export type BuiltSessionQueue = {
   gated: boolean;
   sessionName: string;
   estimatedMinutes: number;
+  preferredMinutes: number | null;
   durationNote: string | null;
   durationAlternativeMinutes: number | null;
   isDevelopmentPreview: boolean;
@@ -95,6 +96,7 @@ function buildLegacyQueue(settings: UserProgramSettings): BuiltSessionQueue {
       gated: false,
       sessionName: "Allenamento",
       estimatedMinutes: 30,
+      preferredMinutes: null,
       durationNote: null,
       durationAlternativeMinutes: null,
       isDevelopmentPreview: false,
@@ -207,6 +209,7 @@ function buildLegacyQueue(settings: UserProgramSettings): BuiltSessionQueue {
     gated,
     sessionName: program.nameIt,
     estimatedMinutes: program.estimatedMinutes,
+    preferredMinutes: null,
     durationNote: null,
     durationAlternativeMinutes: null,
     isDevelopmentPreview: false,
@@ -302,6 +305,7 @@ export function buildSessionQueue(
       gated: resolved.progressionSuggestion?.requiresConfirmation === true,
       sessionName: resolved.template.nameIt,
       estimatedMinutes: resolved.estimatedDurationMin,
+      preferredMinutes: resolved.durationFit.preferredMinutes,
       durationNote: resolved.durationFit.noteIt,
       durationAlternativeMinutes: resolved.durationFit.alternativeMinutes,
       isDevelopmentPreview: resolved.isDevelopmentPreview,
