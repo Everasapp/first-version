@@ -1,9 +1,9 @@
 /**
- * Local user profile (Phase 2A).
- * Schema is versioned for future Supabase migration without email auth in this phase.
+ * Local user profile (Phase 2A+).
+ * Schema is versioned for sync without breaking existing accounts.
  */
 
-export const PROFILE_SCHEMA_VERSION = 3 as const;
+export const PROFILE_SCHEMA_VERSION = 4 as const;
 
 export type AgeBand = "18-29" | "30-39" | "40-49" | "50+";
 
@@ -37,15 +37,20 @@ export type EquipmentId =
 export type GoalId =
   | "tone"
   | "strength"
+  | "muscle"
+  | "body_comp"
   | "mobility"
   | "endurance"
   | "balance"
-  | "wellbeing";
+  | "wellbeing"
+  | "bone_health";
+
+/** Preferred guided-session length in minutes (optional). */
+export type PreferredSessionMinutes = 20 | 30 | 40 | 45 | 60;
 
 /**
  * One day in the weekly grid (prefer storing all 7 days).
  * `sessionsOnDay` 0 = riposo, 1 = una sessione, 2 = due sessioni (max 14/settimana).
- * Second slot is complementary / Beginner mobility (does not advance the 7-session cycle).
  */
 export type DaySchedule = {
   dayOfWeek: WeekdayIndex;
@@ -89,11 +94,18 @@ export type UserProfile = {
   level: FitnessLevel;
   /** Optional; never inferred from ageBand alone. */
   lifePhase: LifePhase;
+  /** Optional body metrics — never used alone to set intensity. */
+  heightCm: number | null;
+  weightKg: number | null;
   weeklyFrequency: WeeklyFrequencyChoice;
   customDaysPerWeek: number | null;
   schedule: DaySchedule[];
+  /** Target session length; engine trims volume gently when set. */
+  preferredSessionMinutes: PreferredSessionMinutes | null;
   equipment: UserEquipment;
   goals: GoalId[];
+  /** Optional highlight among selected goals. */
+  primaryGoal: GoalId | null;
   /** Next session index 0–6 per level (cyclic rotation). */
   nextSessionIndexByLevel: LevelSessionCursor;
   /** Resume pointer for an interrupted guided session (Phase 2B). */

@@ -92,7 +92,7 @@ describe("profile persistence + stay logged in", () => {
     expect(validateDraftForStep(0, draft)).toBeNull();
   });
 
-  it("keeps OTP step open and validates schedule on step 5", () => {
+  it("keeps OTP step open and validates schedule on step 8", () => {
     const draft = createEmptyProfileDraft();
     draft.name = "Marina";
     draft.email = "marina@example.com";
@@ -102,6 +102,6 @@ describe("profile persistence + stay logged in", () => {
       sessionsOnDay: 0 as const,
       secondaryPreferredTime: null,
     }));
-    expect(validateDraftForStep(5, draft)).toMatch(/sessione/i);
+    expect(validateDraftForStep(8, draft)).toMatch(/sessione/i);
   });
 });

@@ -457,7 +457,7 @@ export function useWorkoutSession() {
 
   const submitFeedback = useCallback(
     (input: {
-      rating: SessionDifficultyRating;
+      rating: SessionDifficultyRating | null;
       problematicExerciseIds: string[];
     }) => {
       if (persistLockRef.current) return;
@@ -466,12 +466,13 @@ export function useWorkoutSession() {
       if (!pending) return;
       persistLockRef.current = true;
 
-      const overall =
-        state.interruptedForPain || input.rating === "too_hard"
-          ? state.interruptedForPain
-            ? "pain"
-            : "too_hard"
-          : ratingToOverall(input.rating);
+      const overall = state.interruptedForPain
+        ? "pain"
+        : input.rating == null
+          ? null
+          : input.rating === "too_hard"
+            ? "too_hard"
+            : ratingToOverall(input.rating);
 
       // Pain / too_hard: mark problematic and never suggest intensity up (handled by engine rules).
       const record: WorkoutSessionRecord = {

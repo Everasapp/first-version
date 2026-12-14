@@ -194,14 +194,37 @@ export function replaceWorkoutHistory(records: WorkoutSessionRecord[]) {
   emit();
 }
 
+/**
+ * Stable signal for the Adaptive Engine. Pain wins immediately. A single
+ * "too_hard" may gently soften the next session; "too_easy" only surfaces as a
+ * progression suggestion when confirmed twice in the last three scored sessions
+ * (engine still never auto-escalates without user confirmation).
+ */
 export function latestFeedback(history = readWorkoutHistory()): DifficultyFeedback | null {
+  const scored: DifficultyFeedback[] = [];
   for (const session of history) {
-    if (session.overallFeedback) return session.overallFeedback;
-    for (const exercise of session.exercises) {
-      if (exercise.feedback) return exercise.feedback;
+    let feedback = session.overallFeedback;
+    if (!feedback) {
+      for (const exercise of session.exercises) {
+        if (exercise.feedback) {
+          feedback = exercise.feedback;
+          break;
+        }
+      }
     }
+    if (!feedback) continue;
+    if (feedback === "pain") return "pain";
+    scored.push(feedback);
+    if (scored.length >= 3) break;
   }
-  return null;
+  if (scored.length === 0) return null;
+  const newest = scored[0]!;
+  if (newest === "too_hard" || newest === "ok") return newest;
+  if (newest === "too_easy") {
+    const tooEasy = scored.filter((item) => item === "too_easy").length;
+    return tooEasy >= 2 || scored.length === 1 ? "too_easy" : null;
+  }
+  return newest;
 }
 
 export function historyStats(history = readWorkoutHistory()) {

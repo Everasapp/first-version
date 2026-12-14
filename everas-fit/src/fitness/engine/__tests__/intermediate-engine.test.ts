@@ -16,7 +16,7 @@ function stubProfile(
   ageBand: UserProfile["ageBand"],
 ): UserProfile {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     id: "test-intermediate",
     name: "Test",
     email: "test@example.com",
@@ -24,6 +24,9 @@ function stubProfile(
     ageBand,
     level,
     lifePhase: null,
+    heightCm: null,
+    weightKg: null,
+    preferredSessionMinutes: 30,
     weeklyFrequency: 3,
     customDaysPerWeek: null,
     schedule: expandWeekSchedule([
@@ -37,6 +40,7 @@ function stubProfile(
       otherNote: "",
     },
     goals: ["strength"],
+    primaryGoal: "strength",
     nextSessionIndexByLevel: { beginner: 0, intermediate: 0, advanced: 0 },
     interruptedSession: null,
     createdAt: "2026-01-01T00:00:00.000Z",

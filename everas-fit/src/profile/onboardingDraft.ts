@@ -45,7 +45,7 @@ export function readOnboardingProgress(): OnboardingProgress | null {
       return null;
     }
     const step =
-      typeof parsed.step === "number" && parsed.step >= 0 && parsed.step <= 8
+      typeof parsed.step === "number" && parsed.step >= 0 && parsed.step <= 9
         ? Math.floor(parsed.step)
         : 0;
     return {

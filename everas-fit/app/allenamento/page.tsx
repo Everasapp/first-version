@@ -5,7 +5,6 @@ import { AppShell } from "@/src/components/layout/AppShell";
 import { DemoGate } from "@/src/components/layout/DemoGate";
 import { GuidedWorkoutSession } from "@/src/components/fitness/GuidedWorkoutSession";
 import { ProgramSettingsPanel } from "@/src/components/fitness/ProgramSettingsPanel";
-import { SafetyCheck } from "@/src/components/fitness/SafetyCheck";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
@@ -14,7 +13,7 @@ import { buildSessionQueue } from "@/src/fitness/session/buildQueue";
 import { useFitnessData } from "@/src/hooks/useFitnessData";
 import { it } from "@/src/i18n/it";
 
-type Mode = "hub" | "settings" | "safety" | "session";
+type Mode = "hub" | "settings" | "session";
 
 export default function AllenamentoPage() {
   const { settings, updateSettings, stats } = useFitnessData();
@@ -104,17 +103,17 @@ export default function AllenamentoPage() {
                   <p className="text-xs text-[var(--ef-text-secondary)]">{preview.disclaimer}</p>
                 ) : null}
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  <Button
-                    onClick={() =>
-                      setMode(settings.safetyClearedAt ? "session" : "safety")
-                    }
-                  >
+                  <Button onClick={() => setMode("session")}>
                     Inizia allenamento
                   </Button>
                   <Button variant="secondary" onClick={() => setMode("settings")}>
                     Personalizza
                   </Button>
                 </div>
+                <p className="text-xs text-[var(--ef-text-secondary)]">
+                  Interrompi se senti dolore o malessere. In caso di dubbi consulta un
+                  professionista sanitario.
+                </p>
                 <p className="text-xs text-[var(--ef-text-secondary)]">
                   Storico locale: {stats.completed} sessioni · media completamento{" "}
                   {stats.avgCompletion}%
@@ -151,15 +150,6 @@ export default function AllenamentoPage() {
                 Torna al programma
               </Button>
             </>
-          ) : null}
-
-          {mode === "safety" ? (
-            <SafetyCheck
-              onClear={() => {
-                updateSettings({ safetyClearedAt: new Date().toISOString() });
-                setMode("session");
-              }}
-            />
           ) : null}
 
           {mode === "hub" ? (

@@ -52,7 +52,7 @@ function baseProfile(over: Partial<UserProfile> = {}): UserProfile {
           : 3;
   const { schedule: scheduleOver, ...rest } = over;
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     id: "test",
     name: "Marina",
     email: "marina@example.com",
@@ -60,10 +60,14 @@ function baseProfile(over: Partial<UserProfile> = {}): UserProfile {
     ageBand: "50+",
     level: "beginner",
     lifePhase: "menopause_post",
+    heightCm: null,
+    weightKg: null,
+    preferredSessionMinutes: 30,
     weeklyFrequency: weeklyFrequency as UserProfile["weeklyFrequency"],
     customDaysPerWeek: null,
     equipment: { items: ["mat", "chair"], dumbbellWeightsKg: [], otherNote: "" },
     goals: ["balance", "mobility"],
+    primaryGoal: "mobility",
     nextSessionIndexByLevel: { beginner: 0, intermediate: 0, advanced: 0 },
     interruptedSession: null,
     createdAt: "2026-01-01T00:00:00.000Z",

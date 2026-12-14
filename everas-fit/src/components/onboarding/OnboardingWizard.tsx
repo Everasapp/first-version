@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Activity, Flame, Sprout } from "lucide-react";
 import { AuthEmailPanel } from "@/src/components/auth/AuthEmailPanel";
 import { EveraAvatar } from "@/src/components/evera/EveraAvatar";
 import { ReminderPrefsPanel } from "@/src/components/notifications/ReminderPrefsPanel";
@@ -35,12 +36,14 @@ import {
   GOAL_OPTIONS,
   LEVEL_OPTIONS,
   LIFE_PHASE_OPTIONS,
+  SESSION_DURATION_OPTIONS,
   ageBandLabel,
   goalLabels,
   levelLabel,
   lifePhaseLabel,
   weekdayLabel,
 } from "@/src/profile/labels";
+import type { PreferredSessionMinutes } from "@/src/profile/types";
 import {
   clearOnboardingProgress,
   hasCompletedProfile,
@@ -77,10 +80,11 @@ const STEPS = [
   "Verifica email",
   "Età",
   "Fase della vita",
+  "Misure",
   "Livello",
-  "Frequenza e calendario",
-  "Attrezzatura",
   "Obiettivi",
+  "Attrezzatura",
+  "Frequenza e calendario",
   "Riepilogo",
 ] as const;
 
@@ -88,12 +92,13 @@ const EVERA_STEP_MESSAGES = [
   "Come ti chiami e qual è la tua email? Così posso salutarti e creare il tuo account.",
   "Ti ho inviato un codice a 6 cifre. Verifica l’email per proteggere il tuo percorso.",
   "Seleziona la tua fascia d'età. Non determina il livello: sei tu a scegliere quanto sei preparata.",
-  "In quale fase della vita ti trovi? È facoltativo e resta solo su questo dispositivo. Puoi saltare o cancellare quando vuoi.",
-  "A che punto ti senti oggi? Scegli il livello con calma: potrai cambiarlo in seguito.",
-  "Per ogni giorno scegli riposo, una o due sessioni, con orari indipendenti. Puoi anche attivare i promemoria.",
+  "In quale fase della vita ti trovi? È facoltativo. Puoi saltare o cancellare quando vuoi.",
+  "Altezza e peso sono facoltativi: aiutano stime e progressi, non decidono da soli l’intensità.",
+  "A che punto ti senti oggi? Scegli tu il livello: non lo ricavo da età o peso.",
+  "Cosa ti motiva di più? Puoi sceglierne più di uno e indicare quello principale.",
   "Cosa hai a disposizione a casa? Adatteremo gli esercizi all'attrezzatura reale.",
-  "Cosa ti motiva di più in questo periodo? Puoi sceglierne più di uno.",
-  "Ecco il tuo percorso. Quando sei pronta, iniziamo insieme.",
+  "Giorni, orari e durata della sessione. I promemoria restano facoltativi.",
+  "Ecco il tuo percorso. Ascolta il corpo: in caso di dolore interrompi e consulta un professionista se serve.",
 ];
 
 const DUMBBELL_PRESETS = [0.5, 1, 1.5, 2, 3, 4, 5];
@@ -433,11 +438,20 @@ export function OnboardingWizard() {
   const toggleGoal = (goal: GoalId) => {
     setDraft((current) => {
       const has = current.goals.includes(goal);
+      const goals = has
+        ? current.goals.filter((value) => value !== goal)
+        : [...current.goals, goal];
       return {
         ...current,
-        goals: has
-          ? current.goals.filter((value) => value !== goal)
-          : [...current.goals, goal],
+        goals,
+        primaryGoal:
+          current.primaryGoal && goals.includes(current.primaryGoal)
+            ? current.primaryGoal
+            : goals.length === 1
+              ? goals[0]!
+              : current.primaryGoal && !goals.includes(current.primaryGoal)
+                ? null
+                : current.primaryGoal,
       };
     });
   };
@@ -550,6 +564,11 @@ export function OnboardingWizard() {
                   browser.
                 </span>
               </label>
+              <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
+                Raccogliamo solo i dati utili a personalizzare allenamenti e account
+                (nome, email, preferenze, misure facoltative). Non usiamo peso, altezza o
+                BMI come unico criterio di intensità e non forniamo consulenza medica.
+              </p>
             </div>
           ) : null}
 
@@ -620,12 +639,67 @@ export function OnboardingWizard() {
           ) : null}
 
           {step === 4 ? (
+            <div className="flex flex-col gap-3">
+              <Input
+                label="Altezza (cm, facoltativa)"
+                inputMode="numeric"
+                placeholder="Es. 165"
+                value={draft.heightCm != null ? String(draft.heightCm) : ""}
+                onChange={(event) => {
+                  const raw = event.target.value.trim().replace(",", ".");
+                  setDraft((current) => ({
+                    ...current,
+                    heightCm: raw === "" ? null : Number(raw),
+                  }));
+                }}
+                hint="Serve a stime e progressi. Puoi lasciare vuoto."
+              />
+              <Input
+                label="Peso attuale (kg, facoltativo)"
+                inputMode="decimal"
+                placeholder="Es. 62.5"
+                value={draft.weightKg != null ? String(draft.weightKg) : ""}
+                onChange={(event) => {
+                  const raw = event.target.value.trim().replace(",", ".");
+                  setDraft((current) => ({
+                    ...current,
+                    weightKg: raw === "" ? null : Number(raw),
+                  }));
+                }}
+                hint="Accetta i decimali. Non usiamo peso o BMI come unico criterio di intensità."
+              />
+              <button
+                type="button"
+                className="min-h-[44px] text-left text-sm font-medium text-[var(--ef-text-secondary)] underline-offset-2 hover:underline"
+                onClick={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    heightCm: null,
+                    weightKg: null,
+                  }))
+                }
+              >
+                Preferisco non indicare altezza e peso
+              </button>
+            </div>
+          ) : null}
+
+          {step === 5 ? (
             <div className="flex flex-col gap-2">
               {LEVEL_OPTIONS.map((option) => (
                 <SelectableCard
                   key={option.value}
                   title={option.label}
                   description={option.description}
+                  icon={
+                    option.value === "beginner" ? (
+                      <Sprout className="size-4" />
+                    ) : option.value === "intermediate" ? (
+                      <Activity className="size-4" />
+                    ) : (
+                      <Flame className="size-4" />
+                    )
+                  }
                   selected={draft.level === option.value}
                   onClick={() =>
                     setDraft((current) => ({
@@ -638,29 +712,41 @@ export function OnboardingWizard() {
             </div>
           ) : null}
 
-          {step === 5 ? (
-            <div className="flex flex-col gap-4">
-              <WeekScheduleEditor
-                schedule={draft.schedule}
-                level={draft.level}
-                onChange={(schedule) => setDraft((current) => ({ ...current, schedule }))}
-              />
-              <Card className="space-y-4 p-4">
-                <ReminderPrefsPanel
-                  prefs={reminderPrefs}
-                  permission={pushPermission}
-                  support={pushSupport}
-                  busy={reminderBusy}
-                  status={reminderStatus}
-                  error={reminderError}
-                  onToggleEnabled={(enabled) => void toggleReminderEnabled(enabled)}
-                  onToggleLead={toggleReminderLead}
+          {step === 6 ? (
+            <div className="flex flex-col gap-2">
+              {GOAL_OPTIONS.map((option) => (
+                <SelectableCard
+                  key={option.value}
+                  multi
+                  title={option.label}
+                  selected={draft.goals.includes(option.value)}
+                  onClick={() => toggleGoal(option.value)}
                 />
-              </Card>
+              ))}
+              {draft.goals.length > 1 ? (
+                <div className="mt-2 space-y-2 rounded-[1rem] border border-[var(--ef-border)] p-3">
+                  <p className="text-sm font-medium text-[var(--ef-text)]">
+                    Obiettivo principale (facoltativo)
+                  </p>
+                  {draft.goals.map((goal) => (
+                    <SelectableCard
+                      key={`primary-${goal}`}
+                      title={goalLabels([goal])[0] ?? goal}
+                      selected={draft.primaryGoal === goal}
+                      onClick={() =>
+                        setDraft((current) => ({
+                          ...current,
+                          primaryGoal: current.primaryGoal === goal ? null : goal,
+                        }))
+                      }
+                    />
+                  ))}
+                </div>
+              ) : null}
             </div>
           ) : null}
 
-          {step === 6 ? (
+          {step === 7 ? (
             <div className="flex flex-col gap-2">
               {EQUIPMENT_OPTIONS.map((option) => (
                 <SelectableCard
@@ -713,39 +799,81 @@ export function OnboardingWizard() {
             </div>
           ) : null}
 
-          {step === 7 ? (
-            <div className="flex flex-col gap-2">
-              {GOAL_OPTIONS.map((option) => (
-                <SelectableCard
-                  key={option.value}
-                  multi
-                  title={option.label}
-                  selected={draft.goals.includes(option.value)}
-                  onClick={() => toggleGoal(option.value)}
+          {step === 8 ? (
+            <div className="flex flex-col gap-4">
+              <WeekScheduleEditor
+                schedule={draft.schedule}
+                level={draft.level}
+                onChange={(schedule) => setDraft((current) => ({ ...current, schedule }))}
+              />
+              <Card className="space-y-3 p-4">
+                <p className="text-sm font-semibold text-[var(--ef-text)]">
+                  Tempo disponibile per ogni allenamento
+                </p>
+                <div className="flex flex-col gap-2">
+                  {SESSION_DURATION_OPTIONS.map((option) => (
+                    <SelectableCard
+                      key={option.value}
+                      title={option.label}
+                      selected={draft.preferredSessionMinutes === option.value}
+                      onClick={() =>
+                        setDraft((current) => ({
+                          ...current,
+                          preferredSessionMinutes: option.value as PreferredSessionMinutes,
+                        }))
+                      }
+                    />
+                  ))}
+                </div>
+              </Card>
+              <Card className="space-y-4 p-4">
+                <ReminderPrefsPanel
+                  prefs={reminderPrefs}
+                  permission={pushPermission}
+                  support={pushSupport}
+                  busy={reminderBusy}
+                  status={reminderStatus}
+                  error={reminderError}
+                  onToggleEnabled={(enabled) => void toggleReminderEnabled(enabled)}
+                  onToggleLead={toggleReminderLead}
                 />
-              ))}
+              </Card>
             </div>
           ) : null}
 
-          {step === 8 ? (
+          {step === 9 ? (
             <Card className="space-y-3 p-4">
               <SummaryRow label="Nome" value={draft.name.trim()} />
               <SummaryRow label="Email" value={(draft.email ?? "").trim()} />
-              <SummaryRow
-                label="Email verificata"
-                value={emailVerified ? "Sì" : "No"}
-              />
-              <SummaryRow
-                label="Newsletter"
-                value={draft.newsletterOptIn ? "Sì, contattami" : "No"}
-              />
-              <SummaryRow
-                label="Resta connessa"
-                value={stayLoggedIn ? "Sì, su questo dispositivo" : "Solo in questa sessione"}
-              />
+              <SummaryRow label="Email verificata" value={emailVerified ? "Sì" : "No"} />
               <SummaryRow label="Fascia d'età" value={ageBandLabel(draft.ageBand)} />
               <SummaryRow label="Fase della vita" value={lifePhaseLabel(draft.lifePhase)} />
+              <SummaryRow
+                label="Altezza"
+                value={draft.heightCm != null ? `${draft.heightCm} cm` : "Non indicata"}
+              />
+              <SummaryRow
+                label="Peso"
+                value={draft.weightKg != null ? `${draft.weightKg} kg` : "Non indicato"}
+              />
               <SummaryRow label="Livello" value={levelLabel(draft.level)} />
+              <SummaryRow label="Obiettivi" value={goalLabels(draft.goals).join(", ")} />
+              <SummaryRow
+                label="Obiettivo principale"
+                value={
+                  draft.primaryGoal
+                    ? goalLabels([draft.primaryGoal]).join(", ")
+                    : "—"
+                }
+              />
+              <SummaryRow
+                label="Durata sessione"
+                value={
+                  draft.preferredSessionMinutes
+                    ? `${draft.preferredSessionMinutes} min`
+                    : "—"
+                }
+              />
               <SummaryRow
                 label="Frequenza"
                 value={`${countTrainingDays(draft.schedule)} giorni · ${countWeeklySessions(draft.schedule)} sessioni / settimana`}
@@ -758,7 +886,7 @@ export function OnboardingWizard() {
                     ? `Attivi · ${reminderPrefs.leadMinutes
                         .map((m) => (m === 0 ? "orario" : `${m} min prima`))
                         .join(", ")}`
-                    : "Disattivati (puoi attivarli dal Profilo)"
+                    : "Disattivati"
                 }
               />
               <SummaryRow
@@ -770,17 +898,9 @@ export function OnboardingWizard() {
                   )
                   .join(", ")}
               />
-              {draft.equipment.dumbbellWeightsKg.length > 0 ? (
-                <SummaryRow
-                  label="Manubri"
-                  value={`${draft.equipment.dumbbellWeightsKg.join(", ")} kg`}
-                />
-              ) : null}
-              <SummaryRow label="Obiettivi" value={goalLabels(draft.goals).join(", ")} />
               <p className="pt-1 text-xs leading-relaxed text-[var(--ef-text-secondary)]">
-                Prima di iniziare, ascolta il corpo. EverasFit non è uno strumento medico. Se hai
-                dubbi sull&apos;idoneità all&apos;attività fisica, consulta un professionista
-                sanitario.
+                Ascolta il corpo: interrompi gli esercizi in caso di dolore o malessere. EverasFit
+                non è uno strumento medico: se hai dubbi, consulta un professionista sanitario.
               </p>
             </Card>
           ) : null}

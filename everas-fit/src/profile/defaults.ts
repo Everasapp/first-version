@@ -54,6 +54,10 @@ export function createEmptyProfileDraft(): Omit<
       otherNote: "",
     },
     goals: ["wellbeing"],
+    primaryGoal: "wellbeing",
+    heightCm: null,
+    weightKg: null,
+    preferredSessionMinutes: 30,
     lifePhase: null,
     nextSessionIndexByLevel: {
       beginner: 0,
@@ -102,6 +106,15 @@ export function finalizeProfile(
       otherNote: draft.equipment.otherNote.trim(),
     },
     goals: [...draft.goals],
+    primaryGoal:
+      draft.primaryGoal && draft.goals.includes(draft.primaryGoal)
+        ? draft.primaryGoal
+        : draft.goals[0] ?? null,
+    heightCm:
+      typeof draft.heightCm === "number" && draft.heightCm > 0 ? draft.heightCm : null,
+    weightKg:
+      typeof draft.weightKg === "number" && draft.weightKg > 0 ? draft.weightKg : null,
+    preferredSessionMinutes: draft.preferredSessionMinutes ?? null,
     lifePhase: draft.lifePhase ?? null,
     nextSessionIndexByLevel: { ...draft.nextSessionIndexByLevel },
     interruptedSession: draft.interruptedSession ?? null,

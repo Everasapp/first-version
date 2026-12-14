@@ -24,6 +24,7 @@ import {
   formatDuration,
   formatSpeedKmh,
 } from "@/src/walk/estimates";
+import { useUserProfile } from "@/src/hooks/useUserProfile";
 import { useWalkSession } from "@/src/walk/useWalkSession";
 
 function StatTile({
@@ -55,7 +56,11 @@ function StatTile({
 
 export function WalkSessionScreen() {
   const router = useRouter();
-  const walk = useWalkSession();
+  const { profile } = useUserProfile();
+  const walk = useWalkSession({
+    heightCm: profile?.heightCm ?? null,
+    weightKg: profile?.weightKg ?? null,
+  });
   const resumeHandled = useRef(false);
 
   useEffect(() => {

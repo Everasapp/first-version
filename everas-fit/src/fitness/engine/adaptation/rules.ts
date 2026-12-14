@@ -51,12 +51,32 @@ export function computeAdaptations(context: AdaptationContext): AdaptationAdjust
     );
   }
 
-  if (context.goals.includes("mobility")) {
+  const goalSet = new Set(context.goals);
+  if (context.primaryGoal) goalSet.add(context.primaryGoal);
+
+  if (goalSet.has("mobility") || goalSet.has("balance")) {
     restSecDelta += 5;
   }
-  if (context.goals.includes("endurance")) {
+  if (goalSet.has("endurance") || goalSet.has("body_comp")) {
     restSecDelta -= 5;
-    notes.push("Obiettivo resistenza: recuperi leggermente più corti se la tecnica resta buona.");
+    notes.push(
+      "Obiettivo composizione/resistenza: recuperi leggermente più corti se la tecnica resta buona.",
+    );
+  }
+  if (goalSet.has("strength") || context.primaryGoal === "strength") {
+    restSecDelta += 5;
+    notes.push("Obiettivo forza: recuperi un po' più lunghi tra le serie principali.");
+  }
+  if (goalSet.has("muscle") || context.primaryGoal === "muscle") {
+    if (context.level !== "beginner") setsDelta += 0;
+    restSecDelta += 5;
+    notes.push("Obiettivo massa: densità da template con recuperi adeguati all’ipertrofia.");
+  }
+  if (goalSet.has("bone_health") || context.primaryGoal === "bone_health") {
+    notes.push("Obiettivo ossa: privilegia pattern in carico sostenibili dal template.");
+  }
+  if (goalSet.has("tone") || context.primaryGoal === "tone") {
+    notes.push("Obiettivo tonificazione: volume bilanciato dal livello e dalla disponibilità.");
   }
 
   let interruptOnPain = false;

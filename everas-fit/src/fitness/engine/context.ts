@@ -16,11 +16,13 @@ export function adaptationContextFromProfile(
     lifePhase: profile.lifePhase,
     level: profile.level,
     goals: profile.goals,
+    primaryGoal: profile.primaryGoal,
     equipmentIds: profile.equipment.items,
     dumbbellWeightsKg: profile.equipment.dumbbellWeightsKg,
     recentFeedback: options?.recentFeedback ?? null,
     sessionsCompletedAtLevel: options?.sessionsCompletedAtLevel ?? 0,
     confirmedProgressionAxis: options?.confirmedProgressionAxis ?? null,
     weeklyFrequency: countWeeklySessions(expandWeekSchedule(profile.schedule)),
+    preferredSessionMinutes: profile.preferredSessionMinutes,
   };
 }

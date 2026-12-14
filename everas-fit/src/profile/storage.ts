@@ -127,7 +127,27 @@ function normalizeProfile(raw: unknown): UserProfile | null {
       otherNote:
         typeof parsed.equipment.otherNote === "string" ? parsed.equipment.otherNote : "",
     },
-    goals: parsed.goals,
+    goals: Array.isArray(parsed.goals)
+      ? parsed.goals.filter((g): g is UserProfile["goals"][number] => typeof g === "string")
+      : ["wellbeing"],
+    primaryGoal:
+      typeof (parsed as { primaryGoal?: unknown }).primaryGoal === "string"
+        ? ((parsed as { primaryGoal: UserProfile["primaryGoal"] }).primaryGoal)
+        : null,
+    heightCm:
+      typeof (parsed as { heightCm?: unknown }).heightCm === "number"
+        ? (parsed as { heightCm: number }).heightCm
+        : null,
+    weightKg:
+      typeof (parsed as { weightKg?: unknown }).weightKg === "number"
+        ? (parsed as { weightKg: number }).weightKg
+        : null,
+    preferredSessionMinutes: ([20, 30, 40, 45, 60] as const).includes(
+      (parsed as { preferredSessionMinutes?: number }).preferredSessionMinutes as 20,
+    )
+      ? ((parsed as { preferredSessionMinutes: UserProfile["preferredSessionMinutes"] })
+          .preferredSessionMinutes)
+      : null,
     nextSessionIndexByLevel: {
       beginner: parsed.nextSessionIndexByLevel?.beginner ?? 0,
       intermediate: parsed.nextSessionIndexByLevel?.intermediate ?? 0,

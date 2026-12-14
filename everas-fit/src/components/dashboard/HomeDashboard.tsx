@@ -21,6 +21,7 @@ import { useFitnessData } from "@/src/hooks/useFitnessData";
 import { useUserProfile } from "@/src/hooks/useUserProfile";
 import { useWorkoutReminder } from "@/src/hooks/useWorkoutReminder";
 import { getNextSessionIndex, SESSIONS_PER_LEVEL } from "@/src/fitness/engine/rotation";
+import { needsProfileEnrichment } from "@/src/profile/completeness";
 import { goalLabels, levelLabel } from "@/src/profile/labels";
 
 export function HomeDashboard() {
@@ -318,6 +319,21 @@ export function HomeDashboard() {
               </Badge>
             ))}
         </div>
+      ) : null}
+
+      {profile && needsProfileEnrichment(profile) ? (
+        <Card className="space-y-2 p-4 ring-1 ring-[rgb(139_92_246_/_25%)]">
+          <p className="text-sm font-semibold text-[var(--ef-text)]">
+            Completa il tuo profilo per personalizzare ancora meglio i tuoi allenamenti
+          </p>
+          <p className="text-xs text-[var(--ef-text-secondary)]">
+            Puoi aggiungere peso, altezza o durata preferita senza rifare tutta la
+            registrazione.
+          </p>
+          <Button variant="secondary" onClick={() => router.push("/profilo")}>
+            Completa profilo
+          </Button>
+        </Card>
       ) : null}
 
       <EveraAssistant variant="compact" message={data.motivationalMessage} />

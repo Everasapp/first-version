@@ -1,11 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 type Props = {
   selected: boolean;
   title: string;
   description?: string;
   onClick: () => void;
   multi?: boolean;
+  icon?: ReactNode;
 };
 
 export function SelectableCard({
@@ -14,6 +17,7 @@ export function SelectableCard({
   description,
   onClick,
   multi = false,
+  icon,
 }: Props) {
   return (
     <button
@@ -37,6 +41,18 @@ export function SelectableCard({
         >
           {multi ? (selected ? "✓" : "") : selected ? "●" : ""}
         </span>
+        {icon ? (
+          <span
+            className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl ${
+              selected
+                ? "bg-[rgb(34_211_197_/_22%)] text-[var(--ef-primary)]"
+                : "bg-[rgb(139_92_246_/_12%)] text-[var(--ef-secondary)]"
+            }`}
+            aria-hidden
+          >
+            {icon}
+          </span>
+        ) : null}
         <span className="min-w-0">
           <span className="block text-sm font-semibold text-[var(--ef-text)]">{title}</span>
           {description ? (

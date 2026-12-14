@@ -1,15 +1,19 @@
 "use client";
 
 import {
+  Gauge,
   Music2,
   Pause,
   Play,
   RotateCcw,
   SkipForward,
   Square,
+  ThumbsDown,
+  ThumbsUp,
   Volume2,
   VolumeX,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { EveraAvatar } from "@/src/components/evera/EveraAvatar";
 import { EveraVoiceOrb } from "@/src/components/evera/EveraVoiceOrb";
 import { Badge } from "@/src/components/ui/Badge";
@@ -49,11 +53,26 @@ const EQUIPMENT_LABELS: Record<EquipmentId, string> = {
   support: "Supporto",
 };
 
-const RATING_OPTIONS: Array<{ value: SessionDifficultyRating; label: string }> = [
-  { value: "too_easy", label: "Troppo facile" },
-  { value: "just_right", label: "Giusto per me" },
-  { value: "challenging", label: "Impegnativo" },
-  { value: "too_hard", label: "Troppo difficile" },
+const RATING_OPTIONS: Array<{
+  value: SessionDifficultyRating;
+  label: string;
+  icon: ReactNode;
+}> = [
+  {
+    value: "too_easy",
+    label: "Troppo facile",
+    icon: <ThumbsUp className="size-4" aria-hidden />,
+  },
+  {
+    value: "just_right",
+    label: "Giusto per me",
+    icon: <Gauge className="size-4" aria-hidden />,
+  },
+  {
+    value: "too_hard",
+    label: "Troppo difficile",
+    icon: <ThumbsDown className="size-4" aria-hidden />,
+  },
 ];
 
 function InfoBlock({ title, children }: { title: string; children: React.ReactNode }) {
@@ -245,11 +264,11 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
           />
         </div>
         <h2 className="text-xl font-extrabold text-[var(--ef-text)]">
-          Come hai trovato questo allenamento?
+          Come hai trovato l&apos;allenamento di oggi?
         </h2>
         <p className="text-sm text-[var(--ef-text-secondary)]">
-          {record.sessionName ?? "Sessione"} · {Math.round(record.durationSec / 60)} min ·{" "}
-          {record.completionPercent}% completato
+          Facoltativo · {record.sessionName ?? "Sessione"} ·{" "}
+          {Math.round(record.durationSec / 60)} min · {record.completionPercent}%
         </p>
         <div className="grid gap-2">
           {RATING_OPTIONS.map((option) => (
@@ -257,38 +276,16 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
               key={option.value}
               variant={rating === option.value ? "primary" : "secondary"}
               onClick={() => setRating(option.value)}
+              className="justify-start gap-3"
             >
+              {option.icon}
               {option.label}
             </Button>
           ))}
         </div>
-        <InfoBlock title="Esercizi problematici (facoltativo)">
-          <div className="flex flex-col gap-2">
-            {mainExercises.map((ex) => {
-              const checked = problematic.includes(ex.id);
-              return (
-                <label
-                  key={ex.id}
-                  className="flex min-h-[44px] items-center gap-2 text-sm text-[var(--ef-text)]"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() =>
-                      setProblematic((prev) =>
-                        checked ? prev.filter((id) => id !== ex.id) : [...prev, ex.id],
-                      )
-                    }
-                  />
-                  {ex.nameIt}
-                </label>
-              );
-            })}
-          </div>
-        </InfoBlock>
         <p className="text-xs text-[var(--ef-text-secondary)]">
-          Completati {completed.length} · Saltati {skipped.length}. In caso di dolore non
-          proponiamo aumenti di intensità.
+          Completati {completed.length} · Saltati {skipped.length}. Una sola risposta non
+          cambia tutto il programma: adattiamo con gradualità nel tempo.
         </p>
         <Button
           disabled={!rating}
@@ -300,7 +297,18 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
             });
           }}
         >
-          Salva feedback e continua
+          Salva e continua
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={() =>
+            session.submitFeedback({
+              rating: null,
+              problematicExerciseIds: [],
+            })
+          }
+        >
+          Salta
         </Button>
       </Card>
     );

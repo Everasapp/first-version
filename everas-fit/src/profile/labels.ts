@@ -4,6 +4,7 @@ import type {
   FitnessLevel,
   GoalId,
   LifePhase,
+  PreferredSessionMinutes,
   WeekdayIndex,
   WeeklyFrequencyChoice,
 } from "./types";
@@ -49,22 +50,31 @@ export const LEVEL_OPTIONS: Array<{
 }> = [
   {
     value: "beginner",
-    label: "Beginner – Principiante",
+    label: "Principiante",
     description:
-      "Stai iniziando o riparti dopo una pausa. Preferisci movimenti semplici, carichi leggeri e tanto controllo.",
+      "Non mi alleno regolarmente oppure sto ricominciando dopo un periodo di inattività.",
   },
   {
     value: "intermediate",
-    label: "Intermediate – Intermedio",
-    description:
-      "Ti alleni già con regolarità. Gestisci serie e recuperi e vuoi più varietà e intensità moderata.",
+    label: "Intermedio",
+    description: "Mi alleno già e conosco gli esercizi di base.",
   },
   {
     value: "advanced",
-    label: "Advanced – Avanzato",
-    description:
-      "Hai una buona base tecnica e di forza. Sei a tuo agio con progressioni, carichi e sessioni più impegnative.",
+    label: "Avanzato",
+    description: "Mi alleno regolarmente e ho una buona preparazione fisica.",
   },
+];
+
+export const SESSION_DURATION_OPTIONS: Array<{
+  value: PreferredSessionMinutes;
+  label: string;
+}> = [
+  { value: 20, label: "20 minuti" },
+  { value: 30, label: "30 minuti" },
+  { value: 40, label: "40 minuti" },
+  { value: 45, label: "45 minuti" },
+  { value: 60, label: "60 minuti" },
 ];
 
 export const FREQUENCY_OPTIONS: Array<{
@@ -163,13 +173,17 @@ export const EQUIPMENT_OPTIONS: Array<{
 ];
 
 export const GOAL_OPTIONS: Array<{ value: GoalId; label: string }> = [
-  { value: "tone", label: "Tonificare il corpo" },
   { value: "strength", label: "Aumentare la forza" },
-  { value: "mobility", label: "Migliorare la mobilità" },
-  { value: "endurance", label: "Migliorare la resistenza" },
-  { value: "balance", label: "Migliorare l'equilibrio" },
-  { value: "wellbeing", label: "Migliorare il benessere generale" },
+  { value: "muscle", label: "Aumentare la massa muscolare" },
+  { value: "body_comp", label: "Migliorare la composizione corporea" },
+  { value: "tone", label: "Tonificare il corpo" },
+  { value: "mobility", label: "Migliorare mobilità ed equilibrio" },
+  { value: "wellbeing", label: "Mantenersi attive e in salute" },
+  { value: "bone_health", label: "Supportare la salute delle ossa" },
 ];
+
+/** Legacy goals still accepted when reading old profiles. */
+export const LEGACY_GOAL_IDS: GoalId[] = ["endurance", "balance"];
 
 export const DEFAULT_PREFERRED_TIME = "18:30";
 

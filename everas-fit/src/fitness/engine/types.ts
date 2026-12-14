@@ -70,6 +70,7 @@ export type AdaptationContext = {
   lifePhase: LifePhase;
   level: FitnessLevel;
   goals: GoalId[];
+  primaryGoal?: GoalId | null;
   equipmentIds: string[];
   dumbbellWeightsKg: number[];
   recentFeedback: DifficultyFeedback | null;
@@ -77,6 +78,8 @@ export type AdaptationContext = {
   /** Confirmed progression axis from user (never auto-applied on single feedback). */
   confirmedProgressionAxis?: "reps" | "sets" | "load" | null;
   weeklyFrequency?: number;
+  /** Soft target length; volume is trimmed gently when over. */
+  preferredSessionMinutes?: number | null;
 };
 
 export type AdaptationAdjustments = {

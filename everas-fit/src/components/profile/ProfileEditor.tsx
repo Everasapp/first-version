@@ -12,6 +12,7 @@ import {
   GOAL_OPTIONS,
   LEVEL_OPTIONS,
   LIFE_PHASE_OPTIONS,
+  SESSION_DURATION_OPTIONS,
   levelLabel,
 } from "@/src/profile/labels";
 import { expandWeekSchedule } from "@/src/profile/schedule";
@@ -22,6 +23,7 @@ import type {
   FitnessLevel,
   GoalId,
   LifePhase,
+  PreferredSessionMinutes,
   UserProfile,
 } from "@/src/profile/types";
 import {
@@ -48,10 +50,26 @@ function snapshotComparable(profile: UserProfile) {
     ageBand: profile.ageBand,
     level: profile.level,
     lifePhase: profile.lifePhase,
+    heightCm: profile.heightCm,
+    weightKg: profile.weightKg,
+    preferredSessionMinutes: profile.preferredSessionMinutes,
     schedule: expandWeekSchedule(profile.schedule),
     equipment: profile.equipment,
     goals: [...profile.goals].sort(),
+    primaryGoal: profile.primaryGoal,
   });
+}
+
+function affectsProgram(a: UserProfile, b: UserProfile) {
+  return (
+    a.level !== b.level ||
+    JSON.stringify([...a.goals].sort()) !== JSON.stringify([...b.goals].sort()) ||
+    a.primaryGoal !== b.primaryGoal ||
+    a.preferredSessionMinutes !== b.preferredSessionMinutes ||
+    JSON.stringify(a.equipment) !== JSON.stringify(b.equipment) ||
+    JSON.stringify(expandWeekSchedule(a.schedule)) !==
+      JSON.stringify(expandWeekSchedule(b.schedule))
+  );
 }
 
 export function ProfileEditor({ profile, onSave }: Props) {
@@ -85,6 +103,12 @@ export function ProfileEditor({ profile, onSave }: Props) {
       setError(validation);
       setMessage(null);
       return;
+    }
+    if (affectsProgram(profile, normalized as UserProfile)) {
+      const ok = window.confirm(
+        "Queste modifiche aggiornano il programma personalizzato. Lo storico degli allenamenti resta salvato. Continuare?",
+      );
+      if (!ok) return;
     }
     setSaving(true);
     try {
@@ -175,6 +199,31 @@ export function ProfileEditor({ profile, onSave }: Props) {
           ))}
         </div>
 
+        <Input
+          label="Altezza (cm, facoltativa)"
+          inputMode="numeric"
+          value={draft.heightCm != null ? String(draft.heightCm) : ""}
+          onChange={(event) => {
+            const raw = event.target.value.trim().replace(",", ".");
+            setDraft((current) => ({
+              ...current,
+              heightCm: raw === "" ? null : Number(raw),
+            }));
+          }}
+        />
+        <Input
+          label="Peso (kg, facoltativo)"
+          inputMode="decimal"
+          value={draft.weightKg != null ? String(draft.weightKg) : ""}
+          onChange={(event) => {
+            const raw = event.target.value.trim().replace(",", ".");
+            setDraft((current) => ({
+              ...current,
+              weightKg: raw === "" ? null : Number(raw),
+            }));
+          }}
+        />
+
         <div className="space-y-2">
           <p className="text-sm font-medium text-[var(--ef-text)]">Livello</p>
           {LEVEL_OPTIONS.map((option) => (
@@ -239,6 +288,24 @@ export function ProfileEditor({ profile, onSave }: Props) {
           level={draft.level}
           onChange={(schedule) => setDraft((current) => ({ ...current, schedule }))}
         />
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-[var(--ef-text)]">
+            Tempo disponibile per sessione
+          </p>
+          {SESSION_DURATION_OPTIONS.map((option) => (
+            <SelectableCard
+              key={option.value}
+              title={option.label}
+              selected={draft.preferredSessionMinutes === option.value}
+              onClick={() =>
+                setDraft((current) => ({
+                  ...current,
+                  preferredSessionMinutes: option.value as PreferredSessionMinutes,
+                }))
+              }
+            />
+          ))}
+        </div>
       </Card>
 
       <Card className="space-y-4 p-5">
@@ -321,16 +388,41 @@ export function ProfileEditor({ profile, onSave }: Props) {
             onClick={() =>
               setDraft((current) => {
                 const has = current.goals.includes(option.value);
+                const goals = has
+                  ? current.goals.filter((value) => value !== option.value)
+                  : [...current.goals, option.value as GoalId];
                 return {
                   ...current,
-                  goals: has
-                    ? current.goals.filter((value) => value !== option.value)
-                    : [...current.goals, option.value as GoalId],
+                  goals,
+                  primaryGoal:
+                    current.primaryGoal && goals.includes(current.primaryGoal)
+                      ? current.primaryGoal
+                      : goals[0] ?? null,
                 };
               })
             }
           />
         ))}
+        {draft.goals.length > 1 ? (
+          <div className="space-y-2 rounded-[1rem] border border-[var(--ef-border)] p-3">
+            <p className="text-sm font-medium text-[var(--ef-text)]">
+              Obiettivo principale (facoltativo)
+            </p>
+            {draft.goals.map((goal) => (
+              <SelectableCard
+                key={`primary-${goal}`}
+                title={GOAL_OPTIONS.find((item) => item.value === goal)?.label ?? goal}
+                selected={draft.primaryGoal === goal}
+                onClick={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    primaryGoal: current.primaryGoal === goal ? null : goal,
+                  }))
+                }
+              />
+            ))}
+          </div>
+        ) : null}
       </Card>
 
       {error ? <p className="text-sm text-[var(--ef-error)]">{error}</p> : null}
