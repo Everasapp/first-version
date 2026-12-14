@@ -1,5 +1,7 @@
 /** Local walk / pedometer session (independent from guided workouts). */
 
+import type { ActivityStatus } from "@/src/lib/persist/sessionStatus";
+
 export type WalkDistanceSource = "gps" | "estimated_stride" | "unavailable";
 
 export type WalkPermissionState = "unknown" | "granted" | "denied" | "unsupported";
@@ -7,6 +9,7 @@ export type WalkPermissionState = "unknown" | "granted" | "denied" | "unsupporte
 export type WalkSessionRecord = {
   id: string;
   startedAt: string;
+  /** Set when finished (partial or completed); may equal startedAt while in_progress. */
   endedAt: string;
   /** Active walking time excluding pauses (seconds). */
   durationSec: number;
@@ -22,6 +25,12 @@ export type WalkSessionRecord = {
   motionInterrupted: boolean;
   /** True when GPS was requested but unavailable / denied. */
   gpsUnavailable: boolean;
+  /**
+   * in_progress = autosaved mid-session (browser may close).
+   * partial = user ended early / Termina e salva.
+   * completed = normal finish. Missing → treated as completed (legacy).
+   */
+  status?: ActivityStatus;
 };
 
 /** Crash-recovery snapshot while a walk is in progress. */

@@ -1,11 +1,14 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "primaryInverse" | "secondary" | "ghost" | "danger";
 type Size = "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-[linear-gradient(135deg,#22D3C5_0%,#14B8A6_45%,#8B5CF6_100%)] text-[#0B1026] shadow-[var(--ef-shadow-glow)] hover:brightness-110",
+    "bg-[linear-gradient(135deg,#8B5CF6_0%,#22D3C5_100%)] text-[#0B1026] shadow-[var(--ef-shadow-glow)] hover:brightness-110 active:brightness-95",
+  /** Same weight as primary — teal → violet (camminata). */
+  primaryInverse:
+    "bg-[linear-gradient(135deg,#22D3C5_0%,#8B5CF6_100%)] text-[#0B1026] shadow-[var(--ef-shadow-glow)] hover:brightness-110 active:brightness-95",
   secondary:
     "bg-[var(--ef-elevated)] text-[var(--ef-text)] border border-[var(--ef-border)] hover:border-[var(--ef-primary)]",
   ghost:

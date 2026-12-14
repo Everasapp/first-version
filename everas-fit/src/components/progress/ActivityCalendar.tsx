@@ -16,6 +16,7 @@ import {
   buildActivityMonth,
   buildDayDetail,
   MONTH_LABELS_IT,
+  statusLabelIt,
   type ActivityDayMarkers,
 } from "@/src/fitness/progress/activityCalendar";
 import { formatDistanceKm, formatSpeedKmh } from "@/src/walk/estimates";
@@ -33,9 +34,14 @@ function DayCell({
   onSelect: (key: string) => void;
 }) {
   const hasActivity =
-    day.workoutsCompleted > 0 ||
-    day.walksCompleted > 0 ||
-    day.measurementsLogged > 0;
+    day.workoutsCompleted +
+      day.workoutsPartial +
+      day.workoutsPending +
+      day.walksCompleted +
+      day.walksPartial +
+      day.walksPending +
+      day.measurementsLogged >
+    0;
 
   return (
     <button
@@ -63,20 +69,23 @@ function DayCell({
       <span className="mt-1 flex flex-wrap items-center justify-center gap-0.5">
         {day.workoutsCompleted > 0 ? (
           <Dumbbell className="size-3 text-[var(--ef-primary)]" aria-hidden />
+        ) : day.workoutsPartial > 0 ? (
+          <Dumbbell className="size-3 text-[var(--ef-primary)] opacity-50" aria-hidden />
+        ) : day.workoutsPending > 0 ? (
+          <Dumbbell className="size-3 text-[#fbbf24]" aria-hidden />
         ) : null}
         {day.walksCompleted > 0 ? (
           <Footprints className="size-3 text-[var(--ef-secondary)]" aria-hidden />
+        ) : day.walksPartial > 0 ? (
+          <Footprints className="size-3 text-[var(--ef-secondary)] opacity-50" aria-hidden />
+        ) : day.walksPending > 0 ? (
+          <Footprints className="size-3 text-[#fbbf24]" aria-hidden />
         ) : null}
         {day.measurementsLogged > 0 ? (
           <Scale className="size-3 text-[var(--ef-text-secondary)]" aria-hidden />
         ) : null}
-        {day.plannedRest &&
-        day.workoutsCompleted === 0 &&
-        day.walksCompleted === 0 ? (
-          <Moon
-            className="size-3 text-[var(--ef-text-secondary)]/70"
-            aria-hidden
-          />
+        {day.plannedRest && !hasActivity ? (
+          <Moon className="size-3 text-[var(--ef-text-secondary)]/70" aria-hidden />
         ) : null}
       </span>
     </button>
@@ -179,13 +188,13 @@ export function ActivityCalendar({
 
         <div className="flex flex-wrap gap-3 pt-1 text-[11px] text-[var(--ef-text-secondary)]">
           <span className="inline-flex items-center gap-1">
-            <Dumbbell className="size-3 text-[var(--ef-primary)]" /> Allenamento
+            <Dumbbell className="size-3 text-[var(--ef-primary)]" /> Completata
           </span>
           <span className="inline-flex items-center gap-1">
-            <Footprints className="size-3 text-[var(--ef-secondary)]" /> Camminata
+            <Dumbbell className="size-3 text-[var(--ef-primary)] opacity-50" /> Parziale
           </span>
           <span className="inline-flex items-center gap-1">
-            <Scale className="size-3" /> Misure
+            <Footprints className="size-3 text-[#fbbf24]" /> In sospeso
           </span>
           <span className="inline-flex items-center gap-1">
             <Moon className="size-3" /> Recupero programmato
@@ -239,6 +248,9 @@ export function ActivityCalendar({
                 <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ef-text)]">
                   <Dumbbell className="size-4 text-[var(--ef-primary)]" />
                   {w.name}
+                  <span className="text-[10px] font-bold uppercase text-[var(--ef-text-secondary)]">
+                    {statusLabelIt(w.status)}
+                  </span>
                 </div>
                 <p className="mt-1 text-xs text-[var(--ef-text-secondary)]">
                   {w.durationMin} min · {w.exercisesCompleted}/{w.exercisesTotal}{" "}
@@ -256,6 +268,9 @@ export function ActivityCalendar({
                 <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ef-text)]">
                   <Footprints className="size-4 text-[var(--ef-secondary)]" />
                   Camminata
+                  <span className="text-[10px] font-bold uppercase text-[var(--ef-text-secondary)]">
+                    {statusLabelIt(w.status)}
+                  </span>
                 </div>
                 <p className="mt-1 text-xs text-[var(--ef-text-secondary)]">
                   {w.durationMin} min · {w.steps.toLocaleString("it-IT")} passi ·{" "}

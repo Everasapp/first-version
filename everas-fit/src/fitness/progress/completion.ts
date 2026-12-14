@@ -30,6 +30,7 @@ export type CompletionStats = {
 };
 
 function isCompleted(session: WorkoutSessionRecord): boolean {
+  if (session.status === "partial" || session.status === "in_progress") return false;
   return session.completionPercent >= COMPLETION_THRESHOLD;
 }
 

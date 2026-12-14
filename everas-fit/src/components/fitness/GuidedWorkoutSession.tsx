@@ -113,14 +113,18 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
           Preparati: Evera ti presenterà la sessione prima di iniziare.
         </p>
         {session.hasInterrupted ? (
-          <div className="space-y-2 rounded-[0.75rem] border border-[var(--ef-border)] bg-[var(--ef-elevated)] p-3">
+          <div className="space-y-2 rounded-[0.75rem] border border-[rgb(251_191_36_/_35%)] bg-[var(--ef-elevated)] p-3">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#fbbf24]">
+              Hai una sessione in sospeso
+            </p>
             <p className="text-sm text-[var(--ef-text)]">
-              Hai una sessione interrotta. Vuoi riprenderla?
+              Riprendi dall&apos;ultimo stato salvato, oppure termina e conserva i
+              progressi parziali.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={session.resumeInterrupted}>Riprendi sessione</Button>
-              <Button variant="ghost" onClick={session.discardInterrupted}>
-                Scarta e riparti
+              <Button onClick={session.resumeInterrupted}>Riprendi attività</Button>
+              <Button variant="secondary" onClick={session.discardInterrupted}>
+                Termina e salva
               </Button>
             </div>
           </div>

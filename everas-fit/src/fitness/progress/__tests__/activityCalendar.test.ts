@@ -97,6 +97,53 @@ describe("activity calendar", () => {
     expect(detail.workouts).toHaveLength(1);
     expect(detail.walks).toHaveLength(1);
     expect(detail.walks[0]?.steps).toBe(3200);
+    expect(detail.workouts[0]?.status).toBe("completed");
+  });
+
+  it("shows partial and pending separately from completed", () => {
+    const history: WorkoutSessionRecord[] = [
+      {
+        id: "partial-1",
+        programId: "p",
+        programWeek: 1,
+        startedAt: "2026-12-14T08:00:00.000Z",
+        endedAt: "2026-12-14T08:10:00.000Z",
+        durationSec: 600,
+        completionPercent: 30,
+        interruptedForPain: false,
+        overallFeedback: null,
+        status: "partial",
+        exercises: [],
+      },
+    ];
+    const walks: WalkSessionRecord[] = [
+      {
+        id: "pending-w",
+        startedAt: "2026-12-14T17:00:00.000Z",
+        endedAt: "2026-12-14T17:05:00.000Z",
+        durationSec: 300,
+        steps: 400,
+        distanceMeters: null,
+        distanceSource: "unavailable",
+        caloriesKcal: null,
+        averageSpeedMps: null,
+        motionInterrupted: true,
+        gpsUnavailable: true,
+        status: "in_progress",
+      },
+    ];
+    const { days } = buildActivityMonth({
+      year: 2026,
+      monthIndex: 11,
+      history,
+      walks,
+      schedule,
+      today: new Date("2026-12-14T12:00:00"),
+    });
+    const day = days.find((d) => d.dateKey === "2026-12-14");
+    expect(day?.workoutsPartial).toBe(1);
+    expect(day?.workoutsCompleted).toBe(0);
+    expect(day?.walksPending).toBe(1);
   });
 
   it("marks planned rest without treating it as completed activity", () => {

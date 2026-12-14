@@ -21,6 +21,15 @@ export default function AllenamentoPage() {
   const [mode, setMode] = useState<Mode>("hub");
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("resume") === "1") {
+      setMode("session");
+      window.history.replaceState({}, "", "/allenamento");
+    }
+  }, []);
+
+  useEffect(() => {
     if (mode !== "session") return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";

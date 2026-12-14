@@ -1,3 +1,8 @@
+import {
+  dualRemoveSync,
+  dualWriteSync,
+  hydrateFromIdbIfMissing,
+} from "@/src/lib/persist/idb";
 import { TOTAL_BODY_BEGINNER } from "./programs/total-body-beginner";
 import type {
   DifficultyFeedback,
@@ -15,11 +20,21 @@ const listeners = new Set<() => void>();
 /** Cached JSON snapshots for useSyncExternalStore identity stability. */
 let cachedSettingsJson: string | null = null;
 let cachedHistoryJson: string | null = null;
+let historyHydrateStarted = false;
 
 function emit() {
   cachedSettingsJson = null;
   cachedHistoryJson = null;
   listeners.forEach((listener) => listener());
+}
+
+export function ensureWorkoutHistoryHydrated(): void {
+  if (typeof window === "undefined" || historyHydrateStarted) return;
+  historyHydrateStarted = true;
+  void (async () => {
+    await hydrateFromIdbIfMissing(HISTORY_KEY);
+    emit();
+  })();
 }
 
 export function getCachedSettingsSnapshot() {
@@ -138,40 +153,44 @@ export function readWorkoutHistory(): WorkoutSessionRecord[] {
   }
 }
 
-export function appendWorkoutSession(record: WorkoutSessionRecord) {
+/** Insert or replace by id — progressive autosave + final submit share one id. */
+export function upsertWorkoutSession(record: WorkoutSessionRecord) {
   if (typeof window === "undefined") return;
   const history = readWorkoutHistory();
-  // Idempotent: never register the same session id twice (refresh / double submit).
-  if (history.some((item) => item.id === record.id)) return;
-  history.unshift(record);
-  try {
-    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 200)));
-  } catch {
-    // ignore
+  const idx = history.findIndex((item) => item.id === record.id);
+  if (idx >= 0) {
+    // Never downgrade a completed session back to in_progress.
+    const prev = history[idx]!;
+    if (prev.status === "completed" && record.status === "in_progress") {
+      return;
+    }
+    history[idx] = record;
+  } else {
+    history.unshift(record);
   }
+  dualWriteSync(HISTORY_KEY, JSON.stringify(history.slice(0, 200)));
   emit();
+}
+
+export function appendWorkoutSession(record: WorkoutSessionRecord) {
+  upsertWorkoutSession({
+    ...record,
+    status: record.status ?? "completed",
+  });
 }
 
 export function clearWorkoutHistory() {
   if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(HISTORY_KEY);
-  } catch {
-    // ignore
-  }
+  dualRemoveSync(HISTORY_KEY);
   emit();
 }
 
 export function replaceWorkoutHistory(records: WorkoutSessionRecord[]) {
   if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(
-      HISTORY_KEY,
-      JSON.stringify(Array.isArray(records) ? records.slice(0, 200) : []),
-    );
-  } catch {
-    // ignore
-  }
+  dualWriteSync(
+    HISTORY_KEY,
+    JSON.stringify(Array.isArray(records) ? records.slice(0, 200) : []),
+  );
   emit();
 }
 

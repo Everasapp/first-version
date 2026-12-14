@@ -69,6 +69,8 @@ function countCompletionsOnDate(
   kind?: "primary" | "secondary_mobility",
 ) {
   return history.filter((session) => {
+    // Partial / in-progress never count toward the personalized program.
+    if (session.status === "partial" || session.status === "in_progress") return false;
     if (session.completionPercent < 50) return false;
     if (dateKey(session.startedAt) !== key) return false;
     if (!kind) return true;
@@ -90,7 +92,12 @@ export function buildFitnessDashboard(
     programWeekNumber(settings.startDate, date),
   );
 
-  const completedSessions = history.filter((session) => session.completionPercent >= 50);
+  const completedSessions = history.filter(
+    (session) =>
+      session.status !== "partial" &&
+      session.status !== "in_progress" &&
+      session.completionPercent >= 50,
+  );
   const totalMinutes = Math.round(
     completedSessions.reduce((sum, session) => sum + session.durationSec, 0) / 60,
   );

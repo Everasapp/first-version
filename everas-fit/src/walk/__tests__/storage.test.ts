@@ -32,15 +32,16 @@ describe("walk storage", () => {
     clearLiveWalkSnapshot();
   });
 
-  it("appends walks idempotently", () => {
-    appendWalkSession(sample("w1"));
-    appendWalkSession(sample("w1"));
+  it("upserts walks by id without duplicates", () => {
+    appendWalkSession({ ...sample("w1"), steps: 100, status: "in_progress" });
+    appendWalkSession({ ...sample("w1"), steps: 200, status: "completed" });
     appendWalkSession(sample("w2"));
     expect(readWalkHistory()).toHaveLength(2);
-    expect(readWalkHistory()[0]?.id).toBe("w2");
+    expect(readWalkHistory().find((w) => w.id === "w1")?.steps).toBe(200);
+    expect(readWalkHistory().find((w) => w.id === "w1")?.status).toBe("completed");
   });
 
-  it("persists and clears live snapshot", () => {
+  it("persists live snapshot and clears it on completed append", () => {
     saveLiveWalkSnapshot({
       id: "live-1",
       startedAt: "2026-12-14T09:00:00.000Z",
@@ -57,7 +58,7 @@ describe("walk storage", () => {
       lastLng: null,
     });
     expect(readLiveWalkSnapshot()?.id).toBe("live-1");
-    appendWalkSession(sample("w3"));
+    appendWalkSession({ ...sample("w3"), status: "completed" });
     expect(readLiveWalkSnapshot()).toBeNull();
   });
 });

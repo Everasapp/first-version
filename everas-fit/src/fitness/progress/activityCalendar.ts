@@ -5,6 +5,10 @@
 import type { WorkoutSessionRecord } from "../types";
 import type { WalkSessionRecord } from "@/src/walk/types";
 import type { DaySchedule } from "@/src/profile/types";
+import {
+  resolveActivityStatus,
+  type ActivityStatus,
+} from "@/src/lib/persist/sessionStatus";
 
 export type ActivityDayMarkers = {
   /** ISO date YYYY-MM-DD */
@@ -17,7 +21,11 @@ export type ActivityDayMarkers = {
   /** Planned workout day from schedule. */
   plannedWorkout: boolean;
   workoutsCompleted: number;
+  workoutsPartial: number;
+  workoutsPending: number;
   walksCompleted: number;
+  walksPartial: number;
+  walksPending: number;
   /** Reserved — body metrics logged that day. */
   measurementsLogged: number;
   totalWalkSteps: number;
@@ -79,6 +87,14 @@ export function buildMonthGrid(
   return cells;
 }
 
+function countByStatus(statuses: ActivityStatus[]) {
+  return {
+    completed: statuses.filter((s) => s === "completed").length,
+    partial: statuses.filter((s) => s === "partial").length,
+    pending: statuses.filter((s) => s === "in_progress").length,
+  };
+}
+
 export function buildActivityMonth(input: {
   year: number;
   monthIndex: number;
@@ -99,7 +115,14 @@ export function buildActivityMonth(input: {
 
   const workoutsByDay = new Map<string, WorkoutSessionRecord[]>();
   for (const session of input.history) {
-    if (session.completionPercent < 50) continue;
+    // Show all durable traces; skip empty stubs.
+    if (
+      session.status === "in_progress" &&
+      session.completionPercent <= 0 &&
+      session.exercises.every((e) => e.completedSets === 0)
+    ) {
+      continue;
+    }
     const key = parseDay(session.startedAt);
     const list = workoutsByDay.get(key) ?? [];
     list.push(session);
@@ -108,7 +131,7 @@ export function buildActivityMonth(input: {
 
   const walksByDay = new Map<string, WalkSessionRecord[]>();
   for (const walk of input.walks) {
-    if (walk.durationSec < 30 && walk.steps < 20) continue;
+    if (walk.durationSec < 5 && walk.steps < 1 && walk.status !== "in_progress") continue;
     const key = parseDay(walk.startedAt);
     const list = walksByDay.get(key) ?? [];
     list.push(walk);
@@ -121,6 +144,8 @@ export function buildActivityMonth(input: {
     const sessionsOnDay = slot?.sessionsOnDay ?? 0;
     const workouts = workoutsByDay.get(cell.dateKey) ?? [];
     const walks = walksByDay.get(cell.dateKey) ?? [];
+    const wStatus = countByStatus(workouts.map((w) => resolveActivityStatus(w.status)));
+    const walkStatus = countByStatus(walks.map((w) => resolveActivityStatus(w.status)));
     const walkSteps = walks.reduce((s, w) => s + w.steps, 0);
     const walkMeters = walks.reduce((s, w) => s + (w.distanceMeters ?? 0), 0);
     const hasWalkMeters = walks.some((w) => w.distanceMeters != null);
@@ -135,8 +160,12 @@ export function buildActivityMonth(input: {
       isToday: cell.isToday,
       plannedRest: cell.inMonth && sessionsOnDay === 0,
       plannedWorkout: cell.inMonth && sessionsOnDay > 0,
-      workoutsCompleted: workouts.length,
-      walksCompleted: walks.length,
+      workoutsCompleted: wStatus.completed,
+      workoutsPartial: wStatus.partial,
+      workoutsPending: wStatus.pending,
+      walksCompleted: walkStatus.completed,
+      walksPartial: walkStatus.partial,
+      walksPending: walkStatus.pending,
       measurementsLogged: input.measurementsByDay?.[cell.dateKey] ?? 0,
       totalWalkSteps: walkSteps,
       totalWalkMeters: hasWalkMeters ? walkMeters : null,
@@ -176,6 +205,7 @@ export type DayDetail = {
     exercisesCompleted: number;
     exercisesTotal: number;
     kind: string;
+    status: ActivityStatus;
   }>;
   walks: Array<{
     id: string;
@@ -185,6 +215,7 @@ export type DayDetail = {
     distanceSource: WalkSessionRecord["distanceSource"];
     caloriesKcal: number | null;
     averageSpeedMps: number | null;
+    status: ActivityStatus;
   }>;
   measurements: Array<{ label: string; value: string }>;
 };
@@ -196,9 +227,7 @@ export function buildDayDetail(input: {
   measurements?: Array<{ label: string; value: string }>;
 }): DayDetail {
   const workouts = input.history
-    .filter(
-      (s) => parseDay(s.startedAt) === input.dateKey && s.completionPercent >= 50,
-    )
+    .filter((s) => parseDay(s.startedAt) === input.dateKey)
     .map((s) => ({
       id: s.id,
       name: s.sessionName ?? "Allenamento",
@@ -207,6 +236,7 @@ export function buildDayDetail(input: {
         .length,
       exercisesTotal: s.exercises.length,
       kind: s.sessionKind ?? "primary",
+      status: resolveActivityStatus(s.status),
     }));
 
   const walks = input.walks
@@ -219,6 +249,7 @@ export function buildDayDetail(input: {
       distanceSource: w.distanceSource,
       caloriesKcal: w.caloriesKcal,
       averageSpeedMps: w.averageSpeedMps,
+      status: resolveActivityStatus(w.status),
     }));
 
   return {
@@ -243,3 +274,9 @@ export const MONTH_LABELS_IT = [
   "Novembre",
   "Dicembre",
 ] as const;
+
+export function statusLabelIt(status: ActivityStatus): string {
+  if (status === "in_progress") return "In sospeso";
+  if (status === "partial") return "Parziale";
+  return "Completata";
+}

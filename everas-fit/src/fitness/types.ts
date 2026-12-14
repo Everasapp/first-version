@@ -206,6 +206,11 @@ export type WorkoutSessionRecord = {
   difficultyRating?: SessionDifficultyRating | null;
   problematicExerciseIds?: string[];
   interruptedForPain: boolean;
+  /**
+   * in_progress / partial do not advance the personalized program.
+   * Missing status = completed (legacy records).
+   */
+  status?: "in_progress" | "partial" | "completed";
 };
 
 export type SessionPhase =
@@ -286,4 +291,10 @@ export type LiveSessionState = {
   pendingRecord: WorkoutSessionRecord | null;
   /** Last announced block transition (equipment callout). */
   announcedBlock: SessionBlock | null;
+  /** Stable id for progressive upsert into workout history. */
+  sessionRecordId: string | null;
+  /** Active workout seconds excluding pause / browser-closed gaps. */
+  activeElapsedSec: number;
+  /** Epoch ms of last active tick (null when paused / hidden). */
+  lastActiveTickAt: number | null;
 };

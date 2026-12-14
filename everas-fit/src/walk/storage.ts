@@ -1,3 +1,8 @@
+import {
+  dualRemoveSync,
+  dualWriteSync,
+  hydrateFromIdbIfMissing,
+} from "@/src/lib/persist/idb";
 import type { LiveWalkSnapshot, WalkSessionRecord } from "./types";
 
 const HISTORY_KEY = "everasfit-walk-history";
@@ -6,10 +11,16 @@ const VOICE_PREF_KEY = "everasfit-walk-voice-enabled";
 
 const listeners = new Set<() => void>();
 let cachedHistoryJson: string | null = null;
+let hydrateStarted = false;
 
 function emit() {
   cachedHistoryJson = null;
   listeners.forEach((l) => l());
+}
+
+function writeHistory(records: WalkSessionRecord[]) {
+  dualWriteSync(HISTORY_KEY, JSON.stringify(records.slice(0, 300)));
+  emit();
 }
 
 export function subscribeWalkStorage(onChange: () => void) {
@@ -37,6 +48,17 @@ export function getCachedWalkHistorySnapshot() {
   return cachedHistoryJson;
 }
 
+/** Restore LS from IndexedDB once per page load if LS was emptied. */
+export function ensureWalkStorageHydrated(): void {
+  if (typeof window === "undefined" || hydrateStarted) return;
+  hydrateStarted = true;
+  void (async () => {
+    await hydrateFromIdbIfMissing(HISTORY_KEY);
+    await hydrateFromIdbIfMissing(LIVE_KEY);
+    emit();
+  })();
+}
+
 export function readWalkHistory(): WalkSessionRecord[] {
   if (typeof window === "undefined") return [];
   try {
@@ -49,40 +71,34 @@ export function readWalkHistory(): WalkSessionRecord[] {
   }
 }
 
-export function appendWalkSession(record: WalkSessionRecord) {
+/** Insert or replace by id — used for progressive autosave (no duplicates). */
+export function upsertWalkSession(record: WalkSessionRecord) {
   if (typeof window === "undefined") return;
   const history = readWalkHistory();
-  if (history.some((item) => item.id === record.id)) return;
-  history.unshift(record);
-  try {
-    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 300)));
-  } catch {
-    // ignore quota
+  const idx = history.findIndex((item) => item.id === record.id);
+  if (idx >= 0) {
+    history[idx] = record;
+  } else {
+    history.unshift(record);
   }
-  clearLiveWalkSnapshot();
-  emit();
+  writeHistory(history);
+}
+
+export function appendWalkSession(record: WalkSessionRecord) {
+  upsertWalkSession({ ...record, status: record.status ?? "completed" });
+  if (record.status === "completed" || record.status === "partial") {
+    clearLiveWalkSnapshot();
+  }
 }
 
 export function replaceWalkHistory(records: WalkSessionRecord[]) {
   if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(
-      HISTORY_KEY,
-      JSON.stringify(Array.isArray(records) ? records.slice(0, 300) : []),
-    );
-  } catch {
-    // ignore
-  }
-  emit();
+  writeHistory(Array.isArray(records) ? records : []);
 }
 
 export function saveLiveWalkSnapshot(snapshot: LiveWalkSnapshot) {
   if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(LIVE_KEY, JSON.stringify(snapshot));
-  } catch {
-    // ignore
-  }
+  dualWriteSync(LIVE_KEY, JSON.stringify(snapshot));
 }
 
 export function readLiveWalkSnapshot(): LiveWalkSnapshot | null {
@@ -98,11 +114,7 @@ export function readLiveWalkSnapshot(): LiveWalkSnapshot | null {
 
 export function clearLiveWalkSnapshot() {
   if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(LIVE_KEY);
-  } catch {
-    // ignore
-  }
+  dualRemoveSync(LIVE_KEY);
 }
 
 export function readWalkVoiceEnabled(): boolean {
@@ -123,4 +135,29 @@ export function writeWalkVoiceEnabled(enabled: boolean) {
   } catch {
     // ignore
   }
+}
+
+/** Build a durable history row from a live snapshot (no invented steps/time). */
+export function walkRecordFromLive(
+  snap: LiveWalkSnapshot,
+  status: WalkSessionRecord["status"],
+): WalkSessionRecord {
+  const durationSec = Math.floor(snap.elapsedActiveMs / 1000);
+  return {
+    id: snap.id,
+    startedAt: snap.startedAt,
+    endedAt: new Date().toISOString(),
+    durationSec,
+    steps: snap.steps,
+    distanceMeters: snap.distanceMeters,
+    distanceSource: snap.distanceSource,
+    caloriesKcal: snap.caloriesKcal,
+    averageSpeedMps:
+      snap.distanceMeters != null && durationSec > 0
+        ? Math.round((snap.distanceMeters / durationSec) * 100) / 100
+        : null,
+    motionInterrupted: snap.motionInterrupted,
+    gpsUnavailable: snap.gpsUnavailable,
+    status,
+  };
 }

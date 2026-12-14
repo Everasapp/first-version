@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   Footprints,
@@ -55,6 +56,18 @@ function StatTile({
 export function WalkSessionScreen() {
   const router = useRouter();
   const walk = useWalkSession();
+  const resumeHandled = useRef(false);
+
+  useEffect(() => {
+    if (resumeHandled.current) return;
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("resume") === "1" && walk.recoverable && walk.phase === "idle") {
+      resumeHandled.current = true;
+      walk.resumeRecovered();
+      router.replace("/camminata");
+    }
+  }, [walk, router]);
 
   const distanceHint =
     walk.stats.distanceSource === "estimated_stride"
@@ -93,16 +106,17 @@ export function WalkSessionScreen() {
 
       {walk.recoverable && walk.phase === "idle" ? (
         <Card className="space-y-3 p-4 ring-1 ring-[rgb(251_191_36_/_30%)]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#fbbf24]">
+            Hai una sessione in sospeso
+          </p>
           <p className="text-sm text-[var(--ef-text)]">
-            Hai una camminata interrotta (
-            {walk.recoverable.steps} passi ·{" "}
+            Camminata · {walk.recoverable.steps.toLocaleString("it-IT")} passi ·{" "}
             {formatDuration(Math.floor(walk.recoverable.elapsedActiveMs / 1000))}
-            ).
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={walk.resumeRecovered}>Riprendi</Button>
-            <Button variant="ghost" onClick={walk.discard}>
-              Scarta
+            <Button onClick={walk.resumeRecovered}>Riprendi attività</Button>
+            <Button variant="secondary" onClick={walk.finishPartial}>
+              Termina e salva
             </Button>
           </div>
         </Card>

@@ -9,12 +9,16 @@ import {
   strideMetersFromHeightCm,
 } from "./estimates";
 import { acceptGpsSegment, haversineMeters } from "./geoDistance";
+import { requestPersistentStorage } from "@/src/lib/persist/idb";
 import {
   appendWalkSession,
   clearLiveWalkSnapshot,
+  ensureWalkStorageHydrated,
   readLiveWalkSnapshot,
   readWalkVoiceEnabled,
   saveLiveWalkSnapshot,
+  upsertWalkSession,
+  walkRecordFromLive,
   writeWalkVoiceEnabled,
 } from "./storage";
 import {
@@ -160,6 +164,8 @@ export function useWalkSession(options?: { heightCm?: number | null; weightKg?: 
       lastLng: lastGpsRef.current?.lng ?? null,
     };
     saveLiveWalkSnapshot(snap);
+    // Progressive history so calendar/history survive browser close.
+    upsertWalkSession(walkRecordFromLive(snap, "in_progress"));
   }, [recomputeDerived]);
 
   const pushStats = useCallback(() => {
@@ -299,34 +305,64 @@ export function useWalkSession(options?: { heightCm?: number | null; weightKg?: 
     });
   }, [persistLive, pushStats, speakIfEnabled]);
 
-  // Active elapsed timer
+  // Active elapsed timer — persist at least every 5s while active or paused.
   useEffect(() => {
-    if (phase !== "active") return;
+    if (phase !== "active" && phase !== "paused") return;
+    let tick = 0;
     const id = window.setInterval(() => {
-      const now = Date.now();
-      if (lastTickRef.current != null) {
-        elapsedActiveMsRef.current += now - lastTickRef.current;
+      tick += 1;
+      if (phase === "active") {
+        const now = Date.now();
+        if (lastTickRef.current != null) {
+          elapsedActiveMsRef.current += now - lastTickRef.current;
+        }
+        lastTickRef.current = now;
+        const durationSec = Math.floor(elapsedActiveMsRef.current / 1000);
+        const msg = walkMilestoneMessage({
+          steps: stepsRef.current,
+          durationSec,
+          announcedSteps: announcedStepsRef.current,
+          announcedMinutes: announcedMinutesRef.current,
+        });
+        if (msg) speakIfEnabled(msg);
       }
-      lastTickRef.current = now;
-      const durationSec = Math.floor(elapsedActiveMsRef.current / 1000);
-      const msg = walkMilestoneMessage({
-        steps: stepsRef.current,
-        durationSec,
-        announcedSteps: announcedStepsRef.current,
-        announcedMinutes: announcedMinutesRef.current,
-      });
-      if (msg) speakIfEnabled(msg);
       pushStats();
-      if (durationSec % 5 === 0) persistLive();
+      if (tick % 5 === 0) persistLive();
     }, 1000);
     return () => window.clearInterval(id);
   }, [phase, persistLive, pushStats, speakIfEnabled]);
 
+  // Flush on hide / page freeze — do not rely on beforeunload alone.
   useEffect(() => {
+    if (phase !== "active" && phase !== "paused") return;
+    const flush = () => {
+      if (phase === "active" && lastTickRef.current != null) {
+        elapsedActiveMsRef.current += Date.now() - lastTickRef.current;
+        lastTickRef.current = Date.now();
+      }
+      persistLive();
+    };
+    const onVis = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("freeze", flush as EventListener);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("freeze", flush as EventListener);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [phase, persistLive]);
+
+  useEffect(() => {
+    ensureWalkStorageHydrated();
+    void requestPersistentStorage();
     setVoiceEnabledState(readWalkVoiceEnabled());
     voiceEnabledRef.current = readWalkVoiceEnabled();
     const live = readLiveWalkSnapshot();
-    if (live && Date.now() - live.updatedAt < 1000 * 60 * 60 * 6) {
+    // Keep recoverable indefinitely until user resumes or finishes — no silent drop.
+    if (live && live.elapsedActiveMs >= 0) {
       setRecoverable(live);
     }
     setStats((s) => ({
@@ -417,41 +453,82 @@ export function useWalkSession(options?: { heightCm?: number | null; weightKg?: 
     speakIfEnabled(walkResumeMessage());
   }, [phase, persistLive, pushStats, speakIfEnabled]);
 
+  const finishWithStatus = useCallback(
+    (status: "completed" | "partial") => {
+      if (phase !== "active" && phase !== "paused") return;
+      if (lastTickRef.current != null && !pausedRef.current) {
+        elapsedActiveMsRef.current += Date.now() - lastTickRef.current;
+        lastTickRef.current = null;
+      }
+      stopSensors();
+      const durationSec = Math.floor(elapsedActiveMsRef.current / 1000);
+      const derived = recomputeDerived(
+        stepsRef.current,
+        durationSec,
+        gpsDistanceRef.current,
+        usedGpsRef.current,
+      );
+      const record: WalkSessionRecord = {
+        id: idRef.current ?? newId(),
+        startedAt: startedAtRef.current ?? new Date().toISOString(),
+        endedAt: new Date().toISOString(),
+        durationSec,
+        steps: stepsRef.current,
+        distanceMeters: derived.distanceMeters,
+        distanceSource: derived.distanceSource,
+        caloriesKcal: derived.caloriesKcal,
+        averageSpeedMps: derived.averageSpeedMps,
+        motionInterrupted: motionInterruptedRef.current,
+        gpsUnavailable: gpsUnavailableRef.current,
+        status,
+      };
+      appendWalkSession(record);
+      setLastRecord(record);
+      setPhase("summary");
+      pushStats();
+      speakIfEnabled(walkEndMessage(record.steps, record.durationSec));
+    },
+    [phase, pushStats, recomputeDerived, speakIfEnabled, stopSensors],
+  );
+
   const finish = useCallback(() => {
-    if (phase !== "active" && phase !== "paused") return;
-    if (lastTickRef.current != null && !pausedRef.current) {
-      elapsedActiveMsRef.current += Date.now() - lastTickRef.current;
-      lastTickRef.current = null;
+    finishWithStatus("completed");
+  }, [finishWithStatus]);
+
+  /** Termina e salva progressi (partial) — from recovery or mid-session. */
+  const finishPartial = useCallback(() => {
+    if (phase === "active" || phase === "paused") {
+      finishWithStatus("partial");
+      return;
     }
-    stopSensors();
-    const durationSec = Math.floor(elapsedActiveMsRef.current / 1000);
-    const derived = recomputeDerived(
-      stepsRef.current,
-      durationSec,
-      gpsDistanceRef.current,
-      usedGpsRef.current,
-    );
-    const record: WalkSessionRecord = {
-      id: idRef.current ?? newId(),
-      startedAt: startedAtRef.current ?? new Date().toISOString(),
-      endedAt: new Date().toISOString(),
-      durationSec,
-      steps: stepsRef.current,
-      distanceMeters: derived.distanceMeters,
-      distanceSource: derived.distanceSource,
-      caloriesKcal: derived.caloriesKcal,
-      averageSpeedMps: derived.averageSpeedMps,
-      motionInterrupted: motionInterruptedRef.current,
-      gpsUnavailable: gpsUnavailableRef.current,
-    };
+    const live = recoverable ?? readLiveWalkSnapshot();
+    if (!live) return;
+    const record = walkRecordFromLive(live, "partial");
     appendWalkSession(record);
     setLastRecord(record);
+    setRecoverable(null);
     setPhase("summary");
-    pushStats();
-    speakIfEnabled(walkEndMessage(record.steps, record.durationSec));
-  }, [phase, pushStats, recomputeDerived, speakIfEnabled, stopSensors]);
+    setStats({
+      ...EMPTY_STATS,
+      steps: record.steps,
+      durationSec: record.durationSec,
+      distanceMeters: record.distanceMeters,
+      distanceSource: record.distanceSource,
+      caloriesKcal: record.caloriesKcal,
+      averageSpeedMps: record.averageSpeedMps,
+      motionInterrupted: record.motionInterrupted,
+      gpsUnavailable: record.gpsUnavailable,
+      motionSupported: motionApiSupported(),
+      gpsSupported: typeof navigator !== "undefined" && "geolocation" in navigator,
+    });
+  }, [finishWithStatus, phase, recoverable]);
 
   const discard = useCallback(() => {
+    // Prefer saving partial progress over silent discard when there is progress.
+    const live = recoverable ?? readLiveWalkSnapshot();
+    if (live && (live.steps > 0 || live.elapsedActiveMs >= 15_000)) {
+      appendWalkSession(walkRecordFromLive(live, "partial"));
+    }
     stopSensors();
     clearLiveWalkSnapshot();
     idRef.current = null;
@@ -460,7 +537,7 @@ export function useWalkSession(options?: { heightCm?: number | null; weightKg?: 
     setStats(EMPTY_STATS);
     setLastRecord(null);
     setRecoverable(null);
-  }, [stopSensors]);
+  }, [recoverable, stopSensors]);
 
   const resumeRecovered = useCallback(() => {
     const live = recoverable;
@@ -509,6 +586,7 @@ export function useWalkSession(options?: { heightCm?: number | null; weightKg?: 
     pause,
     resume,
     finish,
+    finishPartial,
     discard,
     resumeRecovered,
   };

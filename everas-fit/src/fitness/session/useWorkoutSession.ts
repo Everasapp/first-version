@@ -23,8 +23,12 @@ import {
 } from "@/src/lib/audio/workoutMusic";
 import { everaVoice } from "@/src/lib/evera/voice-service";
 import { buildSessionQueue, equipmentForBlock } from "./buildQueue";
+import { requestPersistentStorage } from "@/src/lib/persist/idb";
+import { finishPendingWorkout } from "@/src/lib/persist/interruptedSessions";
+import { ensureWorkoutHistoryHydrated } from "../storage";
 import {
   clearLiveSessionSnapshot,
+  ensureWorkoutLiveHydrated,
   readLiveSessionSnapshot,
   saveLiveSessionSnapshot,
 } from "./livePersistence";
@@ -80,6 +84,9 @@ function createEmptyLive(): LiveSessionState {
     prep: null,
     pendingRecord: null,
     announcedBlock: null,
+    sessionRecordId: null,
+    activeElapsedSec: 0,
+    lastActiveTickAt: null,
   };
 }
 
@@ -153,6 +160,8 @@ function primaryDoneToday(history: WorkoutSessionRecord[]): boolean {
   return history.some(
     (session) =>
       session.startedAt.slice(0, 10) === today &&
+      session.status !== "partial" &&
+      session.status !== "in_progress" &&
       session.completionPercent >= 50 &&
       (session.sessionKind ?? "primary") === "primary",
   );
@@ -261,6 +270,74 @@ export function useWorkoutSession() {
   }, [live]);
 
   useEffect(() => {
+    ensureWorkoutLiveHydrated();
+    ensureWorkoutHistoryHydrated();
+    void requestPersistentStorage();
+  }, []);
+
+  useEffect(() => {
+    if (!live.startedAt) return;
+    if (live.phase === "idle" || live.phase === "summary" || live.phase === "feedback") {
+      return;
+    }
+    const accumulate = () => {
+      const state = liveRef.current;
+      if (state.paused || document.visibilityState === "hidden") {
+        if (state.lastActiveTickAt != null) {
+          setLive((prev) => ({ ...prev, lastActiveTickAt: null }));
+        }
+        return liveRef.current;
+      }
+      const now = Date.now();
+      const last = state.lastActiveTickAt ?? now;
+      const delta = Math.max(0, Math.round((now - last) / 1000));
+      if (delta > 0 || state.lastActiveTickAt == null) {
+        const next = {
+          ...state,
+          activeElapsedSec: state.activeElapsedSec + (state.lastActiveTickAt == null ? 0 : delta),
+          lastActiveTickAt: now,
+        };
+        liveRef.current = next;
+        setLive(next);
+        return next;
+      }
+      return state;
+    };
+    const flush = () => saveLiveSessionSnapshot(accumulate());
+    const onVis = () => {
+      if (document.visibilityState === "hidden") {
+        const state = liveRef.current;
+        if (state.lastActiveTickAt != null && !state.paused) {
+          const now = Date.now();
+          const delta = Math.max(0, Math.round((now - state.lastActiveTickAt) / 1000));
+          const next = {
+            ...state,
+            activeElapsedSec: state.activeElapsedSec + delta,
+            lastActiveTickAt: null,
+          };
+          liveRef.current = next;
+          setLive(next);
+          saveLiveSessionSnapshot(next);
+        } else {
+          flush();
+        }
+      } else if (!liveRef.current.paused) {
+        setLive((prev) => ({ ...prev, lastActiveTickAt: Date.now() }));
+      }
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("freeze", flush as EventListener);
+    document.addEventListener("visibilitychange", onVis);
+    const id = window.setInterval(flush, 5000);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("freeze", flush as EventListener);
+      document.removeEventListener("visibilitychange", onVis);
+      window.clearInterval(id);
+    };
+  }, [live.startedAt, live.phase]);
+
+  useEffect(() => {
     if (live.phase !== "rest") {
       restCueRef.current = {
         startSpoken: false,
@@ -319,10 +396,7 @@ export function useWorkoutSession() {
     (state: LiveSessionState, overall: DifficultyFeedback | null = "ok") => {
       const endedAt = new Date().toISOString();
       const startedAt = state.startedAt ?? endedAt;
-      const durationSec = Math.max(
-        1,
-        Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 1000),
-      );
+      const durationSec = Math.max(1, state.activeElapsedSec || 1);
       // Count every planned exercise (warmup / main / cooldown), not only main.
       const planned = state.queue.length;
       const done = state.logs.filter(
@@ -335,7 +409,7 @@ export function useWorkoutSession() {
         planned === 0 ? 100 : Math.round((done / Math.max(planned, 1)) * 100);
 
       const record: WorkoutSessionRecord = {
-        id: `ws-${Date.now()}`,
+        id: state.sessionRecordId ?? `ws-${Date.now()}`,
         programId: readProgramSettings().programId,
         programWeek: weekRef.current,
         sessionName: state.prep?.sessionName,
@@ -351,6 +425,7 @@ export function useWorkoutSession() {
         difficultyRating: null,
         problematicExerciseIds: [],
         interruptedForPain: state.interruptedForPain,
+        status: "completed",
       };
       return record;
     },
@@ -360,8 +435,10 @@ export function useWorkoutSession() {
   const enterFeedback = useCallback(
     (state: LiveSessionState, overall: DifficultyFeedback | null = "ok") => {
       cancelFlow();
-      clearLiveSessionSnapshot();
       const pending = buildPendingRecord(state, overall);
+      // Keep durable progress before clearing live (browser may close on feedback).
+      appendWorkoutSession({ ...pending, status: "partial" });
+      clearLiveSessionSnapshot();
       const message = state.interruptedForPain
         ? SAFETY_PAIN_MESSAGE
         : `Sessione conclusa al ${pending.completionPercent}%. Come hai trovato questo allenamento?`;
@@ -716,6 +793,9 @@ export function useWorkoutSession() {
         prep: built.prep,
         pendingRecord: null,
         announcedBlock: null,
+        sessionRecordId: null,
+        activeElapsedSec: 0,
+        lastActiveTickAt: null,
       });
       void speakRef.current(built.prep.everaIntro);
     },
@@ -745,10 +825,14 @@ export function useWorkoutSession() {
     if (state.phase !== "prep" || !state.prep) return;
     const welcome = `${state.prep.everaIntro} Quando sei pronta partiamo con il riscaldamento.`;
     const startedAt = new Date().toISOString();
+    const sessionRecordId = `ws-${Date.parse(startedAt)}`;
     setLive({
       ...state,
       phase: "welcome",
       startedAt,
+      sessionRecordId,
+      activeElapsedSec: 0,
+      lastActiveTickAt: Date.now(),
       message: welcome,
     });
 
@@ -759,7 +843,7 @@ export function useWorkoutSession() {
         interruptedSession: {
           level: profile.level,
           sessionIndex: state.prep.sessionIndex ?? 0,
-          sessionId: `live-${startedAt}`,
+          sessionId: sessionRecordId,
           startedAt,
           sessionKind: state.prep.sessionKind,
         },
@@ -781,7 +865,18 @@ export function useWorkoutSession() {
     clearTimers();
     stopRef.current();
     setWeek(snapshot.prep?.sessionNumber ?? 1);
-    setLive({ ...snapshot, paused: true, message: "Sessione ripresa. Premi Riprendi per continuare." });
+    setLive({
+      ...snapshot,
+      paused: true,
+      lastActiveTickAt: null,
+      activeElapsedSec: snapshot.activeElapsedSec ?? 0,
+      sessionRecordId:
+        snapshot.sessionRecordId ??
+        (snapshot.startedAt
+          ? `ws-${Date.parse(snapshot.startedAt) || Date.now()}`
+          : null),
+      message: "Sessione ripresa. Premi Riprendi per continuare.",
+    });
     setHasInterrupted(false);
   }, [clearTimers]);
 
@@ -1231,11 +1326,29 @@ export function useWorkoutSession() {
         flowGenRef.current += 1;
         stopRef.current();
       }
-      setLive({ ...prev, paused: true, message: "Sessione in pausa." });
+      let activeElapsedSec = prev.activeElapsedSec;
+      if (prev.lastActiveTickAt != null) {
+        activeElapsedSec += Math.max(
+          0,
+          Math.round((Date.now() - prev.lastActiveTickAt) / 1000),
+        );
+      }
+      setLive({
+        ...prev,
+        paused: true,
+        activeElapsedSec,
+        lastActiveTickAt: null,
+        message: "Sessione in pausa.",
+      });
       return;
     }
     resumeVoiceRef.current();
-    setLive({ ...prev, paused: false, message: "Riprendiamo." });
+    setLive({
+      ...prev,
+      paused: false,
+      lastActiveTickAt: Date.now(),
+      message: "Riprendiamo.",
+    });
     if (
       prev.phase === "active_hold" ||
       prev.phase === "active_reps" ||
@@ -1447,7 +1560,9 @@ export function useWorkoutSession() {
     setLive(createEmptyLive());
   }, [cancelFlow]);
 
+  /** Termina e salva progressi parziali — non avanza il programma. */
   const discardInterrupted = useCallback(() => {
+    finishPendingWorkout();
     clearLiveSessionSnapshot();
     setHasInterrupted(false);
     const profile = readUserProfile();

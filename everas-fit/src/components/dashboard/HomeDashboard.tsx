@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Footprints, HeartPulse, Play, Scale } from "lucide-react";
+import { CalendarDays, Dumbbell, Footprints, HeartPulse, Scale } from "lucide-react";
+import { PendingSessionCard } from "@/src/components/dashboard/PendingSessionCard";
 import { buildFitnessDashboard } from "@/src/fitness/dashboard";
 import { formatItalianDate } from "@/src/lib/format";
 import { it } from "@/src/i18n/it";
@@ -165,15 +166,16 @@ export function HomeDashboard() {
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       <Button
         size="lg"
+        variant="primary"
         className="w-full justify-center"
         onClick={() => router.push("/allenamento")}
       >
-        <Play className="size-5 fill-current" aria-hidden />
+        <Dumbbell className="size-5" aria-hidden />
         Inizia allenamento
       </Button>
       <Button
         size="lg"
-        variant="secondary"
+        variant="primaryInverse"
         className="w-full justify-center"
         onClick={() => router.push("/camminata")}
       >
@@ -269,6 +271,8 @@ export function HomeDashboard() {
             : "Torna al piano di oggi"}
         </Button>
       </div>
+
+      <PendingSessionCard />
 
       {/* Hero: Allenamento di oggi — first content priority */}
       {workoutBlock}
