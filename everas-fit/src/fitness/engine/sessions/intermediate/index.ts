@@ -27,7 +27,7 @@ export const INTERMEDIATE_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
     warmup: ["wu-march-place", "wu-step-touch", "wu-shoulder-circles", "wu-hip-mobility", "wu-arm-mobility"],
     main: [
       "ex-sit-to-stand",
-      "ex-wall-pushup",
+      "ex-knee-pushup",
       "ex-db-row",
       "ex-glute-bridge",
       "ex-lateral-raise",
@@ -58,6 +58,7 @@ export const INTERMEDIATE_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
     warmup: ["wu-march-place", "wu-hip-mobility", "wu-ankle-mobility", "wu-hinge-prep", "wu-step-touch"],
     main: [
       "ex-low-step-up",
+      "ex-assisted-split-squat",
       "ex-standing-hip-hinge",
       "ex-glute-bridge",
       "ex-seated-leg-extension",
@@ -70,7 +71,7 @@ export const INTERMEDIATE_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Intermedio lower: step-up e hinge. Gradino basso stabile obbligatorio.",
+  notesForValidation: "Intermedio lower: step-up, split squat assistito e hinge. Gradino basso stabile obbligatorio.",
 };
 
 export const INTERMEDIATE_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
@@ -86,9 +87,10 @@ export const INTERMEDIATE_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-shoulder-circles", "wu-arm-mobility", "wu-step-touch"],
     main: [
-      "ex-wall-pushup",
+      "ex-knee-pushup",
       "ex-db-row",
       "ex-seated-overhead-press-light",
+      "ex-tricep-kickback",
       "ex-db-curl",
       "ex-lateral-raise",
       "ex-scapular-retraction",
@@ -145,7 +147,7 @@ export const INTERMEDIATE_SESSION_05_TOTAL_BODY_B: TrainingSessionTemplate = {
     main: [
       "ex-low-step-up",
       "ex-glute-bridge",
-      "ex-wall-pushup",
+      "ex-knee-pushup",
       "ex-db-row",
       "ex-lateral-raise",
       "ex-db-curl",
@@ -175,7 +177,7 @@ export const INTERMEDIATE_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
     main: [
       "ex-sit-to-stand",
       "ex-low-step-up",
-      "ex-wall-pushup",
+      "ex-knee-pushup",
       "ex-suitcase-hold",
       "ex-standing-woodchop-light",
       "ex-glute-bridge",

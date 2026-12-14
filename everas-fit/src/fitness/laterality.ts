@@ -54,6 +54,8 @@ const BY_ID: Record<
   "wu-neck-release": { protocol: "none" },
   "ex-chair-squat": { protocol: "bilateral_simultaneous" },
   "ex-wall-pushup": { protocol: "bilateral_simultaneous" },
+  "ex-knee-pushup": { protocol: "bilateral_simultaneous" },
+  "ex-floor-pushup": { protocol: "bilateral_simultaneous" },
   "ex-db-curl": { protocol: "bilateral_simultaneous" },
   "ex-db-curl-bodyweight": { protocol: "bilateral_simultaneous" },
   "ex-lateral-raise": { protocol: "bilateral_simultaneous" },
@@ -104,6 +106,14 @@ const BY_ID: Record<
   "ex-db-row-bodyweight": {
     protocol: "unilateral_sequential",
     sideLabels: { first: "braccio destro", second: "braccio sinistro" },
+  },
+  "ex-tricep-kickback": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "braccio destro", second: "braccio sinistro" },
+  },
+  "ex-assisted-split-squat": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "gamba destra avanti", second: "gamba sinistra avanti" },
   },
   "wu-ankle-mobility": {
     protocol: "unilateral_sequential",

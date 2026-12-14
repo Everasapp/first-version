@@ -26,7 +26,7 @@ export const ADVANCED_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
     warmup: ["wu-march-place", "wu-step-touch", "wu-shoulder-circles", "wu-hip-mobility", "wu-arm-mobility"],
     main: [
       "ex-low-step-up",
-      "ex-wall-pushup",
+      "ex-floor-pushup",
       "ex-db-row",
       "ex-standing-hip-hinge",
       "ex-glute-bridge",
@@ -86,7 +86,7 @@ export const ADVANCED_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-shoulder-circles", "wu-arm-mobility", "wu-step-touch"],
     main: [
-      "ex-wall-pushup",
+      "ex-floor-pushup",
       "ex-db-row",
       "ex-seated-overhead-press-light",
       "ex-db-curl",
@@ -146,7 +146,7 @@ export const ADVANCED_SESSION_05_TOTAL_BODY_B: TrainingSessionTemplate = {
     main: [
       "ex-low-step-up",
       "ex-glute-bridge",
-      "ex-wall-pushup",
+      "ex-floor-pushup",
       "ex-db-row",
       "ex-seated-overhead-press-light",
       "ex-lateral-raise",
@@ -177,7 +177,7 @@ export const ADVANCED_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
     main: [
       "ex-sit-to-stand",
       "ex-low-step-up",
-      "ex-wall-pushup",
+      "ex-floor-pushup",
       "ex-suitcase-hold",
       "ex-standing-woodchop-light",
       "ex-standing-hip-hinge",

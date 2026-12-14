@@ -11,7 +11,11 @@ export type ExerciseImageKey =
   | "warmup-ankles"
   | "squat-chair"
   | "wall-pushup"
+  | "knee-pushup"
+  | "floor-pushup"
   | "dumbbell-row"
+  | "tricep-kickback"
+  | "assisted-split-squat"
   | "dumbbell-curl"
   | "lateral-raise"
   | "glute-bridge"
@@ -89,7 +93,11 @@ export const READY_EXERCISE_IMAGE_KEYS = new Set<ExerciseImageKey>([
   "warmup-ankles",
   "squat-chair",
   "wall-pushup",
+  "knee-pushup",
+  "floor-pushup",
   "dumbbell-row",
+  "tricep-kickback",
+  "assisted-split-squat",
   "dumbbell-curl",
   "lateral-raise",
   "glute-bridge",
@@ -146,7 +154,11 @@ export const EXERCISE_IMAGE_PATHS: Record<ExerciseImageKey, string> = {
   "warmup-ankles": `${EXERCISE_IMAGE_BASE}/warmup-ankles.webp`,
   "squat-chair": `${EXERCISE_IMAGE_BASE}/squat-chair.webp`,
   "wall-pushup": `${EXERCISE_IMAGE_BASE}/wall-pushup.webp`,
+  "knee-pushup": `${EXERCISE_IMAGE_BASE}/knee-pushup.webp`,
+  "floor-pushup": `${EXERCISE_IMAGE_BASE}/floor-pushup.webp`,
   "dumbbell-row": `${EXERCISE_IMAGE_BASE}/dumbbell-row.webp`,
+  "tricep-kickback": `${EXERCISE_IMAGE_BASE}/tricep-kickback.webp`,
+  "assisted-split-squat": `${EXERCISE_IMAGE_BASE}/assisted-split-squat.webp`,
   "dumbbell-curl": `${EXERCISE_IMAGE_BASE}/dumbbell-curl.webp`,
   "lateral-raise": `${EXERCISE_IMAGE_BASE}/lateral-raise.webp`,
   "glute-bridge": `${EXERCISE_IMAGE_BASE}/glute-bridge.webp`,
