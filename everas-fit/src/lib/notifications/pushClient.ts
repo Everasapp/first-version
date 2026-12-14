@@ -221,3 +221,29 @@ export async function markWorkoutCompletedRemote(
     }),
   }).catch(() => null);
 }
+
+/**
+ * If the user preferred reminders (e.g. during onboarding on iOS Safari)
+ * but push was not yet available, activate subscription when the device is ready.
+ */
+export async function activatePendingReminders(input: {
+  profile: UserProfile;
+  workoutLabel: string;
+}): Promise<{ ok: boolean; activated: boolean; error?: string }> {
+  const prefs = readReminderPrefs();
+  if (!prefs.enabled) return { ok: true, activated: false };
+
+  const support = detectPushSupport();
+  if (!support.ok) return { ok: true, activated: false };
+
+  const existing = await getPushSubscription();
+  if (existing) return { ok: true, activated: true };
+
+  const result = await syncPushWithServer({
+    profile: input.profile,
+    prefs,
+    workoutLabel: input.workoutLabel,
+  });
+  if (!result.ok) return { ok: false, activated: false, error: result.error };
+  return { ok: true, activated: true };
+}

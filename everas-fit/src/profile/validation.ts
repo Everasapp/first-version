@@ -115,9 +115,10 @@ export function validateName(name: string): string | null {
 }
 
 /**
- * Onboarding steps (frequency redesign):
- * 0 Nome · 1 Età · 2 Fase vita · 3 Livello · 4 Frequenza e calendario ·
- * 5 Attrezzatura · 6 Obiettivi · 7 Riepilogo
+ * Onboarding steps:
+ * 0 Nome/email · 1 Verifica OTP · 2 Età · 3 Fase vita · 4 Livello ·
+ * 5 Frequenza e calendario (+ promemoria opzionali) · 6 Attrezzatura ·
+ * 7 Obiettivi · 8 Riepilogo
  */
 export function validateDraftForStep(
   step: number,
@@ -127,18 +128,21 @@ export function validateDraftForStep(
     case 0:
       return validateName(draft.name) || validateEmail(draft.email ?? "");
     case 1:
-      return draft.ageBand ? null : "Seleziona una fascia d'età.";
-    case 2:
+      // OTP gate — wizard advances only after AuthEmailPanel success.
       return null;
+    case 2:
+      return draft.ageBand ? null : "Seleziona una fascia d'età.";
     case 3:
-      return draft.level ? null : "Seleziona un livello.";
+      return null;
     case 4:
-      return validateSchedule(draft);
+      return draft.level ? null : "Seleziona un livello.";
     case 5:
-      return validateEquipment(draft);
+      return validateSchedule(draft);
     case 6:
-      return validateGoals(draft);
+      return validateEquipment(draft);
     case 7:
+      return validateGoals(draft);
+    case 8:
       return validateProfileComplete(draft);
     default:
       return null;

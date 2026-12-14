@@ -1,17 +1,34 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AuthEmailPanel } from "@/src/components/auth/AuthEmailPanel";
 import { EveraAvatar } from "@/src/components/evera/EveraAvatar";
+import { ReminderPrefsPanel } from "@/src/components/notifications/ReminderPrefsPanel";
+import { WeekScheduleEditor } from "@/src/components/profile/WeekScheduleEditor";
 import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
 import { Input } from "@/src/components/ui/Input";
 import { ProgressBar } from "@/src/components/ui/ProgressBar";
 import { useDemoSession } from "@/src/hooks/useDemoSession";
 import { useUserProfile } from "@/src/hooks/useUserProfile";
+import { fetchAuthMe, type AuthUser } from "@/src/lib/auth/client";
+import { normalizeEmail } from "@/src/lib/email";
+import { registerLead } from "@/src/lib/leads/registerLead";
+import {
+  detectPushSupport,
+  syncPushWithServer,
+} from "@/src/lib/notifications/pushClient";
+import {
+  readReminderPrefs,
+  writeReminderPrefs,
+  type ReminderPrefs,
+} from "@/src/lib/notifications/reminderPrefs";
+import {
+  getNotificationPermission,
+  requestNotificationPermission,
+} from "@/src/lib/notifications/workoutReminder";
 import { createEmptyProfileDraft, finalizeProfile } from "@/src/profile/defaults";
-import { it } from "@/src/i18n/it";
-import { WeekScheduleEditor } from "@/src/components/profile/WeekScheduleEditor";
 import {
   AGE_BAND_OPTIONS,
   EQUIPMENT_OPTIONS,
@@ -29,11 +46,11 @@ import {
   countWeeklySessions,
   expandWeekSchedule,
 } from "@/src/profile/schedule";
-import { syncProgramSettingsFromProfile } from "@/src/profile/syncProgramSettings";
 import {
   getStayLoggedInPreference,
   setStayLoggedInPreference,
 } from "@/src/profile/storage";
+import { syncProgramSettingsFromProfile } from "@/src/profile/syncProgramSettings";
 import type {
   AgeBand,
   EquipmentId,
@@ -46,11 +63,12 @@ import {
   normalizeDraftSchedule,
   validateDraftForStep,
 } from "@/src/profile/validation";
-import { registerLead } from "@/src/lib/leads/registerLead";
+import { pushLocalToServer } from "@/src/lib/sync/engine";
 import { SelectableCard } from "./SelectableCard";
 
 const STEPS = [
   "Registrazione",
+  "Verifica email",
   "Età",
   "Fase della vita",
   "Livello",
@@ -61,11 +79,12 @@ const STEPS = [
 ] as const;
 
 const EVERA_STEP_MESSAGES = [
-  "Come ti chiami e qual è la tua email? Così posso salutarti e, se vuoi, tenerti aggiornata.",
+  "Come ti chiami e qual è la tua email? Così posso salutarti e creare il tuo account.",
+  "Ti ho inviato un codice a 6 cifre. Verifica l’email per proteggere il tuo percorso.",
   "Seleziona la tua fascia d'età. Non determina il livello: sei tu a scegliere quanto sei preparata.",
   "In quale fase della vita ti trovi? È facoltativo e resta solo su questo dispositivo. Puoi saltare o cancellare quando vuoi.",
   "A che punto ti senti oggi? Scegli il livello con calma: potrai cambiarlo in seguito.",
-  "Per ogni giorno scegli riposo, una o due sessioni, con orari indipendenti. Da 1 a 14 sessioni a settimana.",
+  "Per ogni giorno scegli riposo, una o due sessioni, con orari indipendenti. Puoi anche attivare i promemoria.",
   "Cosa hai a disposizione a casa? Adatteremo gli esercizi all'attrezzatura reale.",
   "Cosa ti motiva di più in questo periodo? Puoi sceglierne più di uno.",
   "Ecco il tuo percorso. Quando sei pronta, iniziamo insieme.",
@@ -75,14 +94,24 @@ const DUMBBELL_PRESETS = [0.5, 1, 1.5, 2, 3, 4, 5];
 
 export function OnboardingWizard() {
   const router = useRouter();
-  const { saveProfile, hasProfile, profile } = useUserProfile();
+  const { saveProfile } = useUserProfile();
   const { enterDemo } = useDemoSession();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<ProfileDraft>(() => createEmptyProfileDraft());
   const [stayLoggedIn, setStayLoggedIn] = useState(() => getStayLoggedInPreference());
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [reminderPrefs, setReminderPrefs] = useState<ReminderPrefs>(() =>
+    readReminderPrefs(),
+  );
+  const [pushPermission, setPushPermission] = useState(getNotificationPermission);
+  const [reminderStatus, setReminderStatus] = useState<string | null>(null);
+  const [reminderError, setReminderError] = useState<string | null>(null);
+  const [reminderBusy, setReminderBusy] = useState(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
+  const pushSupport = useMemo(() => detectPushSupport(), []);
 
   const progress = Math.round(((step + 1) / STEPS.length) * 100);
 
@@ -99,11 +128,90 @@ export function OnboardingWizard() {
       });
   }, [draft.schedule]);
 
+  useEffect(() => {
+    void fetchAuthMe().then((auth) => {
+      if (!auth.authenticated || !auth.user) return;
+      setAuthUser(auth.user);
+      setEmailVerified(true);
+      setDraft((current) => ({
+        ...current,
+        email: current.email?.trim() ? current.email : auth.user!.email,
+      }));
+    });
+  }, []);
+
   const showError = (message: string) => {
     setError(message);
     setSaving(false);
     queueMicrotask(() => {
       errorRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  };
+
+  const onOtpSuccess = (user: AuthUser) => {
+    setAuthUser(user);
+    setEmailVerified(true);
+    setDraft((current) => ({ ...current, email: user.email }));
+    setError(null);
+    setStep(2);
+  };
+
+  const updateReminderPrefs = (next: ReminderPrefs) => {
+    writeReminderPrefs(next);
+    setReminderPrefs(next);
+  };
+
+  const toggleReminderEnabled = async (enabled: boolean) => {
+    setReminderBusy(true);
+    setReminderError(null);
+    setReminderStatus(null);
+
+    if (enabled) {
+      if (!pushSupport.ok && pushSupport.reason === "unsupported") {
+        setReminderBusy(false);
+        setReminderError(pushSupport.message);
+        return;
+      }
+      if (pushSupport.ok) {
+        const perm = await requestNotificationPermission();
+        setPushPermission(perm);
+        if (perm !== "granted") {
+          setReminderBusy(false);
+          setReminderError(
+            perm === "denied"
+              ? "Notifiche non autorizzate. Potrai attivarle dal Profilo dopo l’installazione."
+              : "Autorizzazione non concessa. Puoi riprovare dal Profilo in qualsiasi momento.",
+          );
+          return;
+        }
+      } else if (pushSupport.reason === "ios_install_required") {
+        updateReminderPrefs({ ...reminderPrefs, enabled: true });
+        setReminderBusy(false);
+        setReminderStatus(
+          "Preferenza salvata. Installa EverasFit sulla Home e riapri l’app per attivare i promemoria.",
+        );
+        return;
+      }
+    }
+
+    updateReminderPrefs({ ...reminderPrefs, enabled });
+    setReminderBusy(false);
+    setReminderStatus(
+      enabled
+        ? "Promemoria attivati: useremo i giorni e gli orari del tuo programma."
+        : "Promemoria disattivati. Potrai attivarli dal Profilo.",
+    );
+  };
+
+  const toggleReminderLead = (lead: number) => {
+    const has = reminderPrefs.leadMinutes.includes(lead);
+    const leadMinutes = has
+      ? reminderPrefs.leadMinutes.filter((n) => n !== lead)
+      : [...reminderPrefs.leadMinutes, lead];
+    if (!leadMinutes.includes(0)) leadMinutes.unshift(0);
+    updateReminderPrefs({
+      ...reminderPrefs,
+      leadMinutes: [...new Set(leadMinutes)].sort((a, b) => a - b),
     });
   };
 
@@ -122,37 +230,86 @@ export function OnboardingWizard() {
     }
     setError(null);
 
+    if (step === 0) {
+      if (emailVerified && authUser) {
+        const same =
+          normalizeEmail(authUser.email) === normalizeEmail(normalized.email ?? "");
+        if (same) {
+          setStep(2);
+          return;
+        }
+      }
+      setStep(1);
+      return;
+    }
+
+    if (step === 1) {
+      if (!emailVerified) {
+        showError("Verifica l’email con il codice ricevuto per continuare.");
+        return;
+      }
+      setStep(2);
+      return;
+    }
+
     if (step < STEPS.length - 1) {
       setStep((current) => current + 1);
       return;
     }
 
     setSaving(true);
-    try {
-      setStayLoggedInPreference(stayLoggedIn);
-      const profile = finalizeProfile(normalized);
-      saveProfile(profile);
-      syncProgramSettingsFromProfile(profile);
-      // Newsletter / contact list (D1). Local profile already saved if this fails.
-      void registerLead({
-        name: profile.name,
-        email: profile.email,
-        newsletterOptIn: profile.newsletterOptIn,
-        source: "onboarding",
-      });
-      enterDemo();
-      router.replace("/home");
-    } catch (err) {
-      showError(
-        err instanceof Error
-          ? err.message
-          : "Non sono riuscita a salvare il profilo. Riprova.",
-      );
-    }
+    void (async () => {
+      try {
+        if (!emailVerified) {
+          showError("Verifica l’email prima di completare la registrazione.");
+          return;
+        }
+        setStayLoggedInPreference(stayLoggedIn);
+        writeReminderPrefs(reminderPrefs);
+        const profile = finalizeProfile(normalized);
+        saveProfile(profile);
+        syncProgramSettingsFromProfile(profile);
+
+        void registerLead({
+          name: profile.name,
+          email: profile.email,
+          newsletterOptIn: profile.newsletterOptIn,
+          source: "onboarding",
+        });
+
+        if (reminderPrefs.enabled) {
+          await syncPushWithServer({
+            profile,
+            prefs: reminderPrefs,
+            workoutLabel: `Total Body — ${levelLabel(profile.level)}`,
+          });
+          // Preference already saved; device activation can retry from Profilo / SyncBootstrap
+          // when push is not yet available (e.g. iOS before Home Screen install).
+        }
+
+        const synced = await pushLocalToServer();
+        if (!synced.ok) {
+          // Local profile is saved; sync can retry via SyncBootstrap.
+        }
+
+        enterDemo();
+        router.replace("/home");
+      } catch (err) {
+        showError(
+          err instanceof Error
+            ? err.message
+            : "Non sono riuscita a salvare il profilo. Riprova.",
+        );
+      }
+    })();
   };
 
   const goBack = () => {
     setError(null);
+    if (step === 2 && emailVerified) {
+      setStep(0);
+      return;
+    }
     setStep((current) => Math.max(0, current - 1));
   };
 
@@ -206,6 +363,8 @@ export function OnboardingWizard() {
       };
     });
   };
+
+  const hideFooterContinue = step === 1;
 
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[var(--ef-bg)] text-[var(--ef-text)]">
@@ -262,7 +421,7 @@ export function OnboardingWizard() {
                 onChange={(event) =>
                   setDraft((current) => ({ ...current, email: event.target.value }))
                 }
-                hint="La usiamo per riconoscerti e, solo se acconsenti, per aggiornamenti EverasFit."
+                hint="Ti invieremo un codice di verifica. Non dovrai reinserire l’email dopo."
               />
               <label className="flex min-h-[44px] items-start gap-3 rounded-[var(--ef-radius-md)] border border-[var(--ef-border)] bg-[var(--ef-elevated)] px-3 py-3 text-sm text-[var(--ef-text)]">
                 <input
@@ -298,6 +457,22 @@ export function OnboardingWizard() {
           ) : null}
 
           {step === 1 ? (
+            <AuthEmailPanel
+              mode="login"
+              lockedEmail={normalizeEmail(draft.email ?? "")}
+              autoSend
+              bootstrap="session"
+              title="Verifica la tua email"
+              subtitle="Inserisci il codice a 6 cifre inviato all’indirizzo che hai indicato. Così il tuo programma resta collegato al tuo account."
+              onSuccess={onOtpSuccess}
+              onCancel={() => {
+                setEmailVerified(false);
+                setStep(0);
+              }}
+            />
+          ) : null}
+
+          {step === 2 ? (
             <div className="flex flex-col gap-2">
               {AGE_BAND_OPTIONS.map((option) => (
                 <SelectableCard
@@ -315,7 +490,7 @@ export function OnboardingWizard() {
             </div>
           ) : null}
 
-          {step === 2 ? (
+          {step === 3 ? (
             <div className="flex flex-col gap-2">
               <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
                 Domanda facoltativa. Non è una valutazione medica: orienta solo le priorità
@@ -348,7 +523,7 @@ export function OnboardingWizard() {
             </div>
           ) : null}
 
-          {step === 3 ? (
+          {step === 4 ? (
             <div className="flex flex-col gap-2">
               {LEVEL_OPTIONS.map((option) => (
                 <SelectableCard
@@ -367,15 +542,29 @@ export function OnboardingWizard() {
             </div>
           ) : null}
 
-          {step === 4 ? (
-            <WeekScheduleEditor
-              schedule={draft.schedule}
-              level={draft.level}
-              onChange={(schedule) => setDraft((current) => ({ ...current, schedule }))}
-            />
+          {step === 5 ? (
+            <div className="flex flex-col gap-4">
+              <WeekScheduleEditor
+                schedule={draft.schedule}
+                level={draft.level}
+                onChange={(schedule) => setDraft((current) => ({ ...current, schedule }))}
+              />
+              <Card className="space-y-4 p-4">
+                <ReminderPrefsPanel
+                  prefs={reminderPrefs}
+                  permission={pushPermission}
+                  support={pushSupport}
+                  busy={reminderBusy}
+                  status={reminderStatus}
+                  error={reminderError}
+                  onToggleEnabled={(enabled) => void toggleReminderEnabled(enabled)}
+                  onToggleLead={toggleReminderLead}
+                />
+              </Card>
+            </div>
           ) : null}
 
-          {step === 5 ? (
+          {step === 6 ? (
             <div className="flex flex-col gap-2">
               {EQUIPMENT_OPTIONS.map((option) => (
                 <SelectableCard
@@ -428,7 +617,7 @@ export function OnboardingWizard() {
             </div>
           ) : null}
 
-          {step === 6 ? (
+          {step === 7 ? (
             <div className="flex flex-col gap-2">
               {GOAL_OPTIONS.map((option) => (
                 <SelectableCard
@@ -442,10 +631,14 @@ export function OnboardingWizard() {
             </div>
           ) : null}
 
-          {step === 7 ? (
+          {step === 8 ? (
             <Card className="space-y-3 p-4">
               <SummaryRow label="Nome" value={draft.name.trim()} />
               <SummaryRow label="Email" value={(draft.email ?? "").trim()} />
+              <SummaryRow
+                label="Email verificata"
+                value={emailVerified ? "Sì" : "No"}
+              />
               <SummaryRow
                 label="Newsletter"
                 value={draft.newsletterOptIn ? "Sì, contattami" : "No"}
@@ -462,6 +655,16 @@ export function OnboardingWizard() {
                 value={`${countTrainingDays(draft.schedule)} giorni · ${countWeeklySessions(draft.schedule)} sessioni / settimana`}
               />
               <SummaryRow label="Calendario" value={summarySchedule.join(" · ") || "—"} />
+              <SummaryRow
+                label="Promemoria"
+                value={
+                  reminderPrefs.enabled
+                    ? `Attivi · ${reminderPrefs.leadMinutes
+                        .map((m) => (m === 0 ? "orario" : `${m} min prima`))
+                        .join(", ")}`
+                    : "Disattivati (puoi attivarli dal Profilo)"
+                }
+              />
               <SummaryRow
                 label="Attrezzatura"
                 value={draft.equipment.items
@@ -508,13 +711,15 @@ export function OnboardingWizard() {
               Indietro
             </Button>
           ) : null}
-          <Button className="flex-1" onClick={goNext} disabled={saving}>
-            {saving
-              ? "Salvataggio…"
-              : step === STEPS.length - 1
-                ? "Inizia il mio programma"
-                : "Continua"}
-          </Button>
+          {!hideFooterContinue ? (
+            <Button className="flex-1" onClick={goNext} disabled={saving}>
+              {saving
+                ? "Salvataggio…"
+                : step === STEPS.length - 1
+                  ? "Inizia il mio programma"
+                  : "Continua"}
+            </Button>
+          ) : null}
         </div>
       </div>
     </div>

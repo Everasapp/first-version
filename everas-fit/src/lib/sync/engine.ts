@@ -75,12 +75,24 @@ export async function pullRemoteToLocal(user: AuthUser): Promise<{
 }
 
 /**
+ * Bind session identity without pulling/pushing profile data.
+ * Used mid-onboarding so OTP does not wipe an in-progress draft.
+ */
+export function attachSessionAfterOtp(user: AuthUser): void {
+  writeSyncMeta({
+    ...readSyncMeta(),
+    userId: user.id,
+    email: user.email,
+  });
+}
+
+/**
  * After OTP: if device has local profile, backup + push (migrate).
  * Else pull remote snapshot.
  */
 export async function bootstrapAfterLogin(user: AuthUser): Promise<{
   ok: boolean;
-  mode: "migrated" | "pulled" | "merged";
+  mode: "migrated" | "pulled" | "merged" | "session";
   error?: string;
   conflicts?: string[];
 }> {

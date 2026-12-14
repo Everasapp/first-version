@@ -1,15 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/src/components/ui/Button";
 import { Input } from "@/src/components/ui/Input";
 import { isValidEmail, normalizeEmail } from "@/src/lib/email";
 import { requestOtp, verifyOtp, type AuthUser } from "@/src/lib/auth/client";
-import { bootstrapAfterLogin } from "@/src/lib/sync/engine";
+import {
+  attachSessionAfterOtp,
+  bootstrapAfterLogin,
+} from "@/src/lib/sync/engine";
 
 type Props = {
   mode: "login" | "link_local";
   initialEmail?: string;
+  /** When set, email field is hidden and this address is used. */
+  lockedEmail?: string;
+  /** Auto-request OTP once on mount (onboarding). */
+  autoSend?: boolean;
+  /**
+   * full — migrate/pull sync (Welcome / Account).
+   * session — bind cookie identity only (mid-onboarding).
+   */
+  bootstrap?: "full" | "session";
   title: string;
   subtitle: string;
   onSuccess: (user: AuthUser) => void;
@@ -19,22 +31,27 @@ type Props = {
 export function AuthEmailPanel({
   mode,
   initialEmail = "",
+  lockedEmail,
+  autoSend = false,
+  bootstrap = "full",
   title,
   subtitle,
   onSuccess,
   onCancel,
 }: Props) {
-  const [email, setEmail] = useState(initialEmail);
+  const fixed = lockedEmail ? normalizeEmail(lockedEmail) : "";
+  const [email, setEmail] = useState(fixed || initialEmail);
   const [code, setCode] = useState("");
-  const [step, setStep] = useState<"email" | "code">("email");
+  const [step, setStep] = useState<"email" | "code">(fixed ? "code" : "email");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const autoSent = useRef(false);
 
-  const sendCode = async () => {
+  const sendCode = async (targetEmail?: string) => {
     setError(null);
     setInfo(null);
-    const normalized = normalizeEmail(email);
+    const normalized = normalizeEmail(targetEmail ?? email);
     if (!isValidEmail(normalized)) {
       setError("Inserisci un’email valida.");
       return;
@@ -55,6 +72,15 @@ export function AuthEmailPanel({
     setInfo("Ti abbiamo inviato un codice a 6 cifre. Controlla la casella di posta.");
   };
 
+  useEffect(() => {
+    if (!autoSend || autoSent.current) return;
+    const target = fixed || normalizeEmail(initialEmail);
+    if (!isValidEmail(target)) return;
+    autoSent.current = true;
+    void sendCode(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot on mount
+  }, [autoSend, fixed, initialEmail]);
+
   const confirmCode = async () => {
     setError(null);
     setBusy(true);
@@ -64,6 +90,14 @@ export function AuthEmailPanel({
       setError(verified.error || "Codice non valido.");
       return;
     }
+
+    if (bootstrap === "session") {
+      attachSessionAfterOtp(verified.user);
+      setBusy(false);
+      onSuccess(verified.user);
+      return;
+    }
+
     const boot = await bootstrapAfterLogin(verified.user);
     setBusy(false);
     if (!boot.ok) {
@@ -80,7 +114,7 @@ export function AuthEmailPanel({
         <p className="mt-1 text-sm text-[var(--ef-text-secondary)]">{subtitle}</p>
       </div>
 
-      {step === "email" ? (
+      {step === "email" && !fixed ? (
         <>
           <Input
             label="Email"
@@ -105,7 +139,11 @@ export function AuthEmailPanel({
             value={code}
             onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
           />
-          <Button className="w-full" disabled={busy || code.length !== 6} onClick={() => void confirmCode()}>
+          <Button
+            className="w-full"
+            disabled={busy || code.length !== 6}
+            onClick={() => void confirmCode()}
+          >
             Verifica e continua
           </Button>
           <Button variant="ghost" className="w-full" disabled={busy} onClick={() => void sendCode()}>

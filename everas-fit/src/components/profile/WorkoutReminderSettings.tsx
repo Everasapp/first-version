@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Bell, BellOff } from "lucide-react";
-import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
+import { ReminderPrefsPanel } from "@/src/components/notifications/ReminderPrefsPanel";
 import { PRODUCT } from "@/src/content/product";
 import {
   detectPushSupport,
@@ -11,7 +10,6 @@ import {
   syncPushWithServer,
 } from "@/src/lib/notifications/pushClient";
 import {
-  LEAD_OPTIONS,
   readReminderPrefs,
   writeReminderPrefs,
   type ReminderPrefs,
@@ -20,7 +18,6 @@ import {
   getNotificationPermission,
   requestNotificationPermission,
 } from "@/src/lib/notifications/workoutReminder";
-import { requestOpenInstallBanner } from "@/src/lib/pwa/install";
 import { levelLabel } from "@/src/profile/labels";
 import type { UserProfile } from "@/src/profile/types";
 
@@ -46,12 +43,42 @@ export function WorkoutReminderSettings({ profile, workoutLabel }: Props) {
     setPermission(getNotificationPermission());
   }, []);
 
-  const persist = async (next: ReminderPrefs) => {
+  const persistPreference = (next: ReminderPrefs) => {
+    writeReminderPrefs(next);
+    setPrefs(next);
+  };
+
+  const persistAndSync = async (next: ReminderPrefs) => {
     setBusy(true);
     setError(null);
     setStatus(null);
-    writeReminderPrefs(next);
-    setPrefs(next);
+    persistPreference(next);
+
+    if (!next.enabled) {
+      if (support.ok) {
+        await syncPushWithServer({
+          profile,
+          prefs: next,
+          workoutLabel: label,
+        });
+      }
+      setBusy(false);
+      setStatus("Promemoria disattivati.");
+      return;
+    }
+
+    if (!support.ok) {
+      setBusy(false);
+      if (support.reason === "ios_install_required") {
+        setStatus(
+          `Preferenza salvata. Installa ${PRODUCT.name} sulla Home e riapri l’app per attivare le notifiche.`,
+        );
+        return;
+      }
+      setError(support.message);
+      return;
+    }
+
     const result = await syncPushWithServer({
       profile,
       prefs: next,
@@ -63,30 +90,32 @@ export function WorkoutReminderSettings({ profile, workoutLabel }: Props) {
       return;
     }
     setStatus(
-      next.enabled
-        ? "Promemoria salvati. Riceverai avvisi anche a app chiusa, dove supportato."
-        : "Promemoria disattivati.",
+      "Promemoria salvati. Riceverai avvisi anche a app chiusa, dove supportato.",
     );
   };
 
   const toggleEnabled = async (enabled: boolean) => {
     if (enabled) {
-      if (!support.ok) {
+      if (!support.ok && support.reason === "unsupported") {
         setError(support.message);
         return;
       }
-      const perm = await requestNotificationPermission();
-      setPermission(perm);
-      if (perm !== "granted") {
-        setError(
-          perm === "denied"
-            ? "Notifiche non autorizzate. Puoi riattivarle dalle impostazioni del dispositivo."
-            : "Autorizzazione non concessa.",
-        );
-        return;
+      if (support.ok) {
+        const perm = await requestNotificationPermission();
+        setPermission(perm);
+        if (perm !== "granted") {
+          // Keep preference if user wanted it but denied — still save as preferred?
+          // Spec: explicit interaction; if denied, show error and don't force enabled.
+          setError(
+            perm === "denied"
+              ? "Notifiche non autorizzate. Puoi riattivarle dalle impostazioni del dispositivo."
+              : "Autorizzazione non concessa.",
+          );
+          return;
+        }
       }
     }
-    await persist({ ...prefs, enabled });
+    await persistAndSync({ ...prefs, enabled });
   };
 
   const toggleLead = async (lead: number) => {
@@ -95,7 +124,10 @@ export function WorkoutReminderSettings({ profile, workoutLabel }: Props) {
       ? prefs.leadMinutes.filter((n) => n !== lead)
       : [...prefs.leadMinutes, lead];
     if (!leadMinutes.includes(0)) leadMinutes.unshift(0);
-    await persist({ ...prefs, leadMinutes: [...new Set(leadMinutes)].sort((a, b) => a - b) });
+    await persistAndSync({
+      ...prefs,
+      leadMinutes: [...new Set(leadMinutes)].sort((a, b) => a - b),
+    });
   };
 
   const onTest = async () => {
@@ -116,97 +148,20 @@ export function WorkoutReminderSettings({ profile, workoutLabel }: Props) {
 
   return (
     <Card className="space-y-4 p-4">
-      <div className="flex items-start gap-3">
-        <div className="rounded-full bg-[rgb(139_92_246_/_16%)] p-2">
-          {prefs.enabled && permission === "granted" ? (
-            <Bell className="size-4 text-[var(--ef-secondary)]" aria-hidden />
-          ) : (
-            <BellOff className="size-4 text-[var(--ef-text-secondary)]" aria-hidden />
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold text-[var(--ef-text)]">
-            Promemoria allenamenti
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--ef-text-secondary)]">
-            Evera ti ricorda nei giorni e agli orari del tuo programma. Non è obbligatorio
-            per usare {PRODUCT.name}. L&apos;orario può variare di qualche minuto in base al
-            sistema operativo.
-          </p>
-        </div>
-      </div>
-
-      {!support.ok && support.reason === "ios_install_required" ? (
-        <div className="space-y-2 rounded-xl bg-[var(--ef-elevated)] px-3 py-3 text-xs text-[var(--ef-text-secondary)]">
-          <p>{support.message}</p>
-          <Button variant="secondary" onClick={() => requestOpenInstallBanner()}>
-            Installa {PRODUCT.name}
-          </Button>
-        </div>
-      ) : null}
-
-      {!support.ok && support.reason === "unsupported" ? (
-        <p className="text-xs text-[var(--ef-text-secondary)]">{support.message}</p>
-      ) : null}
-
-      {permission === "denied" ? (
-        <p className="text-xs text-[var(--ef-error)]">
-          Notifiche disattivate o non autorizzate sul dispositivo.
-        </p>
-      ) : null}
-
-      <label className="flex min-h-[44px] items-center justify-between gap-3 text-sm text-[var(--ef-text)]">
-        <span>Attiva promemoria</span>
-        <input
-          type="checkbox"
-          className="size-5 accent-[var(--ef-primary)]"
-          checked={prefs.enabled}
-          disabled={busy || (!support.ok && support.reason === "unsupported")}
-          onChange={(event) => void toggleEnabled(event.target.checked)}
-        />
-      </label>
-
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ef-text-secondary)]">
-          Quando avvisarti
-        </p>
-        <label className="flex min-h-[40px] items-center justify-between gap-3 text-sm text-[var(--ef-text)]">
-          <span>All&apos;orario programmato</span>
-          <input
-            type="checkbox"
-            className="size-4 accent-[var(--ef-primary)]"
-            checked
-            disabled
-            readOnly
-          />
-        </label>
-        {LEAD_OPTIONS.map((lead) => (
-          <label
-            key={lead}
-            className="flex min-h-[40px] items-center justify-between gap-3 text-sm text-[var(--ef-text)]"
-          >
-            <span>{lead} minuti prima</span>
-            <input
-              type="checkbox"
-              className="size-4 accent-[var(--ef-primary)]"
-              checked={prefs.leadMinutes.includes(lead)}
-              disabled={busy || !prefs.enabled}
-              onChange={() => void toggleLead(lead)}
-            />
-          </label>
-        ))}
-      </div>
-
-      <Button
-        variant="secondary"
-        disabled={busy || (!support.ok && support.reason !== "ios_install_required")}
-        onClick={() => void onTest()}
-      >
-        Invia notifica di prova
-      </Button>
-
-      {status ? <p className="text-xs text-[var(--ef-primary)]">{status}</p> : null}
-      {error ? <p className="text-xs text-[var(--ef-error)]">{error}</p> : null}
+      <ReminderPrefsPanel
+        prefs={prefs}
+        permission={permission}
+        support={support}
+        busy={busy}
+        showTestButton
+        title="Promemoria allenamenti"
+        description={`Evera ti ricorda nei giorni e agli orari del tuo programma. Non è obbligatorio per usare ${PRODUCT.name}. L'orario può variare di qualche minuto in base al sistema operativo.`}
+        status={status}
+        error={error}
+        onToggleEnabled={(enabled) => void toggleEnabled(enabled)}
+        onToggleLead={(lead) => void toggleLead(lead)}
+        onTest={() => void onTest()}
+      />
     </Card>
   );
 }
