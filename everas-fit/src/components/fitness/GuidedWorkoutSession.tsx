@@ -51,6 +51,8 @@ const EQUIPMENT_LABELS: Record<EquipmentId, string> = {
   dumbbells: "Manubri",
   mat: "Tappetino",
   support: "Supporto",
+  bands: "Elastici",
+  other: "Altro supporto",
 };
 
 const RATING_OPTIONS: Array<{

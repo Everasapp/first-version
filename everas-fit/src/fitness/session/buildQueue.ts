@@ -24,6 +24,8 @@ const EQUIPMENT_IT: Record<EquipmentId, string> = {
   dumbbells: "Manubri",
   mat: "Tappetino",
   support: "Supporto",
+  bands: "Elastici",
+  other: "Altro supporto (gradino/piano)",
 };
 
 function muscleIt(muscle: string): string {

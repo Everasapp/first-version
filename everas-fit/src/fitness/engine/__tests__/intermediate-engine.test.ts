@@ -78,6 +78,62 @@ describe("Intermediate / Advanced cycles", () => {
     }
   });
 
+  it("substitutes woodchop for Pallof when bands are missing", () => {
+    const withBands = resolveTrainingSession(
+      getSessionTemplateForLevel("intermediate", 3),
+      adaptationContextFromProfile({
+        ...stubProfile("intermediate", "40-49"),
+        preferredSessionMinutes: 45,
+        equipment: {
+          items: ["chair", "mat", "dumbbells", "bands"],
+          dumbbellWeightsKg: [2],
+          otherNote: "",
+        },
+      }),
+    );
+    const withoutBands = resolveTrainingSession(
+      getSessionTemplateForLevel("intermediate", 3),
+      adaptationContextFromProfile({
+        ...stubProfile("intermediate", "40-49"),
+        preferredSessionMinutes: 45,
+        equipment: {
+          items: ["chair", "mat", "dumbbells"],
+          dumbbellWeightsKg: [2],
+          otherNote: "",
+        },
+      }),
+    );
+    expect(
+      withBands.queue.some((q) => q.definition.id === "ex-pallof-press-hold"),
+    ).toBe(true);
+    expect(
+      withoutBands.queue.some((q) => q.definition.id === "ex-pallof-press-hold"),
+    ).toBe(false);
+    expect(
+      withoutBands.queue.some((q) => q.definition.id === "ex-standing-woodchop-light"),
+    ).toBe(true);
+  });
+
+  it("uses distinct intermediate exercises vs beginner total-body A", () => {
+    const beginnerIds = resolveTrainingSession(
+      getSessionTemplateForLevel("beginner", 0),
+      adaptationContextFromProfile({
+        ...stubProfile("beginner", "50+"),
+        preferredSessionMinutes: 45,
+      }),
+    ).queue.map((q) => q.definition.id);
+    const intermediateIds = resolveTrainingSession(
+      getSessionTemplateForLevel("intermediate", 0),
+      adaptationContextFromProfile({
+        ...stubProfile("intermediate", "18-29"),
+        preferredSessionMinutes: 45,
+      }),
+    ).queue.map((q) => q.definition.id);
+    expect(intermediateIds).toContain("ex-squat-touch-chair");
+    expect(intermediateIds).toContain("ex-incline-pushup-counter");
+    expect(beginnerIds).not.toContain("ex-squat-touch-chair");
+  });
+
   it("resolves higher main-set volume for intermediate vs beginner", () => {
     const beginner = resolveTrainingSession(
       getSessionTemplateForLevel("beginner", 0),

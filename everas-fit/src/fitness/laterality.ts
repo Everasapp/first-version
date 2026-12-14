@@ -123,6 +123,49 @@ const BY_ID: Record<
     protocol: "alternating",
     sideLabels: { first: "ginocchio destro", second: "ginocchio sinistro" },
   },
+  "ex-squat-touch-chair": { protocol: "bilateral_simultaneous" },
+  "ex-incline-pushup-counter": { protocol: "bilateral_simultaneous" },
+  "ex-glute-bridge-march": {
+    protocol: "alternating",
+    sideLabels: { first: "ginocchio destro", second: "ginocchio sinistro" },
+  },
+  "ex-db-rdl-light": { protocol: "bilateral_simultaneous" },
+  "ex-single-leg-glute-bridge": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "gamba destra", second: "gamba sinistra" },
+  },
+  "ex-reverse-lunge-support": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "gamba destra avanti", second: "gamba sinistra avanti" },
+  },
+  "ex-dead-bug-extended": {
+    protocol: "alternating",
+    sideLabels: { first: "lato destro", second: "lato sinistro" },
+  },
+  "ex-pallof-press-hold": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "ancoraggio a destra", second: "ancoraggio a sinistra" },
+  },
+  "ex-thread-the-needle": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "braccio destro", second: "braccio sinistro" },
+  },
+  "ex-side-plank-feet": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "fianco destro", second: "fianco sinistro" },
+  },
+  "ex-90-90-hip": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "lato destro", second: "lato sinistro" },
+  },
+  "ex-single-leg-rdl-support": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "gamba destra", second: "gamba sinistra" },
+  },
+  "ex-dead-bug-full": {
+    protocol: "alternating",
+    sideLabels: { first: "lato destro", second: "lato sinistro" },
+  },
   "ex-single-leg-balance-support": {
     protocol: "unilateral_sequential",
     sideLabels: { first: "gamba destra", second: "gamba sinistra" },

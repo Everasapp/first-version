@@ -20,7 +20,9 @@ export type EquipmentId =
   | "wall"
   | "dumbbells"
   | "mat"
-  | "support";
+  | "support"
+  | "bands"
+  | "other";
 
 export type ExercisePhaseRole = "warmup" | "main" | "cooldown";
 

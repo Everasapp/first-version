@@ -1,6 +1,5 @@
 /**
- * Intermediate 7-session cycle — denser volume than Beginner, same focus rotation.
- * Uses existing catalog exercises with higher sets/reps and shorter rest.
+ * Intermediate 7-session cycle — Fase B.2 exercise differentiation vs Beginner.
  * Status: pending professional validation (development preview).
  */
 
@@ -26,10 +25,10 @@ export const INTERMEDIATE_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-step-touch", "wu-shoulder-circles", "wu-hip-mobility", "wu-arm-mobility"],
     main: [
-      "ex-sit-to-stand",
-      "ex-knee-pushup",
+      "ex-squat-touch-chair",
+      "ex-incline-pushup-counter",
       "ex-db-row",
-      "ex-glute-bridge",
+      "ex-glute-bridge-march",
       "ex-lateral-raise",
       "ex-calf-raise-support",
       "ex-dead-bug-easy",
@@ -41,7 +40,7 @@ export const INTERMEDIATE_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
   recoveryDemand: "moderate",
   status: "pending_professional_validation",
   notesForValidation:
-    "Ciclo Intermedio 2C. Volume 2×10, densità maggiore del Beginner. Validazione professionale obbligatoria.",
+    "Intermedio A: squat-touch, incline push, bridge march. Validazione professionale obbligatoria.",
 };
 
 export const INTERMEDIATE_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
@@ -58,11 +57,10 @@ export const INTERMEDIATE_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
     warmup: ["wu-march-place", "wu-hip-mobility", "wu-ankle-mobility", "wu-hinge-prep", "wu-step-touch"],
     main: [
       "ex-low-step-up",
-      "ex-assisted-split-squat",
-      "ex-standing-hip-hinge",
-      "ex-glute-bridge",
-      "ex-seated-leg-extension",
+      "ex-db-rdl-light",
+      "ex-single-leg-glute-bridge",
       "ex-side-lying-abduction",
+      "ex-reverse-lunge-support",
       "ex-calf-raise-support",
       "ex-suitcase-hold",
     ],
@@ -71,7 +69,7 @@ export const INTERMEDIATE_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Intermedio lower: step-up, split squat assistito e hinge. Gradino basso stabile obbligatorio.",
+  notesForValidation: "Intermedio lower: RDL leggero, ponte unilaterale, reverse lunge.",
 };
 
 export const INTERMEDIATE_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
@@ -87,21 +85,21 @@ export const INTERMEDIATE_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-shoulder-circles", "wu-arm-mobility", "wu-step-touch"],
     main: [
-      "ex-knee-pushup",
+      "ex-incline-pushup-counter",
       "ex-db-row",
       "ex-half-kneeling-db-press",
       "ex-tricep-kickback",
       "ex-db-curl",
       "ex-lateral-raise",
       "ex-scapular-retraction",
-      "ex-db-farmer-march",
+      "ex-suitcase-hold",
     ],
     cooldown: ["cd-chest-open", "cd-upper-trap-stretch", "cd-breathing"],
     mainDefaults: MAIN_VOLUME,
   }),
   recoveryDemand: "moderate",
   status: "pending_professional_validation",
-  notesForValidation: "Intermedio upper: half-kneeling press + row + kickback + farmer march.",
+  notesForValidation: "Intermedio upper: incline push, half-kneeling press, kickback.",
 };
 
 export const INTERMEDIATE_SESSION_04_CORE_BALANCE: TrainingSessionTemplate = {
@@ -117,19 +115,20 @@ export const INTERMEDIATE_SESSION_04_CORE_BALANCE: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-hip-mobility", "wu-ankle-mobility", "wu-shoulder-circles"],
     main: [
-      { exerciseId: "ex-dead-bug-easy", setsOverride: 3, repsOverride: 10, restSecOverride: 40 },
-      { exerciseId: "ex-bird-dog", setsOverride: 3, repsOverride: 10, restSecOverride: 40 },
+      { exerciseId: "ex-dead-bug-extended", setsOverride: 3, repsOverride: 8, restSecOverride: 40 },
+      { exerciseId: "ex-bird-dog", setsOverride: 3, repsOverride: 8, restSecOverride: 40 },
+      { exerciseId: "ex-pallof-press-hold", setsOverride: 2, durationSecOverride: 25, restSecOverride: 40 },
       { exerciseId: "ex-side-plank-knees", setsOverride: 2, durationSecOverride: 30, restSecOverride: 40 },
       { exerciseId: "ex-single-leg-balance-support", setsOverride: 2, durationSecOverride: 35, restSecOverride: 35 },
-      { exerciseId: "ex-seated-posture-scapular", setsOverride: 2, repsOverride: 12, restSecOverride: 35 },
-      { exerciseId: "ex-pelvic-tilt", setsOverride: 2, repsOverride: 12, restSecOverride: 30 },
+      { exerciseId: "ex-seated-posture-scapular", setsOverride: 2, repsOverride: 12, restSecOverride: 30 },
       { exerciseId: "ex-standing-woodchop-light", setsOverride: 2, repsOverride: 10, restSecOverride: 45 },
     ],
     cooldown: ["cd-gentle-spine-stretch", "cd-breathing"],
   }),
   recoveryDemand: "low",
   status: "pending_professional_validation",
-  notesForValidation: "Intermedio core: hold più lunghi e woodchop. Validare plank ginocchia.",
+  notesForValidation:
+    "Intermedio core: dead-bug extended + Pallof (solo con elastici; altrimenti woodchop).",
 };
 
 export const INTERMEDIATE_SESSION_05_TOTAL_BODY_B: TrainingSessionTemplate = {
@@ -147,7 +146,7 @@ export const INTERMEDIATE_SESSION_05_TOTAL_BODY_B: TrainingSessionTemplate = {
     main: [
       "ex-low-step-up",
       "ex-glute-bridge",
-      "ex-knee-pushup",
+      "ex-incline-pushup-counter",
       "ex-db-row",
       "ex-lateral-raise",
       "ex-db-curl",
@@ -159,7 +158,7 @@ export const INTERMEDIATE_SESSION_05_TOTAL_BODY_B: TrainingSessionTemplate = {
   }),
   recoveryDemand: "moderate",
   status: "pending_professional_validation",
-  notesForValidation: "Total Body B intermedio distinto da A (step-up, row, bird dog).",
+  notesForValidation: "Total Body B intermedio: step-up + incline push (distinto da A).",
 };
 
 export const INTERMEDIATE_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
@@ -176,20 +175,20 @@ export const INTERMEDIATE_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
     warmup: ["wu-march-place", "wu-hip-mobility", "wu-shoulder-circles", "wu-step-touch"],
     main: [
       "ex-sit-to-stand",
-      "ex-low-step-up",
-      "ex-knee-pushup",
+      "ex-reverse-lunge-support",
+      "ex-incline-pushup-counter",
+      "ex-db-rdl-light",
+      "ex-pallof-press-hold",
+      "ex-suitcase-hold",
+      "ex-glute-bridge-march",
       "ex-db-farmer-march",
-      "ex-standing-woodchop-light",
-      "ex-glute-bridge",
-      "ex-dead-bug-easy",
-      "ex-standing-hip-hinge",
     ],
     cooldown: ["cd-quad-stretch", "cd-chest-open", "cd-breathing"],
     mainDefaults: { setsOverride: 2, repsOverride: 12, restSecOverride: 40 },
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Densità funzionale intermedio: recuperi più corti (40s).",
+  notesForValidation: "Funzionale intermedio: reverse lunge, RDL, Pallof, farmer march.",
 };
 
 export const INTERMEDIATE_SESSION_07_MOBILITY: TrainingSessionTemplate = {
@@ -207,7 +206,9 @@ export const INTERMEDIATE_SESSION_07_MOBILITY: TrainingSessionTemplate = {
     main: [
       { exerciseId: "ex-cat-cow", setsOverride: 2, durationSecOverride: 45, restSecOverride: 20 },
       { exerciseId: "ex-thoracic-opener", setsOverride: 2, durationSecOverride: 40, restSecOverride: 20 },
+      { exerciseId: "ex-thread-the-needle", setsOverride: 2, durationSecOverride: 40, restSecOverride: 20 },
       { exerciseId: "ex-hip-flexor-stretch", setsOverride: 2, durationSecOverride: 40, restSecOverride: 20 },
+      { exerciseId: "ex-90-90-hip", setsOverride: 2, durationSecOverride: 40, restSecOverride: 20 },
       { exerciseId: "ex-world-greatest-modified", setsOverride: 2, durationSecOverride: 40, restSecOverride: 25 },
       { exerciseId: "ex-soft-balance-sway", setsOverride: 2, durationSecOverride: 40, restSecOverride: 20 },
       { exerciseId: "ex-ankle-circles-seated", setsOverride: 2, durationSecOverride: 35, restSecOverride: 15 },
@@ -216,7 +217,7 @@ export const INTERMEDIATE_SESSION_07_MOBILITY: TrainingSessionTemplate = {
   }),
   recoveryDemand: "low",
   status: "pending_professional_validation",
-  notesForValidation: "Mobilità intermedio: hold un po' più lunghi; non è sessione di forza.",
+  notesForValidation: "Mobilità intermedio: thread-the-needle + 90/90.",
 };
 
 export const INTERMEDIATE_SESSIONS: TrainingSessionTemplate[] = [

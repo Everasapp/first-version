@@ -10,7 +10,9 @@ export type ExerciseImageKey =
   | "warmup-hips"
   | "warmup-ankles"
   | "squat-chair"
+  | "squat-touch-chair"
   | "wall-pushup"
+  | "incline-pushup-counter"
   | "knee-pushup"
   | "floor-pushup"
   | "dumbbell-row"
@@ -24,6 +26,10 @@ export type ExerciseImageKey =
   | "lateral-raise"
   | "lateral-raise-bodyweight"
   | "glute-bridge"
+  | "glute-bridge-march"
+  | "single-leg-glute-bridge"
+  | "db-rdl-light"
+  | "reverse-lunge-support"
   | "calf-raise"
   | "dead-bug"
   | "cooldown-chest"
@@ -106,7 +112,9 @@ export const READY_EXERCISE_IMAGE_KEYS = new Set<ExerciseImageKey>([
   "warmup-hips",
   "warmup-ankles",
   "squat-chair",
+  "squat-touch-chair",
   "wall-pushup",
+  "incline-pushup-counter",
   "knee-pushup",
   "floor-pushup",
   "dumbbell-row",
@@ -120,6 +128,10 @@ export const READY_EXERCISE_IMAGE_KEYS = new Set<ExerciseImageKey>([
   "lateral-raise",
   "lateral-raise-bodyweight",
   "glute-bridge",
+  "glute-bridge-march",
+  "single-leg-glute-bridge",
+  "db-rdl-light",
+  "reverse-lunge-support",
   "calf-raise",
   "dead-bug",
   "cooldown-chest",
@@ -181,7 +193,9 @@ export const EXERCISE_IMAGE_PATHS: Record<ExerciseImageKey, string> = {
   "warmup-hips": `${EXERCISE_IMAGE_BASE}/warmup-hips.webp`,
   "warmup-ankles": `${EXERCISE_IMAGE_BASE}/warmup-ankles.webp`,
   "squat-chair": `${EXERCISE_IMAGE_BASE}/squat-chair.webp`,
+  "squat-touch-chair": `${EXERCISE_IMAGE_BASE}/squat-touch-chair.webp`,
   "wall-pushup": `${EXERCISE_IMAGE_BASE}/wall-pushup.webp`,
+  "incline-pushup-counter": `${EXERCISE_IMAGE_BASE}/incline-pushup-counter.webp`,
   "knee-pushup": `${EXERCISE_IMAGE_BASE}/knee-pushup.webp`,
   "floor-pushup": `${EXERCISE_IMAGE_BASE}/floor-pushup.webp`,
   "dumbbell-row": `${EXERCISE_IMAGE_BASE}/dumbbell-row.webp`,
@@ -195,6 +209,10 @@ export const EXERCISE_IMAGE_PATHS: Record<ExerciseImageKey, string> = {
   "lateral-raise": `${EXERCISE_IMAGE_BASE}/lateral-raise.webp`,
   "lateral-raise-bodyweight": `${EXERCISE_IMAGE_BASE}/lateral-raise-bodyweight.webp`,
   "glute-bridge": `${EXERCISE_IMAGE_BASE}/glute-bridge.webp`,
+  "glute-bridge-march": `${EXERCISE_IMAGE_BASE}/glute-bridge-march.webp`,
+  "single-leg-glute-bridge": `${EXERCISE_IMAGE_BASE}/single-leg-glute-bridge.webp`,
+  "db-rdl-light": `${EXERCISE_IMAGE_BASE}/db-rdl-light.webp`,
+  "reverse-lunge-support": `${EXERCISE_IMAGE_BASE}/reverse-lunge-support.webp`,
   "calf-raise": `${EXERCISE_IMAGE_BASE}/calf-raise.webp`,
   "dead-bug": `${EXERCISE_IMAGE_BASE}/dead-bug.webp`,
   "cooldown-chest": `${EXERCISE_IMAGE_BASE}/cooldown-chest.webp`,

@@ -1,6 +1,6 @@
 /**
- * Advanced 7-session cycle — higher density than Intermediate.
- * Same focus rotation; more sets and shorter rest. Pending professional validation.
+ * Advanced 7-session cycle — Fase B.2 exercise differentiation vs Intermediate.
+ * Status: pending professional validation (development preview).
  */
 
 import type { TrainingSessionTemplate } from "../../types";
@@ -25,10 +25,10 @@ export const ADVANCED_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-step-touch", "wu-shoulder-circles", "wu-hip-mobility", "wu-arm-mobility"],
     main: [
-      "ex-low-step-up",
+      "ex-assisted-split-squat",
       "ex-floor-pushup",
       "ex-db-row",
-      "ex-standing-hip-hinge",
+      "ex-single-leg-rdl-support",
       "ex-glute-bridge",
       "ex-lateral-raise",
       "ex-db-curl",
@@ -40,7 +40,7 @@ export const ADVANCED_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Ciclo Avanzato 2C. Volume 3×12. Validazione professionale obbligatoria.",
+  notesForValidation: "Avanzato A: split squat, floor push-up, RDL monopodalico.",
 };
 
 export const ADVANCED_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
@@ -56,11 +56,11 @@ export const ADVANCED_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-hip-mobility", "wu-ankle-mobility", "wu-hinge-prep", "wu-step-touch"],
     main: [
-      "ex-low-step-up",
-      "ex-standing-hip-hinge",
-      "ex-glute-bridge",
-      "ex-seated-leg-extension",
+      "ex-assisted-split-squat",
+      "ex-single-leg-rdl-support",
+      "ex-single-leg-glute-bridge",
       "ex-side-lying-abduction",
+      "ex-reverse-lunge-support",
       "ex-calf-raise-support",
       "ex-suitcase-hold",
       "ex-sit-to-stand",
@@ -70,7 +70,7 @@ export const ADVANCED_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Avanzato lower: doppio pattern squat/hinge + step-up.",
+  notesForValidation: "Avanzato lower: split + RDL unilaterale + ponte unilaterale.",
 };
 
 export const ADVANCED_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
@@ -88,7 +88,8 @@ export const ADVANCED_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
     main: [
       "ex-floor-pushup",
       "ex-db-row",
-      "ex-seated-overhead-press-light",
+      "ex-half-kneeling-db-press",
+      "ex-tricep-kickback",
       "ex-db-curl",
       "ex-lateral-raise",
       "ex-scapular-retraction",
@@ -100,7 +101,7 @@ export const ADVANCED_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
   }),
   recoveryDemand: "moderate",
   status: "pending_professional_validation",
-  notesForValidation: "Avanzato upper densità elevata.",
+  notesForValidation: "Avanzato upper: floor push-up + half-kneeling press + kickback.",
 };
 
 export const ADVANCED_SESSION_04_CORE_BALANCE: TrainingSessionTemplate = {
@@ -116,11 +117,11 @@ export const ADVANCED_SESSION_04_CORE_BALANCE: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-hip-mobility", "wu-ankle-mobility", "wu-shoulder-circles"],
     main: [
-      { exerciseId: "ex-dead-bug-easy", setsOverride: 3, repsOverride: 12, restSecOverride: 35 },
-      { exerciseId: "ex-bird-dog", setsOverride: 3, repsOverride: 12, restSecOverride: 35 },
-      { exerciseId: "ex-side-plank-knees", setsOverride: 3, durationSecOverride: 35, restSecOverride: 35 },
+      { exerciseId: "ex-dead-bug-full", setsOverride: 3, repsOverride: 10, restSecOverride: 35 },
+      { exerciseId: "ex-bird-dog", setsOverride: 3, repsOverride: 10, restSecOverride: 35 },
+      { exerciseId: "ex-side-plank-feet", setsOverride: 3, durationSecOverride: 25, restSecOverride: 35 },
+      { exerciseId: "ex-pallof-press-hold", setsOverride: 3, durationSecOverride: 25, restSecOverride: 35 },
       { exerciseId: "ex-single-leg-balance-support", setsOverride: 3, durationSecOverride: 40, restSecOverride: 30 },
-      { exerciseId: "ex-standing-woodchop-light", setsOverride: 3, repsOverride: 12, restSecOverride: 40 },
       { exerciseId: "ex-seated-posture-scapular", setsOverride: 2, repsOverride: 12, restSecOverride: 30 },
       { exerciseId: "ex-pelvic-tilt", setsOverride: 2, repsOverride: 15, restSecOverride: 25 },
     ],
@@ -128,7 +129,7 @@ export const ADVANCED_SESSION_04_CORE_BALANCE: TrainingSessionTemplate = {
   }),
   recoveryDemand: "low",
   status: "pending_professional_validation",
-  notesForValidation: "Avanzato core: hold e volume più alti.",
+  notesForValidation: "Avanzato core: dead-bug full + side plank piedi + Pallof.",
 };
 
 export const ADVANCED_SESSION_05_TOTAL_BODY_B: TrainingSessionTemplate = {
@@ -145,21 +146,21 @@ export const ADVANCED_SESSION_05_TOTAL_BODY_B: TrainingSessionTemplate = {
     warmup: ["wu-march-place", "wu-step-touch", "wu-shoulder-circles", "wu-hip-mobility"],
     main: [
       "ex-low-step-up",
-      "ex-glute-bridge",
+      "ex-single-leg-glute-bridge",
       "ex-floor-pushup",
       "ex-db-row",
-      "ex-seated-overhead-press-light",
+      "ex-half-kneeling-db-press",
       "ex-lateral-raise",
       "ex-db-curl",
       "ex-bird-dog",
-      "ex-suitcase-hold",
+      "ex-db-farmer-march",
     ],
     cooldown: ["cd-chest-open", "cd-hamstring-hinge", "cd-breathing"],
     mainDefaults: MAIN_VOLUME,
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Total Body B avanzato.",
+  notesForValidation: "Total Body B avanzato: ponte unilaterale + farmer march.",
 };
 
 export const ADVANCED_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
@@ -175,14 +176,14 @@ export const ADVANCED_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-hip-mobility", "wu-shoulder-circles", "wu-step-touch"],
     main: [
-      "ex-sit-to-stand",
-      "ex-low-step-up",
+      "ex-assisted-split-squat",
+      "ex-db-farmer-march",
       "ex-floor-pushup",
-      "ex-suitcase-hold",
+      "ex-single-leg-rdl-support",
+      "ex-pallof-press-hold",
       "ex-standing-woodchop-light",
-      "ex-standing-hip-hinge",
       "ex-glute-bridge",
-      "ex-dead-bug-easy",
+      "ex-dead-bug-full",
       "ex-calf-raise-support",
     ],
     cooldown: ["cd-quad-stretch", "cd-chest-open", "cd-breathing"],
@@ -190,7 +191,7 @@ export const ADVANCED_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Avanzato funzionale: recuperi corti.",
+  notesForValidation: "Funzionale avanzato: split, RDL unilaterale, Pallof, dead-bug full.",
 };
 
 export const ADVANCED_SESSION_07_MOBILITY: TrainingSessionTemplate = {
@@ -208,17 +209,18 @@ export const ADVANCED_SESSION_07_MOBILITY: TrainingSessionTemplate = {
     main: [
       { exerciseId: "ex-cat-cow", setsOverride: 2, durationSecOverride: 50, restSecOverride: 15 },
       { exerciseId: "ex-thoracic-opener", setsOverride: 2, durationSecOverride: 45, restSecOverride: 15 },
+      { exerciseId: "ex-thread-the-needle", setsOverride: 2, durationSecOverride: 45, restSecOverride: 15 },
       { exerciseId: "ex-hip-flexor-stretch", setsOverride: 2, durationSecOverride: 45, restSecOverride: 15 },
+      { exerciseId: "ex-90-90-hip", setsOverride: 2, durationSecOverride: 45, restSecOverride: 15 },
       { exerciseId: "ex-world-greatest-modified", setsOverride: 2, durationSecOverride: 45, restSecOverride: 20 },
       { exerciseId: "ex-soft-balance-sway", setsOverride: 2, durationSecOverride: 45, restSecOverride: 15 },
-      { exerciseId: "ex-ankle-circles-seated", setsOverride: 2, durationSecOverride: 40, restSecOverride: 10 },
-      { exerciseId: "ex-standing-woodchop-light", setsOverride: 2, repsOverride: 10, restSecOverride: 30 },
+      { exerciseId: "ex-single-leg-balance-support", setsOverride: 2, durationSecOverride: 30, restSecOverride: 15 },
     ],
     cooldown: ["cd-full-body-soft-stretch", "cd-breathing"],
   }),
   recoveryDemand: "low",
   status: "pending_professional_validation",
-  notesForValidation: "Mobilità avanzato: hold più lunghi + woodchop leggero.",
+  notesForValidation: "Mobilità avanzato: thread-the-needle + 90/90 + equilibrio soft.",
 };
 
 export const ADVANCED_SESSIONS: TrainingSessionTemplate[] = [

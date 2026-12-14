@@ -63,6 +63,19 @@ function pickVariant(
     exercise = getCatalogExercise(exercise.simplifiedVariantId) ?? exercise;
   }
 
+  // Pallof / band work: only if the user has elastici; otherwise linked fallback.
+  if (
+    exercise.equipment.includes("bands") &&
+    !context.equipmentIds.includes("bands") &&
+    (exercise.noEquipmentVariantId || exercise.simplifiedVariantId)
+  ) {
+    const fallbackId =
+      exercise.noEquipmentVariantId ?? exercise.simplifiedVariantId ?? null;
+    if (fallbackId) {
+      exercise = getCatalogExercise(fallbackId) ?? exercise;
+    }
+  }
+
   if (adjustments.preferLowImpact && exercise.jointImpact === "high") {
     if (exercise.simplifiedVariantId) {
       exercise = getCatalogExercise(exercise.simplifiedVariantId) ?? exercise;
