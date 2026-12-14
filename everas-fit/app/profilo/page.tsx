@@ -6,6 +6,7 @@ import { AppShell } from "@/src/components/layout/AppShell";
 import { DemoGate } from "@/src/components/layout/DemoGate";
 import { ProfileEditor } from "@/src/components/profile/ProfileEditor";
 import { EveraAudioPreferences } from "@/src/components/evera/EveraAudioPreferences";
+import { PWAInstallSettings } from "@/src/components/pwa/PWAInstallSettings";
 import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
 import { LoadingState } from "@/src/components/ui/LoadingState";
@@ -136,6 +137,8 @@ export default function ProfiloPage() {
           />
 
           <EveraAudioPreferences />
+
+          <PWAInstallSettings />
 
           <Card className="space-y-3 p-5">
             <h2 className="text-base font-semibold text-[var(--ef-text)]">

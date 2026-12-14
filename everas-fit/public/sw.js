@@ -1,7 +1,7 @@
 /* EverasFit service worker — shell only. Do not cache personal/health data. */
 /* Bump SHELL_CACHE when shell/icon/brand assets or offline routes change so clients drop stale caches. */
 /* localStorage keys (profile, history, settings) are never touched by this worker. */
-const SHELL_CACHE = "everasfit-shell-v8";
+const SHELL_CACHE = "everasfit-shell-v9";
 
 /** App shells needed offline after install. Keep small — no exercise media. */
 const SHELL_ASSETS = [
@@ -15,6 +15,8 @@ const SHELL_ASSETS = [
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/icons/maskable-512.png",
+  "/icons/apple-touch-icon.png",
   "/brand/everasfit-logo.webp",
 ];
 

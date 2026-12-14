@@ -7,6 +7,8 @@ import { AppHeader } from "./AppHeader";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import { Modal } from "@/src/components/ui/Modal";
+import { PWAInstallBanner } from "@/src/components/pwa/PWAInstallBanner";
+import { PWA_OPEN_INSTALL_EVENT } from "@/src/lib/pwa/install";
 import { it } from "@/src/i18n/it";
 import { everaVoice } from "@/src/lib/evera/voice-service";
 
@@ -19,11 +21,18 @@ const mobileLinks = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [forceInstall, setForceInstall] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
     everaVoice.stop();
   }, [pathname]);
+
+  useEffect(() => {
+    const onOpen = () => setForceInstall(true);
+    window.addEventListener(PWA_OPEN_INSTALL_EVENT, onOpen);
+    return () => window.removeEventListener(PWA_OPEN_INSTALL_EVENT, onOpen);
+  }, []);
 
   return (
     <div className="min-h-dvh bg-[var(--ef-bg)] text-[var(--ef-text)]">
@@ -43,6 +52,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <BottomNav />
         </div>
       </div>
+
+      <PWAInstallBanner
+        forceOpen={forceInstall}
+        onClose={() => setForceInstall(false)}
+      />
 
       <Modal open={menuOpen} title="Menu" onClose={() => setMenuOpen(false)}>
         <ul className="flex flex-col gap-1">
