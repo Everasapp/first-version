@@ -200,19 +200,16 @@ export function GuidedWorkoutSession({
   );
 
   if (live.phase === "idle") {
-    // Start/resume are owned by Home; while auto-booting show nothing.
+    // Start/resume live on Home — never show a duplicate start chooser here.
     if (autoStart || autoResume) {
       return null;
     }
     return (
-      <Card className="space-y-4 p-4">
-        <Button onClick={session.preparePreferredSession}>
-          <Play className="size-4" aria-hidden />
-          Inizia riscaldamento
-        </Button>
-        <Button variant="ghost" onClick={onExit}>
-          Torna indietro
-        </Button>
+      <Card className="space-y-3 p-4">
+        <p className="text-sm text-[var(--ef-text-secondary)]">
+          Avvia o riprendi l&apos;allenamento dalla Home.
+        </p>
+        <Button onClick={onExit}>Torna alla Home</Button>
       </Card>
     );
   }
@@ -509,14 +506,14 @@ export function GuidedWorkoutSession({
             Salta
           </Button>
           <Button
-            variant="ghost"
+            variant="secondary"
             onClick={() => {
-              session.abortSession();
+              session.endAndSave();
               onExit();
             }}
           >
             <Square />
-            Esci
+            Termina e salva
           </Button>
         </div>
 

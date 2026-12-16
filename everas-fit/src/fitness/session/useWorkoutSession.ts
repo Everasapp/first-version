@@ -23,7 +23,7 @@ import {
   unlockWorkoutMusic,
 } from "@/src/lib/audio/workoutMusic";
 import { everaVoice } from "@/src/lib/evera/voice-service";
-import { buildSessionQueue, equipmentForBlock } from "./buildQueue";
+import { buildSessionQueue } from "./buildQueue";
 import { requestPersistentStorage } from "@/src/lib/persist/idb";
 import { finishPendingWorkout } from "@/src/lib/persist/interruptedSessions";
 import { ensureWorkoutHistoryHydrated } from "../storage";
@@ -586,21 +586,7 @@ export function useWorkoutSession() {
       unlockSessionAudio();
 
       const startAt = Math.max(1, Math.min(3, fromValue));
-      setLive((prev) => ({
-        ...prev,
-        phase: "countdown",
-        countdownValue: startAt,
-        message:
-          startAt === 3
-            ? "Preparati. Iniziamo tra tre…"
-            : `Riprendiamo da ${countdownWord(startAt as 1 | 2 | 3)}…`,
-      }));
-
-      if (startAt === 3) {
-        await speakRef.current("Preparati. Iniziamo tra");
-        if (gen !== flowGenRef.current || liveRef.current.paused) return;
-      }
-
+      // Straight «3, 2, 1, Via!» — no filler speech or inter-number pauses.
       for (let value = startAt; value >= 1; value -= 1) {
         if (gen !== flowGenRef.current || liveRef.current.paused) return;
         setLive((prev) => ({
@@ -612,15 +598,12 @@ export function useWorkoutSession() {
         tick(true);
         await speakRef.current(countdownWord(value as 1 | 2 | 3));
         if (gen !== flowGenRef.current || liveRef.current.paused) return;
-        await new Promise<void>((resolve) => {
-          timersRef.current.push(window.setTimeout(resolve, 280));
-        });
       }
 
       if (gen !== flowGenRef.current || liveRef.current.paused) return;
       tick(true);
       setLive((prev) => ({ ...prev, message: "Via!" }));
-      // Timer + demo video start together with «Via!» (not after speech ends).
+      // Timer + demo video start together with «Via!».
       beginActiveWork();
       await speakRef.current("Via!");
     },
@@ -635,27 +618,11 @@ export function useWorkoutSession() {
       stopRef.current();
       clearTimers();
 
-      const blockLabel =
-        item.block === "warmup"
-          ? "Riscaldamento"
-          : item.block === "cooldown"
-            ? "Defaticamento"
-            : "Parte principale";
-      const blockChanged = state.announcedBlock !== item.block;
-      const equipment = blockChanged
-        ? equipmentForBlock(state.queue, item.block)
-        : [];
-      const equipmentNote =
-        blockChanged && equipment.length > 0
-          ? ` Per questo blocco prepara: ${equipment.join(", ")}.`
-          : blockChanged
-            ? " Corpo libero per questo blocco."
-            : "";
       const lat = lateralityForItem(item);
       const sequential = lat.protocol === "unilateral_sequential";
       const sidesTotal = sequential ? 2 : 1;
-      const parts = buildExerciseIntroParts(item, { blockLabel, equipmentNote });
-      const message = parts.map((part) => part.text).join(" ");
+      const parts = buildExerciseIntroParts(item);
+      const message = item.definition.nameIt;
       const logs = withLogSlot({ ...state, exerciseIndex: index });
       setLive({
         ...state,
@@ -678,10 +645,10 @@ export function useWorkoutSession() {
       void (async () => {
         unlockSessionAudio();
         resetVoiceForNextSegment();
+        // Name only, then countdown immediately (side cues kept for sequential).
         const ok = await speakSequenceRef.current(parts);
         if (!ok || gen !== flowGenRef.current) return;
         if (liveRef.current.paused) return;
-        // After the name: optional side cue, then countdown (no how-to speech).
         if (sequential) {
           const sideMsg = sideAnnounceMessage(lat, 0);
           setLive((prev) => ({
@@ -691,14 +658,7 @@ export function useWorkoutSession() {
           }));
           await speakRef.current(sideMsg);
           if (gen !== flowGenRef.current || liveRef.current.paused) return;
-        } else {
-          setLive((prev) => ({
-            ...prev,
-            phase: "exercise_explain",
-            message: "Preparati.",
-          }));
         }
-        if (gen !== flowGenRef.current || liveRef.current.paused) return;
         await startCountdown();
       })();
     },
@@ -1581,6 +1541,37 @@ export function useWorkoutSession() {
     }
   }, []);
 
+  /**
+   * End the active session now: stop audio, persist a partial record once,
+   * clear resume markers, reset live state. Caller should navigate Home.
+   */
+  const endAndSave = useCallback(() => {
+    cancelFlow();
+    stopRef.current();
+    stopWorkoutMusic();
+    pauseWorkoutMusic();
+    const state = liveRef.current;
+    if (
+      state.startedAt &&
+      state.queue.length > 0 &&
+      state.phase !== "summary" &&
+      state.phase !== "feedback" &&
+      state.phase !== "idle"
+    ) {
+      // Snapshot current progress then finalize as a single partial history row.
+      saveLiveSessionSnapshot({ ...state, paused: true });
+      finishPendingWorkout();
+    } else {
+      clearLiveSessionSnapshot();
+      const profile = readUserProfile();
+      if (profile?.interruptedSession) {
+        writeUserProfile({ ...profile, interruptedSession: null });
+      }
+    }
+    setHasInterrupted(false);
+    setLive(createEmptyLive());
+  }, [cancelFlow]);
+
   const finishSession = useCallback(() => {
     enterFeedback(liveRef.current);
   }, [enterFeedback]);
@@ -1601,6 +1592,7 @@ export function useWorkoutSession() {
     continueAfterWelcome,
     resumeInterrupted,
     discardInterrupted,
+    endAndSave,
     startCountdown,
     confirmReps,
     togglePause,

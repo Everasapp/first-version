@@ -234,7 +234,7 @@ export function HomeDashboard() {
             className="w-full justify-center"
             onClick={startWarmup}
           >
-            Inizia riscaldamento
+            Inizia nuovo allenamento
           </Button>
         </>
       ) : (

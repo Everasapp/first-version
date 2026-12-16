@@ -17,23 +17,27 @@ import { it } from "@/src/i18n/it";
 type Mode = "hub" | "settings" | "session";
 type SessionBoot = "start" | "resume" | null;
 
+function readBootFromUrl(): { mode: Mode; boot: SessionBoot } {
+  if (typeof window === "undefined") return { mode: "hub", boot: null };
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("resume") === "1") return { mode: "session", boot: "resume" };
+  if (params.get("start") === "1") return { mode: "session", boot: "start" };
+  return { mode: "hub", boot: null };
+}
+
 export default function AllenamentoPage() {
   const router = useRouter();
   const { settings, updateSettings, stats } = useFitnessData();
-  const [mode, setMode] = useState<Mode>("hub");
-  const [sessionBoot, setSessionBoot] = useState<SessionBoot>(null);
+  const initial = useMemo(() => readBootFromUrl(), []);
+  const [mode, setMode] = useState<Mode>(initial.mode);
+  const [sessionBoot, setSessionBoot] = useState<SessionBoot>(initial.boot);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const start = params.get("start") === "1";
-    const resume = params.get("resume") === "1";
-    if (start || resume) {
-      setSessionBoot(resume ? "resume" : "start");
-      setMode("session");
+    if (sessionBoot) {
       window.history.replaceState({}, "", "/allenamento");
     }
-  }, []);
+  }, [sessionBoot]);
 
   useEffect(() => {
     if (mode !== "session") return;
@@ -51,7 +55,6 @@ export default function AllenamentoPage() {
     return (
       <DemoGate>
         <AppShell>
-          {/* Band between sticky header and bottom nav; no page scroll during workout. */}
           <div
             data-workout-stage
             className="fixed inset-x-0 z-20 mx-auto flex h-auto w-full max-w-3xl flex-col overflow-hidden bg-[var(--ef-bg)] px-3 pt-2 sm:px-4 lg:bottom-4 lg:max-w-5xl lg:px-8"
@@ -115,9 +118,8 @@ export default function AllenamentoPage() {
             <>
               <Card className="space-y-3 p-4">
                 <p className="text-sm leading-relaxed text-[var(--ef-text)]">
-                  Prossima sessione guidata da Evera: {preview.sessionName}. La durata
-                  stimata include riscaldamento, esercizi, cambi di lato, recuperi e
-                  defaticamento.
+                  Prossima sessione: {preview.sessionName}. Avvia il riscaldamento
+                  dalla Home per entrare direttamente nella guida di Evera.
                 </p>
                 {preview.preferredMinutes ? (
                   <p className="text-xs leading-relaxed text-[var(--ef-text-secondary)]">
@@ -137,22 +139,13 @@ export default function AllenamentoPage() {
                   <p className="text-xs text-[var(--ef-text-secondary)]">{preview.disclaimer}</p>
                 ) : null}
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  <Button
-                    onClick={() => {
-                      setSessionBoot("start");
-                      setMode("session");
-                    }}
-                  >
-                    Inizia riscaldamento
+                  <Button onClick={() => router.push("/home")}>
+                    Vai alla Home
                   </Button>
                   <Button variant="secondary" onClick={() => setMode("settings")}>
                     Personalizza
                   </Button>
                 </div>
-                <p className="text-xs text-[var(--ef-text-secondary)]">
-                  Interrompi se senti dolore o malessere. In caso di dubbi consulta un
-                  professionista sanitario.
-                </p>
                 <p className="text-xs text-[var(--ef-text-secondary)]">
                   Storico locale: {stats.completed} sessioni · media completamento{" "}
                   {stats.avgCompletion}%
