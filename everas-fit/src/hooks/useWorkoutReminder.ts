@@ -46,21 +46,14 @@ function slotsForToday(profile: UserProfile | null): ReminderSlot[] {
   const today = mondayFirstIndex(new Date()) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
   const slot = expandWeekSchedule(profile.schedule).find((s) => s.dayOfWeek === today);
   if (!slot || slot.sessionsOnDay === 0) return [];
-  const list: ReminderSlot[] = [
+  // Primary only — light/mobility secondary sessions are no longer offered.
+  return [
     {
-      label: "Sessione principale",
+      label: "Allenamento",
       time: slot.preferredTime,
       kind: "primary",
     },
   ];
-  if (slot.sessionsOnDay === 2 && slot.secondaryPreferredTime) {
-    list.push({
-      label: "Sessione leggera",
-      time: slot.secondaryPreferredTime,
-      kind: "secondary_mobility",
-    });
-  }
-  return list;
 }
 
 export function useWorkoutReminder(

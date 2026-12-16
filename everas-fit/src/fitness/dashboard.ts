@@ -266,9 +266,7 @@ export function buildFitnessDashboard(
         ? `${firstName}, oggi è recupero. La prossima in ciclo è ${cycle.nameIt} (${cycle.sessionNumber}/7).`
         : todayPlan?.kind === "recovery_overlay"
           ? `${firstName}, oggi propongo un recupero attivo per i muscoli: il ciclo resta su ${cycle.nameIt}. ${todayPlan.reasonIt}`
-          : primaryDone && todaySessionsOnDay === 2 && !secondaryDone
-            ? `${firstName}, la sessione principale è fatta. Resta la sessione leggera di mobilità (ciclo invariato).`
-            : `${firstName}, oggi ${resolved.template.nameIt} (${cycle.sessionNumber}/7, ~${resolved.estimatedDurationMin} min). ${suggestion ?? "Io ti guido senza fretta."}`;
+          : `${firstName}, oggi ${resolved.template.nameIt} (${cycle.sessionNumber}/7, ~${resolved.estimatedDurationMin} min). ${suggestion ?? "Io ti guido senza fretta."}`;
   }
 
   const todayKey = dateKey(date.toISOString());

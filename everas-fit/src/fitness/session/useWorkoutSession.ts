@@ -5,7 +5,7 @@ import { useEveraVoice } from "@/src/hooks/useEveraVoice";
 import { readUserProfile, writeUserProfile } from "@/src/profile/storage";
 import { advanceSessionCursor } from "../engine/rotation";
 import { SAFETY_PAIN_MESSAGE } from "../safety";
-import { appendWorkoutSession, readProgramSettings, readWorkoutHistory } from "../storage";
+import { appendWorkoutSession, readProgramSettings } from "../storage";
 import { markWorkoutCompletedRemote } from "@/src/lib/notifications/pushClient";
 import type {
   DifficultyFeedback,
@@ -155,18 +155,6 @@ function ratingToOverall(rating: SessionDifficultyRating): DifficultyFeedback {
   if (rating === "too_easy") return "too_easy";
   if (rating === "too_hard") return "too_hard";
   return "ok";
-}
-
-function primaryDoneToday(history: WorkoutSessionRecord[]): boolean {
-  const today = new Date().toISOString().slice(0, 10);
-  return history.some(
-    (session) =>
-      session.startedAt.slice(0, 10) === today &&
-      session.status !== "partial" &&
-      session.status !== "in_progress" &&
-      session.completionPercent >= 50 &&
-      (session.sessionKind ?? "primary") === "primary",
-  );
 }
 
 export function useWorkoutSession() {
@@ -835,21 +823,8 @@ export function useWorkoutSession() {
     [clearTimers],
   );
 
-  /** Preferred entry: picks secondary mobility if primary already done today and day allows 2. */
+  /** Always starts the primary cycle session (light/mobility secondary removed from start). */
   const preparePreferredSession = useCallback(() => {
-    const profile = readUserProfile();
-    const history = readWorkoutHistory();
-    if (profile) {
-      const todayIndex = (() => {
-        const js = new Date().getDay();
-        return (js === 0 ? 6 : js - 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
-      })();
-      const slot = profile.schedule.find((s) => s.dayOfWeek === todayIndex);
-      if (slot?.sessionsOnDay === 2 && primaryDoneToday(history)) {
-        prepareSession("secondary_mobility");
-        return;
-      }
-    }
     prepareSession("primary");
   }, [prepareSession]);
 

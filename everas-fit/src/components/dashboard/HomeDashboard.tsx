@@ -221,34 +221,6 @@ export function HomeDashboard() {
             level={data.level}
             onStart={() => router.push("/allenamento")}
           />
-          {data.today.sessionsOnDay === 2 ? (
-            <Card className="space-y-2 p-4">
-              <div className="flex flex-wrap gap-2">
-                <Badge tone="violet">Seconda sessione</Badge>
-                <Badge tone={data.today.secondaryDone ? "success" : "neutral"}>
-                  {data.today.secondaryDone ? "Completata" : "Da fare"}
-                </Badge>
-                <Badge tone={data.today.primaryDone ? "success" : "warning"}>
-                  1ª {data.today.primaryDone ? "fatta" : "in sospeso"}
-                </Badge>
-              </div>
-              <h3 className="text-base font-extrabold text-[var(--ef-text)]">
-                {data.today.secondaryTitle ?? "Sessione leggera · mobilità"}
-              </h3>
-              <p className="text-sm text-[var(--ef-text-secondary)]">
-                Orario {data.today.secondaryTime ?? "—"} · mobilità / stretching /
-                respirazione · non avanza il ciclo delle 7
-              </p>
-              {!data.today.secondaryDone ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => router.push("/allenamento")}
-                >
-                  Apri sessione leggera
-                </Button>
-              ) : null}
-            </Card>
-          ) : null}
         </>
       )}
     </div>
