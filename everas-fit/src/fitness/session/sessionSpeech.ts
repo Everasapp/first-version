@@ -2,14 +2,23 @@ import { secondsToItalian } from "@/src/lib/audio/italianNumbers";
 import type { SpeakSequencePart } from "@/src/lib/evera/types";
 import type { ResolvedExercise } from "../types";
 
-/** Only the exercise name — then immediate countdown. */
+/**
+ * Auto-start / openExercise speech: title only, then countdown.
+ * Never include everaCue, startingPosition, or how-to — those are Ripeti-only
+ * via buildExerciseExplainParts (first warmup must match later exercises).
+ */
+export function exerciseIntroSpeechText(item: ResolvedExercise): string {
+  return item.definition.nameIt.trim();
+}
+
+/** @deprecated Prefer exerciseIntroSpeechText — kept for call sites expecting parts. */
 export function buildExerciseIntroParts(
   item: ResolvedExercise,
   _options?: { blockLabel?: string; equipmentNote?: string },
 ): SpeakSequencePart[] {
   return [
     {
-      text: item.definition.nameIt,
+      text: exerciseIntroSpeechText(item),
       pauseMs: 0,
     },
   ];

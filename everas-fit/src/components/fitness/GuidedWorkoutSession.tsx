@@ -21,13 +21,12 @@ import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
 import { ProgressBar } from "@/src/components/ui/ProgressBar";
-import { getExercise } from "@/src/fitness/catalog/exercises";
 import { isContinuousUnilateralHold } from "@/src/fitness/laterality";
 import {
   clockSideLabel,
   lateralityForItem,
 } from "@/src/fitness/session/sessionLaterality";
-import type { EquipmentId, SessionDifficultyRating } from "@/src/fitness/types";
+import type { SessionDifficultyRating } from "@/src/fitness/types";
 import { resolveDemoPlayback } from "@/src/fitness/demoPlayback";
 import { resolveExerciseVideoSrc } from "@/src/fitness/visuals";
 import { useEveraVoice } from "@/src/hooks/useEveraVoice";
@@ -47,17 +46,6 @@ function phaseLabel(block: "warmup" | "main" | "cooldown") {
   if (block === "cooldown") return "Defaticamento";
   return "Forza";
 }
-
-const EQUIPMENT_LABELS: Record<EquipmentId, string> = {
-  none: "Corpo libero",
-  chair: "Sedia stabile",
-  wall: "Parete",
-  dumbbells: "Manubri",
-  mat: "Tappetino",
-  support: "Supporto",
-  bands: "Elastici",
-  other: "Altro supporto",
-};
 
 const RATING_OPTIONS: Array<{
   value: SessionDifficultyRating;
@@ -156,7 +144,7 @@ export function GuidedWorkoutSession({
     }
   }, [live.phase, session.confirmReadyStart]);
 
-  // Home deep-link: resume or start without the idle chooser.
+  // Home deep-link: unlock + prime title happen on the Home tap; here we only boot.
   useEffect(() => {
     if (autoBooted.current) return;
     if (autoResume) {
@@ -200,7 +188,7 @@ export function GuidedWorkoutSession({
   );
 
   if (live.phase === "idle") {
-    // Start/resume live on Home — never show a duplicate start chooser here.
+    // Home already unlocked audio and primed the first title — boot without a second tap.
     if (autoStart || autoResume) {
       return null;
     }
@@ -340,19 +328,6 @@ export function GuidedWorkoutSession({
       </Card>
     );
   }
-
-  const muscles = current
-    ? [...current.definition.primaryMuscles, ...current.definition.secondaryMuscles]
-    : [];
-  const equipmentLabels = current
-    ? current.definition.equipment.map((id) => EQUIPMENT_LABELS[id] ?? id)
-    : [];
-  const simplified = current?.definition.simplifiedVariantId
-    ? getExercise(current.definition.simplifiedVariantId)
-    : null;
-  const standing = current?.definition.standingVariantId
-    ? getExercise(current.definition.standingVariantId)
-    : null;
 
   const lat = current ? lateralityForItem(current) : null;
   const sequentialSides =
@@ -650,90 +625,8 @@ export function GuidedWorkoutSession({
             </InfoBlock>
           ) : null}
 
-          {current ? (
-            <>
-              <InfoBlock title="Descrizione">
-                <p>{current.definition.description}</p>
-              </InfoBlock>
-
-              <InfoBlock title="Posizione iniziale">
-                <p>{current.definition.startingPosition}</p>
-              </InfoBlock>
-
-              <InfoBlock title="Esecuzione">
-                <ol className="list-decimal space-y-1 pl-4">
-                  {current.definition.executionSteps.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
-              </InfoBlock>
-
-              <InfoBlock title="Respirazione">
-                <p>{current.definition.breathing}</p>
-              </InfoBlock>
-
-              <InfoBlock title="Attrezzatura">
-                <p>{equipmentLabels.join(", ") || "Nessuna"}</p>
-              </InfoBlock>
-
-              <InfoBlock title="Gruppi muscolari">
-                <div className="flex flex-wrap gap-1.5">
-                  {muscles.map((muscle) => (
-                    <Badge key={muscle} tone="primary">
-                      {muscle}
-                    </Badge>
-                  ))}
-                </div>
-              </InfoBlock>
-
-              {simplified || standing ? (
-                <InfoBlock title="Varianti">
-                  <ul className="list-disc space-y-1 pl-4">
-                    {simplified ? (
-                      <li>Semplificata: {simplified.nameIt}</li>
-                    ) : null}
-                    {standing ? <li>In piedi / seduta: {standing.nameIt}</li> : null}
-                  </ul>
-                </InfoBlock>
-              ) : null}
-
-              {current.definition.commonMistakes.length > 0 ? (
-                <InfoBlock title="Errori comuni">
-                  <ul className="list-disc space-y-1 pl-4">
-                    {current.definition.commonMistakes.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </InfoBlock>
-              ) : null}
-
-              {(current.definition.safetyNotes?.length ||
-                current.definition.motorLimitations.length) > 0 ? (
-                <InfoBlock title="Indicazioni di sicurezza">
-                  <ul className="list-disc space-y-1 pl-4">
-                    {(
-                      current.definition.safetyNotes?.length
-                        ? current.definition.safetyNotes
-                        : current.definition.motorLimitations
-                    ).map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                  <p className="mt-2 text-xs text-[var(--ef-text-secondary)]">
-                    In caso di dolore, interrompi subito l&apos;esercizio. EverasFit non è uno
-                    strumento medico.
-                  </p>
-                </InfoBlock>
-              ) : null}
-
-              <InfoBlock title="Dettagli">
-                <p>
-                  Tempo: {current.definition.tempo}
-                  {current.restSec ? ` · Recupero ${current.restSec}s` : null}
-                </p>
-              </InfoBlock>
-            </>
-          ) : null}
+          {/* No catalog how-to on screen during the guided flow (first warmup
+              included). Ripeti still speaks/shows the full explain via message. */}
         </div>
       </div>
     </div>

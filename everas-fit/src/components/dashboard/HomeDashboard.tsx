@@ -33,6 +33,8 @@ import {
   ensureWorkoutHistoryHydrated,
   subscribeFitnessStorage,
 } from "@/src/fitness/storage";
+import { buildSessionQueue } from "@/src/fitness/session/buildQueue";
+import { exerciseIntroSpeechText } from "@/src/fitness/session/sessionSpeech";
 import { unlockSessionAudioFromGesture } from "@/src/lib/audio/unlockSessionAudio";
 
 export function HomeDashboard() {
@@ -67,16 +69,23 @@ export function HomeDashboard() {
   const startWarmup = useCallback(() => {
     if (hasPendingWorkout) {
       const ok = window.confirm(
-        "Hai un allenamento in sospeso. Vuoi salvarlo e iniziare un nuovo riscaldamento?",
+        "Hai un allenamento in sospeso. Vuoi salvarlo e iniziare un nuovo allenamento?",
       );
       if (!ok) return;
       finishPendingWorkout();
       refreshPendingWorkout();
     }
-    // Unlock speech/music in this tap so autoStart after navigation can speak.
-    unlockSessionAudioFromGesture();
+    // Speak the first exercise title in this same tap (Safari unlock + immediate voice).
+    let primeText: string | undefined;
+    try {
+      const first = buildSessionQueue(settings).queue[0];
+      if (first) primeText = exerciseIntroSpeechText(first);
+    } catch {
+      // ignore — unlock still warms the engines
+    }
+    unlockSessionAudioFromGesture({ primeText });
     router.push("/allenamento?start=1");
-  }, [hasPendingWorkout, refreshPendingWorkout, router]);
+  }, [hasPendingWorkout, refreshPendingWorkout, router, settings]);
 
   const resumeWorkout = useCallback(() => {
     unlockSessionAudioFromGesture();

@@ -1,4 +1,5 @@
 import { setMetronomeSpeakingDuck } from "@/src/lib/audio/metronomeTick";
+import { isSpeechGestureUnlockFresh } from "@/src/lib/audio/unlockSessionAudio";
 import {
   setMusicSpeakingDuck,
   syncWorkoutMusicFromPrefs,
@@ -273,10 +274,25 @@ class EveraVoiceService {
     setSpeakingDuck(true);
     this.commit();
 
-    window.speechSynthesis.cancel();
+    // Safari: cancel() after a gesture unlock silently kills later speak().
+    // Only cancel when something is actually queued/playing; skip the settle
+    // delay when we are idle inside a fresh gesture-unlock window.
+    const synthBusy =
+      window.speechSynthesis.speaking || window.speechSynthesis.pending;
+    const preserveGestureUnlock =
+      isSpeechGestureUnlockFresh() && !synthBusy;
     this.utterance = null;
-    await new Promise((resolve) => setTimeout(resolve, 160));
-    if (generation !== this.speakGeneration) return;
+    if (synthBusy) {
+      window.speechSynthesis.cancel();
+      await new Promise((resolve) => setTimeout(resolve, 160));
+      if (generation !== this.speakGeneration) return;
+    } else if (!preserveGestureUnlock) {
+      try {
+        window.speechSynthesis.resume();
+      } catch {
+        // ignore
+      }
+    }
 
     const italianVoice = this.resolveFreshItalianVoice();
     if (!italianVoice || !isItalianLang(italianVoice.lang)) {
@@ -419,6 +435,7 @@ class EveraVoiceService {
   /**
    * Hard-reset the speech engine between sets/exercises so a stuck
    * utterance cannot silence the rest of the workout.
+   * Avoid cancel() while idle inside a fresh gesture unlock (Safari).
    */
   resetEngine() {
     this.speakGeneration += 1;
@@ -427,7 +444,12 @@ class EveraVoiceService {
     setSpeakingDuck(false);
     if (isSpeechSupported()) {
       try {
-        window.speechSynthesis.cancel();
+        const busy =
+          window.speechSynthesis.speaking || window.speechSynthesis.pending;
+        const preserve = isSpeechGestureUnlockFresh();
+        if (busy && !preserve) {
+          window.speechSynthesis.cancel();
+        }
         window.speechSynthesis.resume();
       } catch {
         // ignore
@@ -460,7 +482,11 @@ class EveraVoiceService {
     this.utterance = null;
     setSpeakingDuck(false);
     if (isSpeechSupported()) {
-      window.speechSynthesis.cancel();
+      // Do not cancel during a fresh Home-tap unlock — Safari would go silent
+      // for the whole name → countdown chain after navigation.
+      if (!isSpeechGestureUnlockFresh()) {
+        window.speechSynthesis.cancel();
+      }
     }
     this.state = this.prefs.voiceEnabled ? "idle" : "muted";
     this.commit();

@@ -33,10 +33,11 @@ import {
   readLiveSessionSnapshot,
   saveLiveSessionSnapshot,
 } from "./livePersistence";
+import { takePrimedIntroTitle } from "@/src/lib/audio/unlockSessionAudio";
 import {
   buildExerciseExplainParts,
-  buildExerciseIntroParts,
   countdownWord,
+  exerciseIntroSpeechText,
   restEndMessage,
   restStartMessage,
 } from "./sessionSpeech";
@@ -627,8 +628,8 @@ export function useWorkoutSession() {
       const lat = lateralityForItem(item);
       const sequential = lat.protocol === "unilateral_sequential";
       const sidesTotal = sequential ? 2 : 1;
-      const parts = buildExerciseIntroParts(item);
-      const message = item.definition.nameIt;
+      // Same for first warmup and every later exercise: title only (no everaCue/how-to).
+      const title = exerciseIntroSpeechText(item);
       const logs = withLogSlot({ ...state, exerciseIndex: index });
       setLive({
         ...state,
@@ -642,7 +643,7 @@ export function useWorkoutSession() {
         sideSwitchRemainingSec: 0,
         spokenRep: 0,
         confirmedReps: item.reps,
-        message,
+        message: title,
         logs,
         paused: false,
         announcedBlock: item.block,
@@ -651,9 +652,29 @@ export function useWorkoutSession() {
       void (async () => {
         unlockSessionAudio();
         resetVoiceForNextSegment();
-        // Name only, then countdown immediately (side cues kept for sequential).
-        const ok = await speakSequenceRef.current(parts);
-        if (!ok || gen !== flowGenRef.current) return;
+        // Home tap may already have spoken this title in-gesture — don't re-speak.
+        const primed = takePrimedIntroTitle();
+        if (primed !== title) {
+          await speakRef.current(title);
+        } else {
+          // Wait until the primed utterance finishes (or a short cap).
+          await new Promise<void>((resolve) => {
+            const started = Date.now();
+            const tick = () => {
+              const busy =
+                typeof window !== "undefined" &&
+                (window.speechSynthesis?.speaking ||
+                  window.speechSynthesis?.pending);
+              if (!busy || Date.now() - started > 8000) {
+                resolve();
+                return;
+              }
+              window.setTimeout(tick, 100);
+            };
+            tick();
+          });
+        }
+        if (gen !== flowGenRef.current) return;
         if (liveRef.current.paused) return;
         if (sequential) {
           const sideMsg = sideAnnounceMessage(lat, 0);
