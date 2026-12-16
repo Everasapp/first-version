@@ -28,6 +28,7 @@ import {
   lateralityForItem,
 } from "@/src/fitness/session/sessionLaterality";
 import type { EquipmentId, SessionDifficultyRating } from "@/src/fitness/types";
+import { resolveDemoPlayback } from "@/src/fitness/demoPlayback";
 import { resolveExerciseVideoSrc } from "@/src/fitness/visuals";
 import { useEveraVoice } from "@/src/hooks/useEveraVoice";
 import { usePrefersReducedMotion } from "@/src/hooks/usePrefersReducedMotion";
@@ -119,6 +120,11 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
       next.definition.videoSrc,
     );
   }, [live.queue, live.exerciseIndex, profile?.level]);
+
+  const demoPlayback = useMemo(
+    () => resolveDemoPlayback(live.phase, live.paused),
+    [live.phase, live.paused],
+  );
 
   useEffect(() => {
     if (!live.startedAt || live.phase === "idle" || live.phase === "summary") return;
@@ -641,12 +647,13 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
             <>
               <div className="relative mx-auto w-full overflow-hidden rounded-[1rem] border border-[var(--ef-border)] bg-[rgb(15_22_48)]">
                 <ExerciseDemoMedia
+                  key={current.definition.id}
                   imageSrc={current.definition.imagePath}
                   imageKey={current.definition.imageKey}
                   videoSrc={demoVideoSrc}
                   nextVideoSrc={nextDemoVideoSrc}
                   alt={`Dimostrazione: ${current.definition.nameIt}`}
-                  paused={live.paused}
+                  playback={demoPlayback}
                 />
               </div>
 

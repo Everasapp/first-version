@@ -11,7 +11,7 @@ import { fitQueueToPreferredMinutes } from "./durationFit";
 import { computeAdaptations, suggestProgression } from "./rules";
 
 export { fitQueueToPreferredMinutes } from "./durationFit";
-export type { DurationFitResult } from "./durationFit";
+export type { DurationFitOptions, DurationFitResult } from "./durationFit";
 
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
@@ -202,6 +202,8 @@ export function resolveTrainingSession(
   const durationFit = fitQueueToPreferredMinutes(
     resolveTemplateQueue(template, context, adjustments),
     context.preferredSessionMinutes,
+    // Intermediate: never drop the canonical 5 warmups for short preferences.
+    template.level === "intermediate" ? { minWarmup: 5 } : undefined,
   );
   const queue = durationFit.queue;
   const requiredEquipment = collectRequiredEquipment(queue);

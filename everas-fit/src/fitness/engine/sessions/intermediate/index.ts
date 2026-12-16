@@ -12,6 +12,15 @@ const MAIN_VOLUME = {
   restSecOverride: 50,
 } as const;
 
+/** Canonical Intermediate warmup — order fixed; durationFit must keep all five. */
+export const INTERMEDIATE_WARMUP_IDS = [
+  "wu-march-place",
+  "wu-step-touch",
+  "wu-shoulder-circles",
+  "wu-hip-mobility",
+  "wu-arm-mobility",
+] as const;
+
 export const INTERMEDIATE_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
   id: "intermediate-session-01-total-body-a",
   level: "intermediate",
@@ -23,7 +32,7 @@ export const INTERMEDIATE_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
   estimatedMinutes: { min: 30, max: 42 },
   primaryMuscles: ["gambe", "glutei", "petto", "schiena", "spalle", "core", "polpacci"],
   slots: buildSlots({
-    warmup: ["wu-march-place", "wu-step-touch", "wu-shoulder-circles", "wu-hip-mobility", "wu-arm-mobility"],
+    warmup: [...INTERMEDIATE_WARMUP_IDS],
     main: [
       "ex-squat-touch-chair",
       "ex-incline-pushup-counter",
@@ -54,7 +63,7 @@ export const INTERMEDIATE_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
   estimatedMinutes: { min: 28, max: 40 },
   primaryMuscles: ["gambe", "glutei", "polpacci", "core"],
   slots: buildSlots({
-    warmup: ["wu-march-place", "wu-hip-mobility", "wu-ankle-mobility", "wu-hinge-prep", "wu-step-touch"],
+    warmup: [...INTERMEDIATE_WARMUP_IDS],
     main: [
       "ex-low-step-up",
       "ex-db-rdl-light",
@@ -83,7 +92,7 @@ export const INTERMEDIATE_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
   estimatedMinutes: { min: 28, max: 38 },
   primaryMuscles: ["petto", "schiena", "spalle", "bicipiti", "core"],
   slots: buildSlots({
-    warmup: ["wu-march-place", "wu-shoulder-circles", "wu-arm-mobility", "wu-step-touch"],
+    warmup: [...INTERMEDIATE_WARMUP_IDS],
     main: [
       "ex-incline-pushup-counter",
       "ex-db-row",
@@ -113,7 +122,7 @@ export const INTERMEDIATE_SESSION_04_CORE_BALANCE: TrainingSessionTemplate = {
   estimatedMinutes: { min: 24, max: 34 },
   primaryMuscles: ["core", "schiena", "glutei"],
   slots: buildSlots({
-    warmup: ["wu-march-place", "wu-hip-mobility", "wu-ankle-mobility", "wu-shoulder-circles"],
+    warmup: [...INTERMEDIATE_WARMUP_IDS],
     main: [
       { exerciseId: "ex-dead-bug-extended", setsOverride: 3, repsOverride: 8, restSecOverride: 40 },
       { exerciseId: "ex-bird-dog", setsOverride: 3, repsOverride: 8, restSecOverride: 40 },
@@ -142,7 +151,7 @@ export const INTERMEDIATE_SESSION_05_TOTAL_BODY_B: TrainingSessionTemplate = {
   estimatedMinutes: { min: 30, max: 42 },
   primaryMuscles: ["gambe", "glutei", "petto", "schiena", "spalle", "bicipiti", "core"],
   slots: buildSlots({
-    warmup: ["wu-march-place", "wu-step-touch", "wu-shoulder-circles", "wu-hip-mobility"],
+    warmup: [...INTERMEDIATE_WARMUP_IDS],
     main: [
       "ex-low-step-up",
       "ex-glute-bridge-march",
@@ -172,7 +181,7 @@ export const INTERMEDIATE_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
   estimatedMinutes: { min: 30, max: 42 },
   primaryMuscles: ["gambe", "glutei", "core", "schiena", "petto", "spalle"],
   slots: buildSlots({
-    warmup: ["wu-march-place", "wu-hip-mobility", "wu-shoulder-circles", "wu-step-touch"],
+    warmup: [...INTERMEDIATE_WARMUP_IDS],
     main: [
       "ex-squat-touch-chair",
       "ex-reverse-lunge-support",
@@ -202,7 +211,7 @@ export const INTERMEDIATE_SESSION_07_MOBILITY: TrainingSessionTemplate = {
   estimatedMinutes: { min: 22, max: 32 },
   primaryMuscles: ["mobilita", "core"],
   slots: buildSlots({
-    warmup: ["wu-neck-release", "wu-shoulder-circles", "wu-hip-mobility", "wu-ankle-mobility", "wu-step-touch"],
+    warmup: [...INTERMEDIATE_WARMUP_IDS],
     main: [
       { exerciseId: "ex-cat-cow", setsOverride: 2, durationSecOverride: 45, restSecOverride: 20 },
       { exerciseId: "ex-thoracic-opener", setsOverride: 2, durationSecOverride: 40, restSecOverride: 20 },

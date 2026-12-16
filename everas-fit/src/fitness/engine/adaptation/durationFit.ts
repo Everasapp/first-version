@@ -25,6 +25,14 @@ const MIN_REPS = 6;
 const MIN_HOLD_SEC = 20;
 const MIN_REST_SEC = 25;
 
+export type DurationFitOptions = {
+  /**
+   * Minimum warmup slots to keep while fitting duration.
+   * Intermediate keeps the full canonical set (5); Beginner/Advanced default to 1.
+   */
+  minWarmup?: number;
+};
+
 export type DurationFitResult = {
   queue: ResolvedExercise[];
   estimatedDurationMin: number;
@@ -162,7 +170,10 @@ function trimAccessoryBlock(
 export function fitQueueToPreferredMinutes(
   queue: ResolvedExercise[],
   preferredMinutes: number | null | undefined,
+  options?: DurationFitOptions,
 ): DurationFitResult {
+  const minWarmup = Math.max(MIN_WARMUP, options?.minWarmup ?? MIN_WARMUP);
+
   if (!preferredMinutes || preferredMinutes < 15) {
     const sec = estimateSessionDurationSec(queue);
     const min = estimateSessionDurationMin(queue);
@@ -178,14 +189,17 @@ export function fitQueueToPreferredMinutes(
   }
 
   const next = cloneQueue(queue);
+  const protectFullWarmup = minWarmup > MIN_WARMUP;
   let guard = 0;
   while (
     estimateSessionDurationMin(next) > preferredMinutes + TOLERANCE_MIN &&
     guard < 50
   ) {
     guard += 1;
-    // 1) Trim optional warmup first.
-    if (trimAccessoryBlock(next, "warmup", MIN_WARMUP)) continue;
+    // 1) Trim optional warmup first — skipped when Intermediate protects all 5.
+    if (!protectFullWarmup && trimAccessoryBlock(next, "warmup", minWarmup)) {
+      continue;
+    }
     // 2) Soft-trim sets that are still above the protected floor.
     if (reduceMainSetsAbove(next, PROTECTED_SETS)) continue;
     // 3) Drop accessory main slots before collapsing volume to 1 set.
@@ -194,6 +208,10 @@ export function fitQueueToPreferredMinutes(
     if (reduceMainSetsAbove(next, MIN_SETS)) continue;
     if (reduceMainRepsOrHold(next)) continue;
     if (softenRests(next)) continue;
+    // 5) With a protected warmup, only soften remaining warmup duration after mains.
+    if (protectFullWarmup && trimAccessoryBlock(next, "warmup", minWarmup)) {
+      continue;
+    }
     if (trimAccessoryBlock(next, "cooldown", MIN_COOLDOWN)) continue;
     break;
   }

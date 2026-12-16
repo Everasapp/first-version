@@ -3,7 +3,7 @@ import { resolveNextSessionForProfile } from "../../index";
 import { createEmptyProfileDraft, finalizeProfile } from "@/src/profile/defaults";
 
 describe("durationFit", () => {
-  it("fits a 20-minute preference for intermediate profiles", () => {
+  it("fits a 20-minute preference for intermediate profiles without dropping warmups", () => {
     const profile = finalizeProfile({
       ...createEmptyProfileDraft(),
       level: "intermediate",
@@ -13,8 +13,23 @@ describe("durationFit", () => {
       primaryGoal: "tone",
     });
     const resolved = resolveNextSessionForProfile(profile);
-    expect(resolved.estimatedDurationMin).toBeLessThanOrEqual(21);
-    expect(resolved.durationFit.fitsPreferred).toBe(true);
+    const warmupIds = resolved.queue
+      .filter((item) => item.block === "warmup")
+      .map((item) => item.definition.id);
+    expect(warmupIds).toEqual([
+      "wu-march-place",
+      "wu-step-touch",
+      "wu-shoulder-circles",
+      "wu-hip-mobility",
+      "wu-arm-mobility",
+    ]);
+    // Prefer coherent duration when possible; otherwise surface a longer alternative.
+    if (resolved.durationFit.fitsPreferred) {
+      expect(resolved.estimatedDurationMin).toBeLessThanOrEqual(21);
+    } else {
+      expect(resolved.durationFit.alternativeMinutes).toBeGreaterThanOrEqual(20);
+      expect(resolved.estimatedDurationMin).toBeGreaterThan(21);
+    }
   });
 
   it("fits a 30-minute preference for beginner profiles", () => {
