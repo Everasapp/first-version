@@ -138,6 +138,13 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
     return () => window.clearInterval(id);
   }, [live.startedAt, live.phase, live.paused]);
 
+  // Legacy: if a session somehow lands on prep, advance immediately (screen removed).
+  useEffect(() => {
+    if (live.phase === "prep") {
+      session.confirmReadyStart();
+    }
+  }, [live.phase, session.confirmReadyStart]);
+
   const total = live.queue.length || 1;
   const progress = Math.round(
     ((live.exerciseIndex +
@@ -159,125 +166,30 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
   if (live.phase === "idle") {
     return (
       <Card className="space-y-4 p-4">
-        <p className="text-sm text-[var(--ef-text-secondary)]">
-          Preparati: Evera ti presenterà la sessione prima di iniziare.
-        </p>
         {session.hasInterrupted ? (
-          <div className="space-y-2 rounded-[0.75rem] border border-[rgb(251_191_36_/_35%)] bg-[var(--ef-elevated)] p-3">
+          <div className="space-y-3">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#fbbf24]">
               Hai una sessione in sospeso
             </p>
-            <p className="text-sm text-[var(--ef-text)]">
-              Riprendi dall&apos;ultimo stato salvato, oppure termina e conserva i
-              progressi parziali.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={session.resumeInterrupted}>Riprendi attività</Button>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <Button onClick={session.resumeInterrupted}>Riprendi</Button>
               <Button variant="secondary" onClick={session.discardInterrupted}>
                 Termina e salva
               </Button>
             </div>
           </div>
-        ) : null}
-        <Button onClick={session.preparePreferredSession}>
-          <Play className="size-4" aria-hidden />
-          Prepara allenamento
-        </Button>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => session.prepareSession("primary")}
-          >
-            Sessione principale
+        ) : (
+          <Button onClick={session.preparePreferredSession}>
+            <Play className="size-4" aria-hidden />
+            Inizia allenamento
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() => session.prepareSession("secondary_mobility")}
-          >
-            Sessione leggera (mobilità)
-          </Button>
-        </div>
-        <Button variant="ghost" onClick={onExit}>
-          Torna al programma
-        </Button>
+        )}
       </Card>
     );
   }
 
-  if (live.phase === "prep" && live.prep) {
-    const prep = live.prep;
-    return (
-      <Card className="space-y-4 overflow-y-auto p-4">
-        <div className="flex items-center gap-3">
-          <EveraAvatar size="md" />
-          <EveraVoiceOrb
-            state={state}
-            animationsEnabled={prefs.animationsEnabled && !reduced}
-            showLabel
-          />
-        </div>
-        <div>
-          <Badge tone="violet">
-            Sessione {prep.sessionNumber}/7 · {prep.levelLabel}
-          </Badge>
-          <h2 className="mt-2 text-xl font-extrabold text-[var(--ef-text)]">
-            {prep.sessionName}
-          </h2>
-          <p className="mt-1 text-sm text-[var(--ef-text-secondary)]">
-            Durata stimata ~{prep.estimatedMinutes} min
-            {prep.sessionKind === "secondary_mobility"
-              ? " · non avanza il ciclo principale"
-              : null}
-          </p>
-        </div>
-        <InfoBlock title="Gruppi muscolari">
-          <div className="flex flex-wrap gap-1.5">
-            {prep.muscleGroups.map((m) => (
-              <Badge key={m} tone="primary">
-                {m}
-              </Badge>
-            ))}
-          </div>
-        </InfoBlock>
-        <InfoBlock title="Attrezzatura necessaria">
-          <p>{prep.requiredEquipment.join(", ") || "Nessuna / corpo libero"}</p>
-        </InfoBlock>
-        {prep.suggestedLoads.length > 0 ? (
-          <InfoBlock title="Peso consigliato manubri">
-            <ul className="list-disc space-y-1 pl-4">
-              {prep.suggestedLoads.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </InfoBlock>
-        ) : null}
-        <InfoBlock title="Accessori facoltativi">
-          <p>{prep.optionalAccessories.join(", ")}</p>
-        </InfoBlock>
-        {prep.equipmentAlternatives.length > 0 ? (
-          <InfoBlock title="Alternative senza attrezzo">
-            <ul className="list-disc space-y-1 pl-4">
-              {prep.equipmentAlternatives.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </InfoBlock>
-        ) : null}
-        <p className="text-sm leading-relaxed text-[var(--ef-text)]">{live.message}</p>
-        <Button onClick={session.confirmReadyStart}>
-          Sono pronta, iniziamo!
-        </Button>
-        <Button
-          variant="ghost"
-          onClick={() => {
-            session.abortSession();
-            onExit();
-          }}
-        >
-          Annulla
-        </Button>
-      </Card>
-    );
+  if (live.phase === "prep") {
+    return null;
   }
 
   if (live.phase === "feedback" && live.pendingRecord) {
@@ -547,16 +459,6 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
         <div className="flex flex-wrap gap-1.5 [&_button]:min-h-[36px] [&_button]:gap-1 [&_button]:px-2.5 [&_button]:py-1.5 [&_button]:text-xs [&_svg]:size-3.5">
           {live.phase === "welcome" ? (
             <Button onClick={session.continueAfterWelcome}>Continua al riscaldamento</Button>
-          ) : null}
-          {live.phase === "exercise_intro" || live.phase === "exercise_explain" ? (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                void session.startCountdown();
-              }}
-            >
-              Salta intro · countdown
-            </Button>
           ) : null}
 
           <Button variant="secondary" onClick={session.togglePause}>

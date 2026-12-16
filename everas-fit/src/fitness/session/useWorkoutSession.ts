@@ -34,6 +34,7 @@ import {
   saveLiveSessionSnapshot,
 } from "./livePersistence";
 import {
+  buildExerciseExplainParts,
   buildExerciseIntroParts,
   countdownWord,
   restEndMessage,
@@ -692,20 +693,23 @@ export function useWorkoutSession() {
         const ok = await speakSequenceRef.current(parts);
         if (!ok || gen !== flowGenRef.current) return;
         if (liveRef.current.paused) return;
-        setLive((prev) => ({
-          ...prev,
-          phase: "exercise_explain",
-          message: sequential
-            ? `${sideAnnounceMessage(lat, 0)} Preparati.`
-            : "Preparati per iniziare.",
-        }));
+        // After the name: optional side cue, then countdown (no how-to speech).
         if (sequential) {
-          await speakRef.current(sideAnnounceMessage(lat, 0));
+          const sideMsg = sideAnnounceMessage(lat, 0);
+          setLive((prev) => ({
+            ...prev,
+            phase: "exercise_explain",
+            message: sideMsg,
+          }));
+          await speakRef.current(sideMsg);
           if (gen !== flowGenRef.current || liveRef.current.paused) return;
+        } else {
+          setLive((prev) => ({
+            ...prev,
+            phase: "exercise_explain",
+            message: "Preparati.",
+          }));
         }
-        await new Promise<void>((resolve) => {
-          timersRef.current.push(window.setTimeout(resolve, 700));
-        });
         if (gen !== flowGenRef.current || liveRef.current.paused) return;
         await startCountdown();
       })();
@@ -779,9 +783,14 @@ export function useWorkoutSession() {
         notes: null,
       }));
 
+      // Skip the prep summary screen — enter welcome and start tracking immediately.
+      const startedAt = new Date().toISOString();
+      const sessionRecordId = `ws-${Date.parse(startedAt)}`;
+      const welcome = `${built.prep.everaIntro} Quando sei pronta partiamo con il riscaldamento.`;
+
       setWeek(built.week);
       setLive({
-        phase: "prep",
+        phase: "welcome",
         paused: false,
         block: "warmup",
         exerciseIndex: 0,
@@ -795,19 +804,33 @@ export function useWorkoutSession() {
         restRemainingSec: 0,
         holdRemainingSec: 0,
         holdPerSideSec: 0,
-        message: built.prep.everaIntro,
+        message: welcome,
         queue: built.queue,
         logs,
-        startedAt: null,
+        startedAt,
         interruptedForPain: false,
         prep: built.prep,
         pendingRecord: null,
         announcedBlock: null,
-        sessionRecordId: null,
+        sessionRecordId,
         activeElapsedSec: 0,
-        lastActiveTickAt: null,
+        lastActiveTickAt: Date.now(),
       });
-      void speakRef.current(built.prep.everaIntro);
+
+      const profile = readUserProfile();
+      if (profile) {
+        writeUserProfile({
+          ...profile,
+          interruptedSession: {
+            level: profile.level,
+            sessionIndex: built.prep.sessionIndex ?? 0,
+            sessionId: sessionRecordId,
+            startedAt,
+            sessionKind: built.prep.sessionKind,
+          },
+        });
+      }
+      void speakRef.current(welcome);
     },
     [clearTimers],
   );
@@ -830,18 +853,21 @@ export function useWorkoutSession() {
     prepareSession("primary");
   }, [prepareSession]);
 
+  /** @deprecated Prep screen removed — prefer preparePreferredSession. */
   const confirmReadyStart = useCallback(() => {
     const state = liveRef.current;
-    if (state.phase !== "prep" || !state.prep) return;
+    if (!state.prep) return;
+    if (state.phase === "welcome") return;
     const welcome = `${state.prep.everaIntro} Quando sei pronta partiamo con il riscaldamento.`;
-    const startedAt = new Date().toISOString();
-    const sessionRecordId = `ws-${Date.parse(startedAt)}`;
+    const startedAt = state.startedAt ?? new Date().toISOString();
+    const sessionRecordId =
+      state.sessionRecordId ?? `ws-${Date.parse(startedAt)}`;
     setLive({
       ...state,
       phase: "welcome",
       startedAt,
       sessionRecordId,
-      activeElapsedSec: 0,
+      activeElapsedSec: state.activeElapsedSec || 0,
       lastActiveTickAt: Date.now(),
       message: welcome,
     });
@@ -1429,10 +1455,7 @@ export function useWorkoutSession() {
   const repeatInstructions = useCallback(() => {
     const item = currentExercise(liveRef.current);
     if (!item) return;
-    const parts = buildExerciseIntroParts(item, {
-      blockLabel: "",
-      equipmentNote: "",
-    });
+    const parts = buildExerciseExplainParts(item);
     const text = parts.map((part) => part.text).join(" ");
     setLive((prev) => ({ ...prev, message: text }));
     void speakSequenceRef.current(parts);

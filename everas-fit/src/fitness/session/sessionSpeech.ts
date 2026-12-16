@@ -2,9 +2,26 @@ import { secondsToItalian } from "@/src/lib/audio/italianNumbers";
 import type { SpeakSequencePart } from "@/src/lib/evera/types";
 import type { ResolvedExercise } from "../types";
 
+/** Short lead: block + exercise name only — then countdown. */
 export function buildExerciseIntroParts(
   item: ResolvedExercise,
   options: { blockLabel: string; equipmentNote: string },
+): SpeakSequencePart[] {
+  const nameLead = options.blockLabel
+    ? `${options.blockLabel}.${options.equipmentNote} Ora passiamo a: ${item.definition.nameIt}.`
+    : `Ora passiamo a: ${item.definition.nameIt}.`;
+
+  return [
+    {
+      text: nameLead,
+      pauseMs: 400,
+    },
+  ];
+}
+
+/** Full how-to for the Ripeti action (not used on auto start). */
+export function buildExerciseExplainParts(
+  item: ResolvedExercise,
 ): SpeakSequencePart[] {
   const explain = [
     item.definition.startingPosition,
@@ -14,18 +31,10 @@ export function buildExerciseIntroParts(
     .filter(Boolean)
     .join(". ");
 
-  const nameLead = options.blockLabel
-    ? `${options.blockLabel}.${options.equipmentNote} Ora passiamo a: ${item.definition.nameIt}.`
-    : `Ora passiamo a: ${item.definition.nameIt}.`;
-
   const parts: SpeakSequencePart[] = [
     {
-      text: nameLead,
-      pauseMs: 700,
-    },
-    {
-      text: "Ti spiego come eseguirlo.",
-      pauseMs: 500,
+      text: `Ripeto: ${item.definition.nameIt}.`,
+      pauseMs: 400,
     },
   ];
 
@@ -36,10 +45,8 @@ export function buildExerciseIntroParts(
   if (explain.trim()) {
     parts.push({
       text: explain,
-      pauseMs: 2200, // time to assume starting position
+      pauseMs: 800,
     });
-  } else {
-    parts.push({ text: "Assumi la posizione iniziale.", pauseMs: 1800 });
   }
 
   return parts;
