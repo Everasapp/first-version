@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AppShell } from "@/src/components/layout/AppShell";
 import { DemoGate } from "@/src/components/layout/DemoGate";
 import { GuidedWorkoutSession } from "@/src/components/fitness/GuidedWorkoutSession";
@@ -14,15 +15,21 @@ import { useFitnessData } from "@/src/hooks/useFitnessData";
 import { it } from "@/src/i18n/it";
 
 type Mode = "hub" | "settings" | "session";
+type SessionBoot = "start" | "resume" | null;
 
 export default function AllenamentoPage() {
+  const router = useRouter();
   const { settings, updateSettings, stats } = useFitnessData();
   const [mode, setMode] = useState<Mode>("hub");
+  const [sessionBoot, setSessionBoot] = useState<SessionBoot>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("resume") === "1") {
+    const start = params.get("start") === "1";
+    const resume = params.get("resume") === "1";
+    if (start || resume) {
+      setSessionBoot(resume ? "resume" : "start");
       setMode("session");
       window.history.replaceState({}, "", "/allenamento");
     }
@@ -56,7 +63,15 @@ export default function AllenamentoPage() {
             }}
           >
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <GuidedWorkoutSession onExit={() => setMode("hub")} />
+              <GuidedWorkoutSession
+                autoStart={sessionBoot === "start"}
+                autoResume={sessionBoot === "resume"}
+                onExit={() => {
+                  setSessionBoot(null);
+                  setMode("hub");
+                  router.push("/home");
+                }}
+              />
             </div>
           </div>
         </AppShell>
@@ -122,8 +137,13 @@ export default function AllenamentoPage() {
                   <p className="text-xs text-[var(--ef-text-secondary)]">{preview.disclaimer}</p>
                 ) : null}
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  <Button onClick={() => setMode("session")}>
-                    Inizia allenamento
+                  <Button
+                    onClick={() => {
+                      setSessionBoot("start");
+                      setMode("session");
+                    }}
+                  >
+                    Inizia riscaldamento
                   </Button>
                   <Button variant="secondary" onClick={() => setMode("settings")}>
                     Personalizza

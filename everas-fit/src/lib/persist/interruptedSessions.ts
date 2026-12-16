@@ -10,6 +10,7 @@ import {
 import { upsertWorkoutSession } from "@/src/fitness/storage";
 import type { LiveSessionState, WorkoutSessionRecord } from "@/src/fitness/types";
 import { readProgramSettings } from "@/src/fitness/storage";
+import { readUserProfile, writeUserProfile } from "@/src/profile/storage";
 import {
   clearLiveWalkSnapshot,
   readLiveWalkSnapshot,
@@ -123,13 +124,18 @@ export function finishPendingWalk(): WalkSessionRecord | null {
 
 export function finishPendingWorkout(): WorkoutSessionRecord | null {
   const snap = readLiveSessionSnapshot();
-  if (!snap) return null;
-  const record = workoutPartialFromLive(snap);
-  if (!record) {
+  if (!snap) {
     clearLiveSessionSnapshot();
     return null;
   }
-  upsertWorkoutSession(record);
+  const record = workoutPartialFromLive(snap);
+  if (record) {
+    upsertWorkoutSession(record);
+  }
   clearLiveSessionSnapshot();
+  const profile = readUserProfile();
+  if (profile?.interruptedSession) {
+    writeUserProfile({ ...profile, interruptedSession: null });
+  }
   return record;
 }

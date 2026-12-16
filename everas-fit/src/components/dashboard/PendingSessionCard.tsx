@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Dumbbell, Footprints } from "lucide-react";
+import { Footprints } from "lucide-react";
 import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
 import {
   finishPendingWalk,
-  finishPendingWorkout,
   readPendingActivities,
   type PendingActivity,
 } from "@/src/lib/persist/interruptedSessions";
@@ -49,22 +48,20 @@ export function PendingSessionCard() {
     };
   }, [refresh]);
 
-  if (pending.length === 0) return null;
+  // Workout resume/start lives on Home CTAs — only show walk interruptions here.
+  const walkPending = pending.filter((item) => item.kind === "walk");
+  if (walkPending.length === 0) return null;
 
   return (
     <div className="space-y-2">
-      {pending.map((item) => (
+      {walkPending.map((item) => (
         <Card
           key={`${item.kind}-${item.id}`}
           className="space-y-3 p-4 ring-1 ring-[rgb(251_191_36_/_35%)]"
         >
           <div className="flex items-start gap-3">
             <div className="mt-0.5 rounded-full bg-[rgb(251_191_36_/_15%)] p-2">
-              {item.kind === "walk" ? (
-                <Footprints className="size-5 text-[#fbbf24]" aria-hidden />
-              ) : (
-                <Dumbbell className="size-5 text-[#fbbf24]" aria-hidden />
-              )}
+              <Footprints className="size-5 text-[#fbbf24]" aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#fbbf24]">
@@ -79,19 +76,13 @@ export function PendingSessionCard() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() => {
-                if (item.kind === "walk") router.push("/camminata?resume=1");
-                else router.push("/allenamento?resume=1");
-              }}
-            >
+            <Button onClick={() => router.push("/camminata?resume=1")}>
               Riprendi attività
             </Button>
             <Button
               variant="secondary"
               onClick={() => {
-                if (item.kind === "walk") finishPendingWalk();
-                else finishPendingWorkout();
+                finishPendingWalk();
                 refresh();
               }}
             >

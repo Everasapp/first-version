@@ -620,9 +620,9 @@ export function useWorkoutSession() {
       if (gen !== flowGenRef.current || liveRef.current.paused) return;
       tick(true);
       setLive((prev) => ({ ...prev, message: "Via!" }));
-      await speakRef.current("Via!");
-      if (gen !== flowGenRef.current || liveRef.current.paused) return;
+      // Timer + demo video start together with «Via!» (not after speech ends).
       beginActiveWork();
+      await speakRef.current("Via!");
     },
     [beginActiveWork, clearTimers, tick, unlockSessionAudio],
   );
@@ -771,13 +771,10 @@ export function useWorkoutSession() {
         notes: null,
       }));
 
-      // Skip the prep summary screen — enter welcome and start tracking immediately.
+      // Skip prep/welcome — open first exercise (name → countdown → Via!).
       const startedAt = new Date().toISOString();
       const sessionRecordId = `ws-${Date.parse(startedAt)}`;
-      const welcome = `${built.prep.everaIntro} Quando sei pronta partiamo con il riscaldamento.`;
-
-      setWeek(built.week);
-      setLive({
+      const baseState: LiveSessionState = {
         phase: "welcome",
         paused: false,
         block: "warmup",
@@ -792,7 +789,7 @@ export function useWorkoutSession() {
         restRemainingSec: 0,
         holdRemainingSec: 0,
         holdPerSideSec: 0,
-        message: welcome,
+        message: built.prep.everaIntro,
         queue: built.queue,
         logs,
         startedAt,
@@ -803,7 +800,11 @@ export function useWorkoutSession() {
         sessionRecordId,
         activeElapsedSec: 0,
         lastActiveTickAt: Date.now(),
-      });
+      };
+
+      setWeek(built.week);
+      liveRef.current = baseState;
+      setLive(baseState);
 
       const profile = readUserProfile();
       if (profile) {
@@ -818,7 +819,8 @@ export function useWorkoutSession() {
           },
         });
       }
-      void speakRef.current(welcome);
+
+      openExerciseRef.current(0, baseState);
     },
     [clearTimers],
   );

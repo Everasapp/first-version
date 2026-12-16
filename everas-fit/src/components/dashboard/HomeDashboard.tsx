@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Dumbbell, Footprints, HeartPulse, Scale } from "lucide-react";
 import { PendingSessionCard } from "@/src/components/dashboard/PendingSessionCard";
@@ -24,6 +24,15 @@ import { getNextSessionIndex, SESSIONS_PER_LEVEL } from "@/src/fitness/engine/ro
 import { readLevelChangeSuggestion } from "@/src/fitness/levelSuggestion";
 import { needsProfileEnrichment } from "@/src/profile/completeness";
 import { goalLabels, levelLabel } from "@/src/profile/labels";
+import {
+  finishPendingWorkout,
+  readPendingActivities,
+} from "@/src/lib/persist/interruptedSessions";
+import { ensureWorkoutLiveHydrated } from "@/src/fitness/session/livePersistence";
+import {
+  ensureWorkoutHistoryHydrated,
+  subscribeFitnessStorage,
+} from "@/src/fitness/storage";
 
 export function HomeDashboard() {
   const router = useRouter();
@@ -31,6 +40,44 @@ export function HomeDashboard() {
   const { settings, history, stats } = useFitnessData();
   const { profile } = useUserProfile();
   const [forceKind, setForceKind] = useState<"workout" | "rest" | null>(null);
+  const [hasPendingWorkout, setHasPendingWorkout] = useState(false);
+
+  const refreshPendingWorkout = useCallback(() => {
+    ensureWorkoutHistoryHydrated();
+    ensureWorkoutLiveHydrated();
+    setHasPendingWorkout(
+      readPendingActivities().some((item) => item.kind === "workout"),
+    );
+  }, []);
+
+  useEffect(() => {
+    refreshPendingWorkout();
+    const unsub = subscribeFitnessStorage(refreshPendingWorkout);
+    const onVis = () => {
+      if (document.visibilityState === "visible") refreshPendingWorkout();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      unsub();
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [refreshPendingWorkout]);
+
+  const startWarmup = useCallback(() => {
+    if (hasPendingWorkout) {
+      const ok = window.confirm(
+        "Hai un allenamento in sospeso. Vuoi salvarlo e iniziare un nuovo riscaldamento?",
+      );
+      if (!ok) return;
+      finishPendingWorkout();
+      refreshPendingWorkout();
+    }
+    router.push("/allenamento?start=1");
+  }, [hasPendingWorkout, refreshPendingWorkout, router]);
+
+  const resumeWorkout = useCallback(() => {
+    router.push("/allenamento?resume=1");
+  }, [router]);
 
   const baseline = useMemo(
     () => buildFitnessDashboard(settings, history, now, profile),
@@ -113,7 +160,7 @@ export function HomeDashboard() {
       }
       if (type === "EVERASFIT_REMINDER_START") {
         acceptReminder();
-        router.push("/allenamento");
+        router.push("/allenamento?start=1");
         return;
       }
       if (type === "EVERASFIT_REMINDER_SNOOZE") {
@@ -170,15 +217,37 @@ export function HomeDashboard() {
 
   const activityChoices = (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-      <Button
-        size="lg"
-        variant="primary"
-        className="w-full justify-center"
-        onClick={() => router.push("/allenamento")}
-      >
-        <Dumbbell className="size-5" aria-hidden />
-        Inizia allenamento
-      </Button>
+      {hasPendingWorkout ? (
+        <>
+          <Button
+            size="lg"
+            variant="primary"
+            className="w-full justify-center"
+            onClick={resumeWorkout}
+          >
+            <Dumbbell className="size-5" aria-hidden />
+            Riprendi allenamento
+          </Button>
+          <Button
+            size="lg"
+            variant="secondary"
+            className="w-full justify-center"
+            onClick={startWarmup}
+          >
+            Inizia riscaldamento
+          </Button>
+        </>
+      ) : (
+        <Button
+          size="lg"
+          variant="primary"
+          className="w-full justify-center sm:col-span-1"
+          onClick={startWarmup}
+        >
+          <Dumbbell className="size-5" aria-hidden />
+          Inizia riscaldamento
+        </Button>
+      )}
       <Button
         size="lg"
         variant="primaryInverse"
@@ -219,7 +288,7 @@ export function HomeDashboard() {
             plannedDurationMin={data.today.plannedDurationMin}
             muscleGroups={data.today.muscleGroups}
             level={data.level}
-            onStart={() => router.push("/allenamento")}
+            onStart={hasPendingWorkout ? resumeWorkout : startWarmup}
           />
         </>
       )}
@@ -264,7 +333,9 @@ export function HomeDashboard() {
         }}
         onAccept={() => {
           reminder.acceptReminder();
-          router.push("/allenamento");
+          router.push(
+            hasPendingWorkout ? "/allenamento?resume=1" : "/allenamento?start=1",
+          );
         }}
         onDismiss={reminder.dismissReminder}
         onSnooze={reminder.snoozeReminder}

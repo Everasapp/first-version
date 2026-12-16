@@ -34,7 +34,7 @@ import { useEveraVoice } from "@/src/hooks/useEveraVoice";
 import { usePrefersReducedMotion } from "@/src/hooks/usePrefersReducedMotion";
 import { useUserProfile } from "@/src/hooks/useUserProfile";
 import { useWorkoutSession } from "@/src/fitness/session/useWorkoutSession";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 function formatClock(totalSec: number) {
   const mm = String(Math.floor(totalSec / 60)).padStart(2, "0");
@@ -92,7 +92,17 @@ function InfoBlock({ title, children }: { title: string; children: React.ReactNo
   );
 }
 
-export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
+export function GuidedWorkoutSession({
+  onExit,
+  autoStart = false,
+  autoResume = false,
+}: {
+  onExit: () => void;
+  /** Home «Inizia riscaldamento» — skip idle and open first exercise. */
+  autoStart?: boolean;
+  /** Home «Riprendi allenamento» — restore interrupted live snapshot. */
+  autoResume?: boolean;
+}) {
   const session = useWorkoutSession();
   const { profile } = useUserProfile();
   const { state, prefs, setPreferences } = useEveraVoice();
@@ -101,6 +111,7 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
   const [problematic, setProblematic] = useState<string[]>([]);
   const [elapsedSec, setElapsedSec] = useState(0);
   const { live, current } = session;
+  const autoBooted = useRef(false);
 
   const demoVideoSrc = useMemo(() => {
     if (!current) return undefined;
@@ -145,6 +156,31 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
     }
   }, [live.phase, session.confirmReadyStart]);
 
+  // Home deep-link: resume or start without the idle chooser.
+  useEffect(() => {
+    if (autoBooted.current) return;
+    if (autoResume) {
+      autoBooted.current = true;
+      if (session.hasInterrupted) {
+        session.resumeInterrupted();
+      } else {
+        session.preparePreferredSession();
+      }
+      return;
+    }
+    if (autoStart && live.phase === "idle") {
+      autoBooted.current = true;
+      session.preparePreferredSession();
+    }
+  }, [
+    autoStart,
+    autoResume,
+    live.phase,
+    session.hasInterrupted,
+    session.preparePreferredSession,
+    session.resumeInterrupted,
+  ]);
+
   const total = live.queue.length || 1;
   const progress = Math.round(
     ((live.exerciseIndex +
@@ -164,26 +200,19 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
   );
 
   if (live.phase === "idle") {
+    // Start/resume are owned by Home; while auto-booting show nothing.
+    if (autoStart || autoResume) {
+      return null;
+    }
     return (
       <Card className="space-y-4 p-4">
-        {session.hasInterrupted ? (
-          <div className="space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#fbbf24]">
-              Hai una sessione in sospeso
-            </p>
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <Button onClick={session.resumeInterrupted}>Riprendi</Button>
-              <Button variant="secondary" onClick={session.discardInterrupted}>
-                Termina e salva
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button onClick={session.preparePreferredSession}>
-            <Play className="size-4" aria-hidden />
-            Inizia allenamento
-          </Button>
-        )}
+        <Button onClick={session.preparePreferredSession}>
+          <Play className="size-4" aria-hidden />
+          Inizia riscaldamento
+        </Button>
+        <Button variant="ghost" onClick={onExit}>
+          Torna indietro
+        </Button>
       </Card>
     );
   }
@@ -457,10 +486,6 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
         ) : null}
 
         <div className="flex flex-wrap gap-1.5 [&_button]:min-h-[36px] [&_button]:gap-1 [&_button]:px-2.5 [&_button]:py-1.5 [&_button]:text-xs [&_svg]:size-3.5">
-          {live.phase === "welcome" ? (
-            <Button onClick={session.continueAfterWelcome}>Continua al riscaldamento</Button>
-          ) : null}
-
           <Button variant="secondary" onClick={session.togglePause}>
             {live.paused ? <Play /> : <Pause />}
             {live.paused ? "Riprendi" : "Pausa"}
