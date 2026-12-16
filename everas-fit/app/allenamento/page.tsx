@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/src/components/layout/AppShell";
 import { DemoGate } from "@/src/components/layout/DemoGate";
 import { GuidedWorkoutSession } from "@/src/components/fitness/GuidedWorkoutSession";
@@ -17,27 +17,35 @@ import { it } from "@/src/i18n/it";
 type Mode = "hub" | "settings" | "session";
 type SessionBoot = "start" | "resume" | null;
 
-function readBootFromUrl(): { mode: Mode; boot: SessionBoot } {
-  if (typeof window === "undefined") return { mode: "hub", boot: null };
-  const params = new URLSearchParams(window.location.search);
+function bootFromSearchParams(params: URLSearchParams): {
+  mode: Mode;
+  boot: SessionBoot;
+} {
   if (params.get("resume") === "1") return { mode: "session", boot: "resume" };
   if (params.get("start") === "1") return { mode: "session", boot: "start" };
   return { mode: "hub", boot: null };
 }
 
-export default function AllenamentoPage() {
+function AllenamentoPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { settings, updateSettings, stats } = useFitnessData();
-  const initial = useMemo(() => readBootFromUrl(), []);
-  const [mode, setMode] = useState<Mode>(initial.mode);
-  const [sessionBoot, setSessionBoot] = useState<SessionBoot>(initial.boot);
+
+  // Read ?start=1 / ?resume=1 via useSearchParams so client navigation from Home
+  // actually opens the guided session (SSR-safe useMemo on window.location missed it).
+  const urlBoot = useMemo(
+    () => bootFromSearchParams(searchParams),
+    [searchParams],
+  );
+  const [mode, setMode] = useState<Mode>(urlBoot.mode);
+  const [sessionBoot, setSessionBoot] = useState<SessionBoot>(urlBoot.boot);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (sessionBoot) {
-      window.history.replaceState({}, "", "/allenamento");
-    }
-  }, [sessionBoot]);
+    if (urlBoot.boot == null) return;
+    setMode(urlBoot.mode);
+    setSessionBoot(urlBoot.boot);
+    window.history.replaceState({}, "", "/allenamento");
+  }, [urlBoot]);
 
   useEffect(() => {
     if (mode !== "session") return;
@@ -118,7 +126,7 @@ export default function AllenamentoPage() {
             <>
               <Card className="space-y-3 p-4">
                 <p className="text-sm leading-relaxed text-[var(--ef-text)]">
-                  Prossima sessione: {preview.sessionName}. Avvia il riscaldamento
+                  Prossima sessione: {preview.sessionName}. Avvia l&apos;allenamento
                   dalla Home per entrare direttamente nella guida di Evera.
                 </p>
                 {preview.preferredMinutes ? (
@@ -190,5 +198,21 @@ export default function AllenamentoPage() {
         </div>
       </AppShell>
     </DemoGate>
+  );
+}
+
+export default function AllenamentoPage() {
+  return (
+    <Suspense
+      fallback={
+        <DemoGate>
+          <AppShell>
+            <div className="mx-auto w-full max-w-3xl lg:max-w-5xl" />
+          </AppShell>
+        </DemoGate>
+      }
+    >
+      <AllenamentoPageInner />
+    </Suspense>
   );
 }

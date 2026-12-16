@@ -245,7 +245,7 @@ export function HomeDashboard() {
           onClick={startWarmup}
         >
           <Dumbbell className="size-5" aria-hidden />
-          Inizia riscaldamento
+          Inizia allenamento
         </Button>
       )}
       <Button

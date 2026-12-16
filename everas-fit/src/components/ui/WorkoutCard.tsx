@@ -63,7 +63,7 @@ export function WorkoutCard({
           <button
             type="button"
             onClick={onStart}
-            aria-label="Inizia riscaldamento"
+            aria-label="Inizia allenamento"
             className="absolute bottom-3 right-3 flex size-14 items-center justify-center rounded-full bg-[var(--ef-primary)] text-[#0B1026] shadow-[0_0_0_6px_rgb(34_211_197_/_22%),var(--ef-shadow-glow)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-primary)]"
           >
             <Play className="size-6 fill-current" aria-hidden />
