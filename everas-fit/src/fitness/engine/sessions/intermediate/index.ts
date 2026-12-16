@@ -31,7 +31,7 @@ export const INTERMEDIATE_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
       "ex-glute-bridge-march",
       "ex-lateral-raise",
       "ex-calf-raise-support",
-      "ex-dead-bug-easy",
+      "ex-dead-bug-extended",
       "ex-standing-woodchop-light",
     ],
     cooldown: ["cd-chest-open", "cd-quad-stretch", "cd-breathing"],
@@ -40,7 +40,7 @@ export const INTERMEDIATE_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
   recoveryDemand: "moderate",
   status: "pending_professional_validation",
   notesForValidation:
-    "Intermedio A: squat-touch, incline push, bridge march. Validazione professionale obbligatoria.",
+    "Intermedio A: squat-touch, incline push, bridge march, dead-bug esteso.",
 };
 
 export const INTERMEDIATE_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
@@ -87,7 +87,7 @@ export const INTERMEDIATE_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
     main: [
       "ex-incline-pushup-counter",
       "ex-db-row",
-      "ex-half-kneeling-db-press",
+      "ex-arnold-press",
       "ex-tricep-kickback",
       "ex-db-curl",
       "ex-lateral-raise",
@@ -99,7 +99,7 @@ export const INTERMEDIATE_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
   }),
   recoveryDemand: "moderate",
   status: "pending_professional_validation",
-  notesForValidation: "Intermedio upper: incline push, half-kneeling press, kickback.",
+  notesForValidation: "Intermedio upper: incline push, press spalle seduta, kickback.",
 };
 
 export const INTERMEDIATE_SESSION_04_CORE_BALANCE: TrainingSessionTemplate = {
@@ -145,20 +145,20 @@ export const INTERMEDIATE_SESSION_05_TOTAL_BODY_B: TrainingSessionTemplate = {
     warmup: ["wu-march-place", "wu-step-touch", "wu-shoulder-circles", "wu-hip-mobility"],
     main: [
       "ex-low-step-up",
-      "ex-glute-bridge",
+      "ex-glute-bridge-march",
       "ex-incline-pushup-counter",
       "ex-db-row",
       "ex-lateral-raise",
       "ex-db-curl",
-      "ex-bird-dog",
-      "ex-seated-leg-extension",
+      "ex-dead-bug-extended",
+      "ex-suitcase-hold",
     ],
     cooldown: ["cd-chest-open", "cd-hamstring-hinge", "cd-breathing"],
     mainDefaults: MAIN_VOLUME,
   }),
   recoveryDemand: "moderate",
   status: "pending_professional_validation",
-  notesForValidation: "Total Body B intermedio: step-up + incline push (distinto da A).",
+  notesForValidation: "Total Body B intermedio: bridge march + dead-bug esteso (non ponte bilaterale beg).",
 };
 
 export const INTERMEDIATE_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
@@ -174,7 +174,7 @@ export const INTERMEDIATE_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-hip-mobility", "wu-shoulder-circles", "wu-step-touch"],
     main: [
-      "ex-sit-to-stand",
+      "ex-squat-touch-chair",
       "ex-reverse-lunge-support",
       "ex-incline-pushup-counter",
       "ex-db-rdl-light",
@@ -188,7 +188,7 @@ export const INTERMEDIATE_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Funzionale intermedio: reverse lunge, RDL, Pallof, farmer march.",
+  notesForValidation: "Funzionale intermedio: squat-touch (non sit-to-stand), reverse lunge, RDL, Pallof, farmer.",
 };
 
 export const INTERMEDIATE_SESSION_07_MOBILITY: TrainingSessionTemplate = {

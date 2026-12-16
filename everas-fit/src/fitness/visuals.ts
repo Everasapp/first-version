@@ -76,7 +76,15 @@ export type ExerciseImageKey =
   | "seated-cat-cow"
   | "seated-thoracic-opener"
   | "standing-hip-flexor"
-  | "standing-world-greatest-mod";
+  | "standing-world-greatest-mod"
+  | "single-leg-rdl-free"
+  | "renegade-row-modified"
+  | "tempo-squat-bodyweight"
+  | "side-plank-hip-dip"
+  | "single-leg-hip-thrust"
+  | "arnold-press"
+  | "pike-pushup"
+  | "bulgarian-split-squat-assist";
 
 export type ExerciseVisualCategory =
   | "warmup"
@@ -103,6 +111,29 @@ export type BodyFocus =
   | "breath";
 
 const EXERCISE_IMAGE_BASE = "/placeholders/exercises";
+const EXERCISE_VIDEO_BASE = "/videos/exercises";
+
+/**
+ * Experimental Intermediate-only warmup demos (H.264 MP4).
+ * Catalog may store the same paths on `videoSrc`; UI still gates by level.
+ */
+export const INTERMEDIATE_WARMUP_VIDEO_BY_ID: Readonly<Record<string, string>> = {
+  "wu-march-place": `${EXERCISE_VIDEO_BASE}/warmup-march.mp4`,
+  "wu-step-touch": `${EXERCISE_VIDEO_BASE}/step-touch.mp4`,
+  "wu-shoulder-circles": `${EXERCISE_VIDEO_BASE}/warmup-shoulders.mp4`,
+  "wu-hip-mobility": `${EXERCISE_VIDEO_BASE}/warmup-hips.mp4`,
+  "wu-arm-mobility": `${EXERCISE_VIDEO_BASE}/warmup-arms.mp4`,
+};
+
+/** Resolve demo video only for Intermediate warmups with a mapped asset. */
+export function resolveExerciseVideoSrc(
+  exerciseId: string,
+  level: "beginner" | "intermediate" | "advanced" | null | undefined,
+  catalogVideoSrc?: string | null,
+): string | undefined {
+  if (level !== "intermediate") return undefined;
+  return INTERMEDIATE_WARMUP_VIDEO_BY_ID[exerciseId] ?? catalogVideoSrc ?? undefined;
+}
 
 /** Keys that already have official WebP files on disk. */
 export const READY_EXERCISE_IMAGE_KEYS = new Set<ExerciseImageKey>([
@@ -178,6 +209,14 @@ export const READY_EXERCISE_IMAGE_KEYS = new Set<ExerciseImageKey>([
   "seated-cat-cow",
   "full-body-soft-stretch",
   "standing-woodchop",
+  "single-leg-rdl-free",
+  "renegade-row-modified",
+  "tempo-squat-bodyweight",
+  "side-plank-hip-dip",
+  "single-leg-hip-thrust",
+  "arnold-press",
+  "pike-pushup",
+  "bulgarian-split-squat-assist",
 ]);
 
 /**
@@ -259,6 +298,14 @@ export const EXERCISE_IMAGE_PATHS: Record<ExerciseImageKey, string> = {
   "seated-thoracic-opener": `${EXERCISE_IMAGE_BASE}/seated-thoracic-opener.webp`,
   "standing-hip-flexor": `${EXERCISE_IMAGE_BASE}/standing-hip-flexor.webp`,
   "standing-world-greatest-mod": `${EXERCISE_IMAGE_BASE}/standing-world-greatest-mod.webp`,
+  "single-leg-rdl-free": `${EXERCISE_IMAGE_BASE}/single-leg-rdl-free.webp`,
+  "renegade-row-modified": `${EXERCISE_IMAGE_BASE}/renegade-row-modified.webp`,
+  "tempo-squat-bodyweight": `${EXERCISE_IMAGE_BASE}/tempo-squat-bodyweight.webp`,
+  "side-plank-hip-dip": `${EXERCISE_IMAGE_BASE}/side-plank-hip-dip.webp`,
+  "single-leg-hip-thrust": `${EXERCISE_IMAGE_BASE}/single-leg-hip-thrust.webp`,
+  "arnold-press": `${EXERCISE_IMAGE_BASE}/arnold-press.webp`,
+  "pike-pushup": `${EXERCISE_IMAGE_BASE}/pike-pushup.webp`,
+  "bulgarian-split-squat-assist": `${EXERCISE_IMAGE_BASE}/bulgarian-split-squat-assist.webp`,
 };
 
 export function isExerciseImageReady(imageKey: ExerciseImageKey): boolean {

@@ -56,10 +56,13 @@ const BY_ID: Record<
   "ex-wall-pushup": { protocol: "bilateral_simultaneous" },
   "ex-knee-pushup": { protocol: "bilateral_simultaneous" },
   "ex-floor-pushup": { protocol: "bilateral_simultaneous" },
+  "ex-pushup-tempo": { protocol: "bilateral_simultaneous" },
   "ex-db-curl": { protocol: "bilateral_simultaneous" },
   "ex-db-curl-bodyweight": { protocol: "bilateral_simultaneous" },
+  "ex-db-curl-tempo-bw": { protocol: "bilateral_simultaneous" },
   "ex-lateral-raise": { protocol: "bilateral_simultaneous" },
   "ex-lateral-raise-bodyweight": { protocol: "bilateral_simultaneous" },
+  "ex-lateral-raise-pause-bw": { protocol: "bilateral_simultaneous" },
   "ex-glute-bridge": { protocol: "bilateral_simultaneous" },
   "ex-calf-raise-support": { protocol: "bilateral_simultaneous" },
   "ex-standing-hip-hinge": { protocol: "bilateral_simultaneous" },
@@ -106,6 +109,48 @@ const BY_ID: Record<
   "ex-db-row-bodyweight": {
     protocol: "unilateral_sequential",
     sideLabels: { first: "braccio destro", second: "braccio sinistro" },
+  },
+  "ex-db-row-tempo-bw": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "braccio destro", second: "braccio sinistro" },
+  },
+  "ex-suitcase-march-bodyweight": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "tenuta a destra", second: "tenuta a sinistra" },
+  },
+  "ex-bird-dog-hold": {
+    protocol: "unilateral_sequential",
+    sideLabels: {
+      first: "braccio destro + gamba sinistra",
+      second: "braccio sinistro + gamba destra",
+    },
+  },
+  "ex-single-leg-balance-reach": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "gamba destra", second: "gamba sinistra" },
+  },
+  "ex-bulgarian-split-squat-assist": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "gamba destra avanti", second: "gamba sinistra avanti" },
+  },
+  "ex-tempo-squat-bodyweight": { protocol: "bilateral_simultaneous" },
+  "ex-single-leg-rdl-free": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "gamba destra", second: "gamba sinistra" },
+  },
+  "ex-single-leg-hip-thrust": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "gamba destra", second: "gamba sinistra" },
+  },
+  "ex-pike-pushup": { protocol: "bilateral_simultaneous" },
+  "ex-renegade-row-modified": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "braccio destro", second: "braccio sinistro" },
+  },
+  "ex-arnold-press": { protocol: "bilateral_simultaneous" },
+  "ex-side-plank-hip-dip": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "fianco destro", second: "fianco sinistro" },
   },
   "ex-tricep-kickback": {
     protocol: "unilateral_sequential",

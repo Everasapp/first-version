@@ -1,14 +1,25 @@
 /**
  * Concrete composition changes from age/life-phase priorities + equipment.
  * Selects complementary exercises / standing variants — never auto-cuts intensity by age.
+ * Never downgrades Advanced patterns to Beginner sit-to-stand / assisted balance.
  */
 
 import type { AdaptationAdjustments, AdaptationContext, SessionExerciseSlot, TrainingSessionTemplate } from "../types";
 
-const BALANCE_COMPLEMENT = "ex-single-leg-balance-support";
+function balanceComplementForLevel(level: AdaptationContext["level"]): string {
+  return level === "advanced"
+    ? "ex-single-leg-balance-reach"
+    : "ex-single-leg-balance-support";
+}
+
+function boneStrengthComplementForLevel(level: AdaptationContext["level"]): string {
+  if (level === "advanced") return "ex-assisted-split-squat";
+  if (level === "intermediate") return "ex-squat-touch-chair";
+  return "ex-sit-to-stand";
+}
+
 const MOBILITY_COMPLEMENT = "cd-full-body-soft-stretch";
 const POSTURE_COMPLEMENT = "ex-seated-posture-scapular";
-const BONE_STRENGTH_COMPLEMENT = "ex-sit-to-stand";
 
 function hasExercise(slots: SessionExerciseSlot[], id: string) {
   return slots.some((slot) => slot.exerciseId === id);
@@ -47,26 +58,33 @@ export function composeSessionSlots(
     (template.focus === "mobility-recovery" && noMat);
 
   if (template.focus === "mobility-recovery" && preferStanding) {
-    // Keep level-specific template slots; standingVariantId is resolved in apply.pickVariant.
     adjustments.notes.push(
       "Preferenza mobilità in piedi/seduta: varianti standing quando disponibili (nessun fallback Beginner forzato).",
     );
   }
 
-  // Complementary composition from priorities (not intensity reduction).
+  const balanceId = balanceComplementForLevel(context.level);
+
   if (
     adjustments.emphasizeBalance &&
     template.focus !== "mobility-recovery" &&
-    !hasExercise(slots, BALANCE_COMPLEMENT)
+    !hasExercise(slots, balanceId) &&
+    !hasExercise(slots, "ex-single-leg-balance-support") &&
+    !hasExercise(slots, "ex-single-leg-balance-reach")
   ) {
-    slots = insertBeforeCooldown(slots, BALANCE_COMPLEMENT, "main");
-    adjustments.complementaryExerciseIds.push(BALANCE_COMPLEMENT);
-    adjustments.notes.push("Aggiunto equilibrio monopodalico (priorità equilibrio/stabilità).");
+    slots = insertBeforeCooldown(slots, balanceId, "main");
+    adjustments.complementaryExerciseIds.push(balanceId);
+    adjustments.notes.push(
+      context.level === "advanced"
+        ? "Aggiunto equilibrio monopodalico con reach (priorità equilibrio, livello Advanced)."
+        : "Aggiunto equilibrio monopodalico (priorità equilibrio/stabilità).",
+    );
   }
 
   if (
     adjustments.emphasizePosture &&
     template.focus === "upper-body" &&
+    context.level === "beginner" &&
     !hasExercise(slots, POSTURE_COMPLEMENT)
   ) {
     slots = insertBeforeCooldown(slots, POSTURE_COMPLEMENT, "main");
@@ -90,20 +108,26 @@ export function composeSessionSlots(
   if (
     adjustments.emphasizeBoneHealth &&
     adjustments.emphasizeStrength &&
-    template.focus === "core-balance" &&
-    !hasExercise(slots, BONE_STRENGTH_COMPLEMENT)
+    template.focus === "core-balance"
   ) {
-    slots = insertBeforeCooldown(slots, BONE_STRENGTH_COMPLEMENT, "main");
-    adjustments.complementaryExerciseIds.push(BONE_STRENGTH_COMPLEMENT);
-    adjustments.notes.push(
-      "Aggiunto sit-to-stand funzionale (priorità forza/salute ossea), senza ridurre altri stimoli.",
-    );
+    const boneId = boneStrengthComplementForLevel(context.level);
+    if (!hasExercise(slots, boneId)) {
+      slots = insertBeforeCooldown(slots, boneId, "main");
+      adjustments.complementaryExerciseIds.push(boneId);
+      adjustments.notes.push(
+        `Aggiunto pattern in carico (${boneId}) per priorità forza/salute ossea, senza ridurre gli altri stimoli del livello.`,
+      );
+    }
   }
 
-  if (context.goals.includes("balance") && !hasExercise(slots, BALANCE_COMPLEMENT)) {
-    if (template.focus !== "mobility-recovery") {
-      slots = insertBeforeCooldown(slots, BALANCE_COMPLEMENT, "main");
-      adjustments.complementaryExerciseIds.push(BALANCE_COMPLEMENT);
+  if (context.goals.includes("balance") && template.focus !== "mobility-recovery") {
+    if (
+      !hasExercise(slots, balanceId) &&
+      !hasExercise(slots, "ex-single-leg-balance-support") &&
+      !hasExercise(slots, "ex-single-leg-balance-reach")
+    ) {
+      slots = insertBeforeCooldown(slots, balanceId, "main");
+      adjustments.complementaryExerciseIds.push(balanceId);
     }
   }
 

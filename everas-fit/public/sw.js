@@ -1,7 +1,7 @@
 /* EverasFit service worker — shell only. Do not cache personal/health data. */
 /* Bump SHELL_CACHE when shell/icon/brand assets or offline routes change so clients drop stale caches. */
 /* localStorage keys (profile, history, settings) are never touched by this worker. */
-const SHELL_CACHE = "everasfit-shell-v13";
+const SHELL_CACHE = "everasfit-shell-v14";
 
 /** App shells needed offline after install. Keep small — no exercise media. */
 const SHELL_ASSETS = [
@@ -78,7 +78,8 @@ self.addEventListener("fetch", (event) => {
   // Never cache API-like or future auth/session payloads.
   if (url.pathname.startsWith("/api/") || url.pathname.includes("supabase")) return;
 
-  // Never put workout media / large placeholders into the SW cache.
+  // Never put workout media into the SW cache (WebP, MP4 demos, audio).
+  // Browser/network fetch only — avoids stale images when a videoSrc exists.
   if (
     url.pathname.startsWith("/placeholders/") ||
     url.pathname.startsWith("/images/") ||

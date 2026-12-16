@@ -1,5 +1,6 @@
 /**
- * Advanced 7-session cycle — Fase B.2 exercise differentiation vs Intermediate.
+ * Advanced 7-session cycle — Fase B.3 (P0/P1 + batch foto 8 esercizi).
+ * Main blocks avoid Beginner fillers; warmup/cooldown stay accessible.
  * Status: pending professional validation (development preview).
  */
 
@@ -8,8 +9,8 @@ import { buildSlots } from "../buildSlots";
 
 const MAIN_VOLUME = {
   setsOverride: 3,
-  repsOverride: 12,
-  restSecOverride: 40,
+  repsOverride: 10,
+  restSecOverride: 45,
 } as const;
 
 export const ADVANCED_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
@@ -20,27 +21,26 @@ export const ADVANCED_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
   nameIt: "Total Body A · Avanzato",
   nameEn: "Total Body A · Advanced",
   focus: "total-body",
-  estimatedMinutes: { min: 35, max: 48 },
-  primaryMuscles: ["gambe", "glutei", "petto", "schiena", "spalle", "core", "polpacci"],
+  estimatedMinutes: { min: 32, max: 45 },
+  primaryMuscles: ["gambe", "glutei", "petto", "schiena", "spalle", "core"],
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-step-touch", "wu-shoulder-circles", "wu-hip-mobility", "wu-arm-mobility"],
     main: [
-      "ex-assisted-split-squat",
-      "ex-floor-pushup",
-      "ex-db-row",
-      "ex-single-leg-rdl-support",
-      "ex-glute-bridge",
-      "ex-lateral-raise",
-      "ex-db-curl",
-      "ex-standing-woodchop-light",
-      "ex-calf-raise-support",
+      "ex-bulgarian-split-squat-assist",
+      "ex-pike-pushup",
+      "ex-renegade-row-modified",
+      "ex-single-leg-rdl-free",
+      "ex-single-leg-hip-thrust",
+      "ex-arnold-press",
+      "ex-dead-bug-full",
     ],
     cooldown: ["cd-chest-open", "cd-quad-stretch", "cd-breathing"],
     mainDefaults: MAIN_VOLUME,
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Avanzato A: split squat, floor push-up, RDL monopodalico.",
+  notesForValidation:
+    "Avanzato A B.3: Bulgarian, pike, renegade modified, SL-RDL free, SL hip thrust, press seduta.",
 };
 
 export const ADVANCED_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
@@ -51,26 +51,25 @@ export const ADVANCED_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
   nameIt: "Gambe e glutei · Avanzato",
   nameEn: "Legs & glutes · Advanced",
   focus: "lower-body",
-  estimatedMinutes: { min: 32, max: 45 },
+  estimatedMinutes: { min: 30, max: 42 },
   primaryMuscles: ["gambe", "glutei", "polpacci", "core"],
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-hip-mobility", "wu-ankle-mobility", "wu-hinge-prep", "wu-step-touch"],
     main: [
-      "ex-assisted-split-squat",
-      "ex-single-leg-rdl-support",
-      "ex-single-leg-glute-bridge",
-      "ex-side-lying-abduction",
+      "ex-tempo-squat-bodyweight",
+      "ex-bulgarian-split-squat-assist",
+      "ex-single-leg-rdl-free",
+      "ex-single-leg-hip-thrust",
       "ex-reverse-lunge-support",
-      "ex-calf-raise-support",
+      "ex-glute-bridge-march",
       "ex-suitcase-hold",
-      "ex-sit-to-stand",
     ],
     cooldown: ["cd-quad-stretch", "cd-hamstring-hinge", "cd-figure-four", "cd-breathing"],
     mainDefaults: MAIN_VOLUME,
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Avanzato lower: split + RDL unilaterale + ponte unilaterale.",
+  notesForValidation: "Avanzato lower B.3: tempo squat, Bulgarian, SL-RDL free, SL hip thrust.",
 };
 
 export const ADVANCED_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
@@ -81,27 +80,25 @@ export const ADVANCED_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
   nameIt: "Upper Body · Avanzato",
   nameEn: "Upper body · Advanced",
   focus: "upper-body",
-  estimatedMinutes: { min: 30, max: 42 },
+  estimatedMinutes: { min: 28, max: 40 },
   primaryMuscles: ["petto", "schiena", "spalle", "bicipiti", "core"],
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-shoulder-circles", "wu-arm-mobility", "wu-step-touch"],
     main: [
-      "ex-floor-pushup",
-      "ex-db-row",
-      "ex-half-kneeling-db-press",
+      "ex-pike-pushup",
+      "ex-renegade-row-modified",
+      "ex-arnold-press",
+      "ex-pushup-tempo",
       "ex-tricep-kickback",
-      "ex-db-curl",
       "ex-lateral-raise",
-      "ex-scapular-retraction",
-      "ex-suitcase-hold",
-      "ex-standing-woodchop-light",
+      "ex-bird-dog-hold",
     ],
     cooldown: ["cd-chest-open", "cd-upper-trap-stretch", "cd-breathing"],
     mainDefaults: MAIN_VOLUME,
   }),
   recoveryDemand: "moderate",
   status: "pending_professional_validation",
-  notesForValidation: "Avanzato upper: floor push-up + half-kneeling press + kickback.",
+  notesForValidation: "Avanzato upper B.3: pike + renegade + press seduta.",
 };
 
 export const ADVANCED_SESSION_04_CORE_BALANCE: TrainingSessionTemplate = {
@@ -112,24 +109,23 @@ export const ADVANCED_SESSION_04_CORE_BALANCE: TrainingSessionTemplate = {
   nameIt: "Core e stabilità · Avanzato",
   nameEn: "Core & stability · Advanced",
   focus: "core-balance",
-  estimatedMinutes: { min: 26, max: 36 },
+  estimatedMinutes: { min: 24, max: 34 },
   primaryMuscles: ["core", "schiena", "glutei"],
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-hip-mobility", "wu-ankle-mobility", "wu-shoulder-circles"],
     main: [
       { exerciseId: "ex-dead-bug-full", setsOverride: 3, repsOverride: 10, restSecOverride: 35 },
-      { exerciseId: "ex-bird-dog", setsOverride: 3, repsOverride: 10, restSecOverride: 35 },
-      { exerciseId: "ex-side-plank-feet", setsOverride: 3, durationSecOverride: 25, restSecOverride: 35 },
+      { exerciseId: "ex-bird-dog-hold", setsOverride: 3, durationSecOverride: 25, restSecOverride: 35 },
+      { exerciseId: "ex-side-plank-hip-dip", setsOverride: 2, repsOverride: 8, restSecOverride: 35 },
       { exerciseId: "ex-pallof-press-hold", setsOverride: 3, durationSecOverride: 25, restSecOverride: 35 },
-      { exerciseId: "ex-single-leg-balance-support", setsOverride: 3, durationSecOverride: 40, restSecOverride: 30 },
-      { exerciseId: "ex-seated-posture-scapular", setsOverride: 2, repsOverride: 12, restSecOverride: 30 },
-      { exerciseId: "ex-pelvic-tilt", setsOverride: 2, repsOverride: 15, restSecOverride: 25 },
+      { exerciseId: "ex-single-leg-balance-reach", setsOverride: 2, durationSecOverride: 30, restSecOverride: 30 },
+      { exerciseId: "ex-suitcase-march-bodyweight", setsOverride: 2, repsOverride: 12, restSecOverride: 35 },
     ],
     cooldown: ["cd-gentle-spine-stretch", "cd-breathing"],
   }),
   recoveryDemand: "low",
   status: "pending_professional_validation",
-  notesForValidation: "Avanzato core: dead-bug full + side plank piedi + Pallof.",
+  notesForValidation: "Avanzato core B.3: side plank hip dip al posto della sola tenuta feet.",
 };
 
 export const ADVANCED_SESSION_05_TOTAL_BODY_B: TrainingSessionTemplate = {
@@ -140,27 +136,25 @@ export const ADVANCED_SESSION_05_TOTAL_BODY_B: TrainingSessionTemplate = {
   nameIt: "Total Body B · Avanzato",
   nameEn: "Total Body B · Advanced",
   focus: "total-body",
-  estimatedMinutes: { min: 35, max: 48 },
-  primaryMuscles: ["gambe", "glutei", "petto", "schiena", "spalle", "bicipiti", "core"],
+  estimatedMinutes: { min: 32, max: 45 },
+  primaryMuscles: ["gambe", "glutei", "petto", "schiena", "spalle", "core"],
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-step-touch", "wu-shoulder-circles", "wu-hip-mobility"],
     main: [
-      "ex-low-step-up",
-      "ex-single-leg-glute-bridge",
-      "ex-floor-pushup",
-      "ex-db-row",
-      "ex-half-kneeling-db-press",
-      "ex-lateral-raise",
-      "ex-db-curl",
-      "ex-bird-dog",
+      "ex-tempo-squat-bodyweight",
+      "ex-single-leg-hip-thrust",
+      "ex-pushup-tempo",
+      "ex-renegade-row-modified",
+      "ex-arnold-press",
       "ex-db-farmer-march",
+      "ex-dead-bug-full",
     ],
     cooldown: ["cd-chest-open", "cd-hamstring-hinge", "cd-breathing"],
     mainDefaults: MAIN_VOLUME,
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Total Body B avanzato: ponte unilaterale + farmer march.",
+  notesForValidation: "Total Body B avanzato B.3: tempo squat + SL hip thrust + renegade.",
 };
 
 export const ADVANCED_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
@@ -171,27 +165,25 @@ export const ADVANCED_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
   nameIt: "Forza funzionale · Avanzato",
   nameEn: "Functional strength · Advanced",
   focus: "functional-endurance",
-  estimatedMinutes: { min: 35, max: 48 },
+  estimatedMinutes: { min: 32, max: 45 },
   primaryMuscles: ["gambe", "glutei", "core", "schiena", "petto", "spalle"],
   slots: buildSlots({
     warmup: ["wu-march-place", "wu-hip-mobility", "wu-shoulder-circles", "wu-step-touch"],
     main: [
-      "ex-assisted-split-squat",
+      "ex-bulgarian-split-squat-assist",
       "ex-db-farmer-march",
-      "ex-floor-pushup",
-      "ex-single-leg-rdl-support",
+      "ex-pike-pushup",
+      "ex-single-leg-rdl-free",
       "ex-pallof-press-hold",
-      "ex-standing-woodchop-light",
-      "ex-glute-bridge",
+      "ex-side-plank-hip-dip",
       "ex-dead-bug-full",
-      "ex-calf-raise-support",
     ],
     cooldown: ["cd-quad-stretch", "cd-chest-open", "cd-breathing"],
-    mainDefaults: { setsOverride: 3, repsOverride: 12, restSecOverride: 35 },
+    mainDefaults: { setsOverride: 3, repsOverride: 10, restSecOverride: 40 },
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Funzionale avanzato: split, RDL unilaterale, Pallof, dead-bug full.",
+  notesForValidation: "Funzionale avanzato B.3: Bulgarian, pike, SL-RDL free, hip dip.",
 };
 
 export const ADVANCED_SESSION_07_MOBILITY: TrainingSessionTemplate = {
@@ -202,25 +194,25 @@ export const ADVANCED_SESSION_07_MOBILITY: TrainingSessionTemplate = {
   nameIt: "Mobilità attiva · Avanzato",
   nameEn: "Active mobility · Advanced",
   focus: "mobility-recovery",
-  estimatedMinutes: { min: 24, max: 34 },
+  estimatedMinutes: { min: 22, max: 32 },
   primaryMuscles: ["mobilita", "core"],
   slots: buildSlots({
     warmup: ["wu-neck-release", "wu-shoulder-circles", "wu-hip-mobility", "wu-ankle-mobility", "wu-step-touch"],
     main: [
-      { exerciseId: "ex-cat-cow", setsOverride: 2, durationSecOverride: 50, restSecOverride: 15 },
-      { exerciseId: "ex-thoracic-opener", setsOverride: 2, durationSecOverride: 45, restSecOverride: 15 },
+      { exerciseId: "ex-cat-cow", setsOverride: 2, durationSecOverride: 45, restSecOverride: 15 },
+      { exerciseId: "ex-thoracic-opener", setsOverride: 2, durationSecOverride: 40, restSecOverride: 15 },
       { exerciseId: "ex-thread-the-needle", setsOverride: 2, durationSecOverride: 45, restSecOverride: 15 },
-      { exerciseId: "ex-hip-flexor-stretch", setsOverride: 2, durationSecOverride: 45, restSecOverride: 15 },
+      { exerciseId: "ex-hip-flexor-stretch", setsOverride: 2, durationSecOverride: 40, restSecOverride: 15 },
       { exerciseId: "ex-90-90-hip", setsOverride: 2, durationSecOverride: 45, restSecOverride: 15 },
-      { exerciseId: "ex-world-greatest-modified", setsOverride: 2, durationSecOverride: 45, restSecOverride: 20 },
-      { exerciseId: "ex-soft-balance-sway", setsOverride: 2, durationSecOverride: 45, restSecOverride: 15 },
-      { exerciseId: "ex-single-leg-balance-support", setsOverride: 2, durationSecOverride: 30, restSecOverride: 15 },
+      { exerciseId: "ex-world-greatest-modified", setsOverride: 2, durationSecOverride: 40, restSecOverride: 20 },
+      { exerciseId: "ex-bird-dog-hold", setsOverride: 2, durationSecOverride: 25, restSecOverride: 20 },
+      { exerciseId: "ex-single-leg-balance-reach", setsOverride: 2, durationSecOverride: 30, restSecOverride: 15 },
     ],
     cooldown: ["cd-full-body-soft-stretch", "cd-breathing"],
   }),
   recoveryDemand: "low",
   status: "pending_professional_validation",
-  notesForValidation: "Mobilità avanzato: thread-the-needle + 90/90 + equilibrio soft.",
+  notesForValidation: "Mobilità avanzato: thread + 90/90 + bird-dog hold + reach.",
 };
 
 export const ADVANCED_SESSIONS: TrainingSessionTemplate[] = [

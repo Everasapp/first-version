@@ -16,6 +16,7 @@ import {
 import type { ReactNode } from "react";
 import { EveraAvatar } from "@/src/components/evera/EveraAvatar";
 import { EveraVoiceOrb } from "@/src/components/evera/EveraVoiceOrb";
+import { ExerciseDemoMedia } from "@/src/components/fitness/ExerciseDemoMedia";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
@@ -27,8 +28,10 @@ import {
   lateralityForItem,
 } from "@/src/fitness/session/sessionLaterality";
 import type { EquipmentId, SessionDifficultyRating } from "@/src/fitness/types";
+import { resolveExerciseVideoSrc } from "@/src/fitness/visuals";
 import { useEveraVoice } from "@/src/hooks/useEveraVoice";
 import { usePrefersReducedMotion } from "@/src/hooks/usePrefersReducedMotion";
+import { useUserProfile } from "@/src/hooks/useUserProfile";
 import { useWorkoutSession } from "@/src/fitness/session/useWorkoutSession";
 import { useEffect, useMemo, useState } from "react";
 
@@ -90,12 +93,32 @@ function InfoBlock({ title, children }: { title: string; children: React.ReactNo
 
 export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
   const session = useWorkoutSession();
+  const { profile } = useUserProfile();
   const { state, prefs, setPreferences } = useEveraVoice();
   const reduced = usePrefersReducedMotion();
   const [rating, setRating] = useState<SessionDifficultyRating | null>(null);
   const [problematic, setProblematic] = useState<string[]>([]);
   const [elapsedSec, setElapsedSec] = useState(0);
   const { live, current } = session;
+
+  const demoVideoSrc = useMemo(() => {
+    if (!current) return undefined;
+    return resolveExerciseVideoSrc(
+      current.definition.id,
+      profile?.level,
+      current.definition.videoSrc,
+    );
+  }, [current, profile?.level]);
+
+  const nextDemoVideoSrc = useMemo(() => {
+    const next = live.queue[live.exerciseIndex + 1];
+    if (!next) return undefined;
+    return resolveExerciseVideoSrc(
+      next.definition.id,
+      profile?.level,
+      next.definition.videoSrc,
+    );
+  }, [live.queue, live.exerciseIndex, profile?.level]);
 
   useEffect(() => {
     if (!live.startedAt || live.phase === "idle" || live.phase === "summary") return;
@@ -616,17 +639,14 @@ export function GuidedWorkoutSession({ onExit }: { onExit: () => void }) {
         <div className="space-y-4 pb-8">
           {current ? (
             <>
-              <div className="mx-auto w-full rounded-[1rem] border border-[var(--ef-border)] bg-[rgb(15_22_48)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  key={current.definition.imageKey}
-                  src={current.definition.imagePath}
+              <div className="relative mx-auto w-full overflow-hidden rounded-[1rem] border border-[var(--ef-border)] bg-[rgb(15_22_48)]">
+                <ExerciseDemoMedia
+                  imageSrc={current.definition.imagePath}
+                  imageKey={current.definition.imageKey}
+                  videoSrc={demoVideoSrc}
+                  nextVideoSrc={nextDemoVideoSrc}
                   alt={`Dimostrazione: ${current.definition.nameIt}`}
-                  className="block h-auto w-full object-contain object-center"
-                  loading="eager"
-                  decoding="async"
-                  fetchPriority="high"
-                  draggable={false}
+                  paused={live.paused}
                 />
               </div>
 

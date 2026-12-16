@@ -1,6 +1,9 @@
 /**
  * Fit a resolved session queue into the user's preferred minutes.
  * Includes warmup, main work (sets/reps/laterality), rests, transitions and cooldown.
+ *
+ * Prefer fewer main exercises with adequate volume (≥2 sets) over many exercises
+ * collapsed to a single set.
  */
 
 import {
@@ -15,6 +18,8 @@ const TOLERANCE_MIN = 1;
 const MIN_MAIN = 2;
 const MIN_WARMUP = 1;
 const MIN_COOLDOWN = 1;
+/** Prefer keeping at least this many sets before dropping an exercise. */
+const PROTECTED_SETS = 2;
 const MIN_SETS = 1;
 const MIN_REPS = 6;
 const MIN_HOLD_SEC = 20;
@@ -54,7 +59,6 @@ function nearestDurationChoice(minutes: number): PreferredSessionMinutes {
       bestDist = dist;
     }
   }
-  // Prefer not suggesting shorter than the true estimate when we failed to fit.
   if (best < minutes) {
     const up = SESSION_DURATION_CHOICES.find((choice) => choice >= minutes);
     if (up) return up;
@@ -62,20 +66,13 @@ function nearestDurationChoice(minutes: number): PreferredSessionMinutes {
   return best;
 }
 
-function reduceLastMainSets(queue: ResolvedExercise[]): boolean {
+/** Reduce sets only while they stay above `floor`. */
+function reduceMainSetsAbove(queue: ResolvedExercise[], floor: number): boolean {
   const mains = indexesOf(queue, "main");
   for (let i = mains.length - 1; i >= 0; i -= 1) {
     const idx = mains[i]!;
     const item = queue[idx]!;
-    if (item.sets > MIN_SETS + 1) {
-      queue[idx] = { ...item, sets: item.sets - 1 };
-      return true;
-    }
-  }
-  for (let i = mains.length - 1; i >= 0; i -= 1) {
-    const idx = mains[i]!;
-    const item = queue[idx]!;
-    if (item.sets > MIN_SETS) {
+    if (item.sets > floor) {
       queue[idx] = { ...item, sets: item.sets - 1 };
       return true;
     }
@@ -112,7 +109,6 @@ function reduceMainRepsOrHold(queue: ResolvedExercise[]): boolean {
 }
 
 function softenRests(queue: ResolvedExercise[]): boolean {
-  let changed = false;
   for (let i = 0; i < queue.length; i += 1) {
     const item = queue[i]!;
     if (item.block !== "main") continue;
@@ -121,11 +117,10 @@ function softenRests(queue: ResolvedExercise[]): boolean {
         ...item,
         restSec: Math.max(MIN_REST_SEC, item.restSec - 5),
       };
-      changed = true;
-      break;
+      return true;
     }
   }
-  return changed;
+  return false;
 }
 
 function trimAccessoryBlock(
@@ -186,14 +181,19 @@ export function fitQueueToPreferredMinutes(
   let guard = 0;
   while (
     estimateSessionDurationMin(next) > preferredMinutes + TOLERANCE_MIN &&
-    guard < 40
+    guard < 50
   ) {
     guard += 1;
-    if (reduceLastMainSets(next)) continue;
+    // 1) Trim optional warmup first.
+    if (trimAccessoryBlock(next, "warmup", MIN_WARMUP)) continue;
+    // 2) Soft-trim sets that are still above the protected floor.
+    if (reduceMainSetsAbove(next, PROTECTED_SETS)) continue;
+    // 3) Drop accessory main slots before collapsing volume to 1 set.
     if (removeLastMain(next)) continue;
+    // 4) Only then allow sets down to 1.
+    if (reduceMainSetsAbove(next, MIN_SETS)) continue;
     if (reduceMainRepsOrHold(next)) continue;
     if (softenRests(next)) continue;
-    if (trimAccessoryBlock(next, "warmup", MIN_WARMUP)) continue;
     if (trimAccessoryBlock(next, "cooldown", MIN_COOLDOWN)) continue;
     break;
   }

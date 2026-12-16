@@ -8,6 +8,7 @@ import {
   INTERMEDIATE_SESSIONS,
   planUpcomingWorkouts,
 } from "../index";
+// ADVANCED_SESSIONS used by B.3 difficulty guards
 import type { UserProfile } from "@/src/profile/types";
 import { expandWeekSchedule } from "@/src/profile/schedule";
 
@@ -157,5 +158,88 @@ describe("Intermediate / Advanced cycles", () => {
       .map((q) => q.sets);
     expect(avg(intermediateMainSets)).toBeGreaterThan(avg(beginnerMainSets));
     expect(intermediate.template.nameIt).not.toEqual(beginner.template.nameIt);
+  });
+
+  it("uses Advanced bodyweight progressions when dumbbells are missing", () => {
+    const resolved = resolveTrainingSession(
+      getSessionTemplateForLevel("advanced", 0),
+      adaptationContextFromProfile({
+        ...stubProfile("advanced", "40-49"),
+        preferredSessionMinutes: 45,
+        equipment: {
+          items: ["chair", "mat"],
+          dumbbellWeightsKg: [],
+          otherNote: "",
+        },
+      }),
+    );
+    const mainIds = resolved.queue
+      .filter((q) => q.block === "main")
+      .map((q) => q.definition.id);
+    expect(mainIds).toContain("ex-bulgarian-split-squat-assist");
+    expect(mainIds).toContain("ex-pike-pushup");
+    expect(mainIds).toContain("ex-single-leg-rdl-free");
+    expect(mainIds).toContain("ex-db-row-tempo-bw");
+    expect(mainIds).not.toContain("ex-db-row-bodyweight");
+    expect(mainIds).not.toContain("ex-sit-to-stand");
+    expect(mainIds).not.toContain("ex-wall-pushup");
+  });
+
+  it("uses bird-dog hold for Advanced Pallof when bands are missing", () => {
+    const resolved = resolveTrainingSession(
+      getSessionTemplateForLevel("advanced", 3),
+      adaptationContextFromProfile({
+        ...stubProfile("advanced", "40-49"),
+        preferredSessionMinutes: 45,
+        equipment: {
+          items: ["chair", "mat", "dumbbells"],
+          dumbbellWeightsKg: [4],
+          otherNote: "",
+        },
+      }),
+    );
+    const mainIds = resolved.queue
+      .filter((q) => q.block === "main")
+      .map((q) => q.definition.id);
+    expect(mainIds).not.toContain("ex-pallof-press-hold");
+    expect(mainIds).toContain("ex-bird-dog-hold");
+    expect(mainIds).not.toContain("ex-standing-woodchop-light");
+  });
+
+  it("keeps at least two main sets when fitting Advanced to 30 minutes", () => {
+    const resolved = resolveTrainingSession(
+      getSessionTemplateForLevel("advanced", 0),
+      adaptationContextFromProfile({
+        ...stubProfile("advanced", "30-39"),
+        preferredSessionMinutes: 30,
+        equipment: {
+          items: ["chair", "mat", "dumbbells", "bands"],
+          dumbbellWeightsKg: [4, 6],
+          otherNote: "",
+        },
+      }),
+    );
+    const main = resolved.queue.filter((q) => q.block === "main");
+    expect(main.length).toBeGreaterThanOrEqual(2);
+    const minSets = Math.min(...main.map((q) => q.sets));
+    // Prefer dropping exercises over collapsing everything to 1 set.
+    expect(minSets).toBeGreaterThanOrEqual(2);
+  });
+
+  it("does not put sit-to-stand or soft-balance in Advanced main templates", () => {
+    for (const template of ADVANCED_SESSIONS) {
+      const mainIds = template.slots
+        .filter((s) => s.block === "main")
+        .map((s) => s.exerciseId);
+      expect(mainIds).not.toContain("ex-sit-to-stand");
+      expect(mainIds).not.toContain("ex-chair-squat");
+      expect(mainIds).not.toContain("ex-wall-pushup");
+      expect(mainIds).not.toContain("ex-dead-bug-easy");
+      expect(mainIds).not.toContain("ex-side-plank-knees");
+      expect(mainIds).not.toContain("ex-soft-balance-sway");
+      expect(mainIds).not.toContain("ex-pelvic-tilt");
+      expect(mainIds).not.toContain("ex-seated-posture-scapular");
+      expect(mainIds).not.toContain("ex-single-leg-balance-support");
+    }
   });
 });

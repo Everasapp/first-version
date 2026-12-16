@@ -39,6 +39,62 @@ function pickLoadKg(
   return best;
 }
 
+/**
+ * Explicit Advanced (and selected Intermediate) bodyweight alternatives.
+ * Do not reuse `advancedVariantId` here — that field also means upward
+ * progressions (e.g. knee → floor) and must not drive equipment swaps.
+ */
+const EQUIPMENT_FALLBACK_BY_LEVEL: Record<
+  AdaptationContext["level"],
+  Record<string, string>
+> = {
+  beginner: {},
+  intermediate: {
+    "ex-db-farmer-march": "ex-suitcase-march-bodyweight",
+  },
+  advanced: {
+    "ex-db-row": "ex-db-row-tempo-bw",
+    "ex-db-curl": "ex-db-curl-tempo-bw",
+    "ex-lateral-raise": "ex-lateral-raise-pause-bw",
+    "ex-half-kneeling-db-press": "ex-pike-pushup",
+    "ex-arnold-press": "ex-pike-pushup",
+    "ex-tricep-kickback": "ex-pushup-tempo",
+    "ex-db-rdl-light": "ex-single-leg-rdl-free",
+    "ex-db-farmer-march": "ex-suitcase-march-bodyweight",
+    "ex-suitcase-hold": "ex-suitcase-hold-bodyweight",
+    "ex-pallof-press-hold": "ex-bird-dog-hold",
+    "ex-seated-overhead-press-light": "ex-pike-pushup",
+    "ex-renegade-row-modified": "ex-db-row-tempo-bw",
+  },
+};
+
+function resolveEquipmentFallback(
+  exerciseId: string,
+  context: AdaptationContext,
+  reason: "no_load" | "no_bands" | "low_impact",
+) {
+  const exercise = getCatalogExercise(exerciseId);
+  if (!exercise) return null;
+
+  if (reason === "low_impact") {
+    if (exercise.simplifiedVariantId) {
+      return getCatalogExercise(exercise.simplifiedVariantId);
+    }
+    return null;
+  }
+
+  const levelMap = EQUIPMENT_FALLBACK_BY_LEVEL[context.level] ?? {};
+  const levelFallbackId = levelMap[exerciseId];
+  if (levelFallbackId) {
+    const levelFallback = getCatalogExercise(levelFallbackId);
+    if (levelFallback) return levelFallback;
+  }
+
+  const fallbackId =
+    exercise.noEquipmentVariantId ?? exercise.simplifiedVariantId ?? null;
+  return fallbackId ? getCatalogExercise(fallbackId) : null;
+}
+
 function pickVariant(
   exerciseId: string,
   context: AdaptationContext,
@@ -57,38 +113,24 @@ function pickVariant(
 
   if (
     adjustments.loadScale <= 0 &&
-    exercise.simplifiedVariantId &&
     exercise.suggestedLoadKg
   ) {
-    exercise = getCatalogExercise(exercise.simplifiedVariantId) ?? exercise;
+    const fallback = resolveEquipmentFallback(exercise.id, context, "no_load");
+    if (fallback) exercise = fallback;
   }
 
-  // Pallof / band work: only if the user has elastici; otherwise linked fallback.
+  // Pallof / band work: only if the user has elastici.
   if (
     exercise.equipment.includes("bands") &&
-    !context.equipmentIds.includes("bands") &&
-    (exercise.noEquipmentVariantId || exercise.simplifiedVariantId)
+    !context.equipmentIds.includes("bands")
   ) {
-    const fallbackId =
-      exercise.noEquipmentVariantId ?? exercise.simplifiedVariantId ?? null;
-    if (fallbackId) {
-      exercise = getCatalogExercise(fallbackId) ?? exercise;
-    }
+    const fallback = resolveEquipmentFallback(exercise.id, context, "no_bands");
+    if (fallback) exercise = fallback;
   }
 
   if (adjustments.preferLowImpact && exercise.jointImpact === "high") {
-    if (exercise.simplifiedVariantId) {
-      exercise = getCatalogExercise(exercise.simplifiedVariantId) ?? exercise;
-    }
-  }
-
-  // No step-up without a safe alternative already linked via simplifiedVariantId.
-  if (
-    exercise.id === "ex-low-step-up" &&
-    !context.equipmentIds.includes("other") &&
-    exercise.simplifiedVariantId
-  ) {
-    // Keep step-up available; simplified kicks in only if user lacks step — handled as sit-to-stand when preferred.
+    const fallback = resolveEquipmentFallback(exercise.id, context, "low_impact");
+    if (fallback) exercise = fallback;
   }
 
   return exercise;

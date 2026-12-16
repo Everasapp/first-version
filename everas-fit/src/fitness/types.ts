@@ -65,6 +65,11 @@ export type ExerciseDefinition = {
   imageKey: ExerciseImageKey;
   /** Resolved path under /public (kept for convenience / future CMS). */
   imagePath: string;
+  /**
+   * Optional muted looping demo video under /public.
+   * UI may gate playback by level (e.g. Intermediate warmups only).
+   */
+  videoSrc?: string | null;
   visualCategory: ExerciseVisualCategory;
   bodyFocus: BodyFocus;
   phaseRole: ExercisePhaseRole;

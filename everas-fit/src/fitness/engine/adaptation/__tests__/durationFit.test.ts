@@ -46,4 +46,25 @@ describe("durationFit", () => {
     expect(resolved.durationFit.preferredMinutes).toBe(20);
     expect(resolved.durationFit.fitsPreferred).toBe(true);
   });
+
+  it("prefers fewer Advanced exercises over collapsing all mains to 1 set", () => {
+    const profile = finalizeProfile({
+      ...createEmptyProfileDraft(),
+      level: "advanced",
+      declaredLevel: "advanced",
+      preferredSessionMinutes: 30,
+      goals: ["strength"],
+      primaryGoal: "strength",
+      equipment: {
+        items: ["mat", "chair", "dumbbells", "bands"],
+        dumbbellWeightsKg: [4, 6],
+        otherNote: "",
+      },
+    });
+    const resolved = resolveNextSessionForProfile(profile);
+    expect(resolved.estimatedDurationMin).toBeLessThanOrEqual(31);
+    const main = resolved.queue.filter((item) => item.block === "main");
+    expect(main.length).toBeGreaterThanOrEqual(2);
+    expect(Math.min(...main.map((item) => item.sets))).toBeGreaterThanOrEqual(2);
+  });
 });
