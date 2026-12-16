@@ -229,6 +229,12 @@ export function useWorkoutSession() {
     unlockMetronomeAudio();
     unlockWorkoutMusic();
     syncWorkoutMusicFromPrefs(everaVoice.getPreferences());
+    // Re-assert speech unlock when a mid-session control is tapped (Salta, etc.).
+    try {
+      window.speechSynthesis?.resume();
+    } catch {
+      // ignore
+    }
   }, []);
 
   useEffect(() => {
@@ -1593,6 +1599,7 @@ export function useWorkoutSession() {
     resumeInterrupted,
     discardInterrupted,
     endAndSave,
+    unlockSessionAudio,
     startCountdown,
     confirmReps,
     togglePause,

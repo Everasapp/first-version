@@ -33,6 +33,7 @@ import {
   ensureWorkoutHistoryHydrated,
   subscribeFitnessStorage,
 } from "@/src/fitness/storage";
+import { unlockSessionAudioFromGesture } from "@/src/lib/audio/unlockSessionAudio";
 
 export function HomeDashboard() {
   const router = useRouter();
@@ -72,10 +73,13 @@ export function HomeDashboard() {
       finishPendingWorkout();
       refreshPendingWorkout();
     }
+    // Unlock speech/music in this tap so autoStart after navigation can speak.
+    unlockSessionAudioFromGesture();
     router.push("/allenamento?start=1");
   }, [hasPendingWorkout, refreshPendingWorkout, router]);
 
   const resumeWorkout = useCallback(() => {
+    unlockSessionAudioFromGesture();
     router.push("/allenamento?resume=1");
   }, [router]);
 
@@ -160,6 +164,7 @@ export function HomeDashboard() {
       }
       if (type === "EVERASFIT_REMINDER_START") {
         acceptReminder();
+        unlockSessionAudioFromGesture();
         router.push("/allenamento?start=1");
         return;
       }
@@ -333,6 +338,7 @@ export function HomeDashboard() {
         }}
         onAccept={() => {
           reminder.acceptReminder();
+          unlockSessionAudioFromGesture();
           router.push(
             hasPendingWorkout ? "/allenamento?resume=1" : "/allenamento?start=1",
           );

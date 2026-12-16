@@ -17,24 +17,54 @@ type ExerciseDemoMediaProps = {
   playback: DemoPlaybackState;
 };
 
+function isAbortError(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err != null &&
+    "name" in err &&
+    (err as { name?: string }).name === "AbortError"
+  );
+}
+
+/**
+ * Wait until a seek fully settles before any play() call.
+ * Avoids the early-resolve race (|Δt| < 0.05) that left demos paused after Via!
+ */
 function seekTo(el: HTMLVideoElement, time: number): Promise<void> {
   return new Promise((resolve) => {
-    const done = () => {
-      el.removeEventListener("seeked", done);
-      el.removeEventListener("loadeddata", done);
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      el.removeEventListener("seeked", onSeeked);
+      el.removeEventListener("loadeddata", onLoaded);
+      el.removeEventListener("error", onError);
       resolve();
     };
-    el.addEventListener("seeked", done);
-    el.addEventListener("loadeddata", done);
+    const onSeeked = () => finish();
+    const onLoaded = () => {
+      if (Math.abs(el.currentTime - time) < 0.04) finish();
+    };
+    const onError = () => finish();
+
+    el.addEventListener("seeked", onSeeked);
+    el.addEventListener("loadeddata", onLoaded);
+    el.addEventListener("error", onError);
+
     try {
+      // Already parked on the target with enough data — no seek event.
+      if (el.readyState >= 2 && Math.abs(el.currentTime - time) < 0.02) {
+        finish();
+        return;
+      }
       el.currentTime = time;
     } catch {
-      resolve();
+      finish();
+      return;
     }
-    // If already at target with data, seeked may not fire.
-    if (el.readyState >= 2 && Math.abs(el.currentTime - time) < 0.05) {
-      done();
-    }
+
+    // Safety: never hang the playback pipeline on a missing seeked event.
+    window.setTimeout(finish, 400);
   });
 }
 
@@ -54,6 +84,8 @@ export function ExerciseDemoMedia({
   const [failed, setFailed] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
   const wasPlayingRef = useRef(false);
+  const playbackRef = useRef(playback);
+  playbackRef.current = playback;
 
   useEffect(() => {
     setFailed(false);
@@ -65,19 +97,44 @@ export function ExerciseDemoMedia({
     const el = videoRef.current;
     if (!el || !videoSrc || failed) return;
     let cancelled = false;
+    // When leaving for a new "playing" intent, do not pause in cleanup —
+    // that AbortError race permanently stalled demos after Via!
+    const shouldPauseOnCleanup = playback !== "playing";
 
     const run = async () => {
       if (playback === "playing") {
-        if (!wasPlayingRef.current) {
+        el.muted = true;
+        // Serialize: seek must finish before play().
+        if (!wasPlayingRef.current || el.paused) {
           await seekTo(el, 0);
-          if (cancelled) return;
+          if (cancelled || playbackRef.current !== "playing") return;
         }
         try {
           await el.play();
-          if (cancelled) return;
+          if (cancelled || playbackRef.current !== "playing") return;
           wasPlayingRef.current = true;
           setFrameReady(true);
-        } catch {
+          // If a late seek/pause won the race, retry once while still in work.
+          if (el.paused && playbackRef.current === "playing") {
+            await el.play();
+            if (cancelled) return;
+          }
+        } catch (err) {
+          // Interrupted play from React effect churn — retry, don't kill the video.
+          if (cancelled || isAbortError(err)) {
+            if (!cancelled && playbackRef.current === "playing") {
+              try {
+                await el.play();
+                if (!cancelled) {
+                  wasPlayingRef.current = true;
+                  setFrameReady(true);
+                }
+              } catch {
+                // Keep the still frame; do not setFailed for transient aborts.
+              }
+            }
+            return;
+          }
           if (!cancelled) setFailed(true);
         }
         return;
@@ -96,21 +153,22 @@ export function ExerciseDemoMedia({
         return;
       }
 
-      if (el.readyState >= 2) {
-        setFrameReady(true);
-      } else {
+      // frozen: keep current frame if we already played; otherwise paint first frame.
+      if (el.readyState >= 2 && wasPlayingRef.current === false && el.currentTime < 0.05) {
         await seekTo(el, 0.001);
         if (cancelled) return;
         el.pause();
-        setFrameReady(true);
       }
+      setFrameReady(true);
     };
 
     void run();
 
     return () => {
       cancelled = true;
-      el.pause();
+      if (shouldPauseOnCleanup) {
+        el.pause();
+      }
     };
   }, [playback, videoSrc, failed, imageKey]);
 
@@ -151,14 +209,17 @@ export function ExerciseDemoMedia({
           onLoadedData={() => {
             const el = videoRef.current;
             if (!el) return;
-            if (playback !== "playing") {
-              try {
-                el.currentTime = 0.001;
-              } catch {
-                // ignore
-              }
-              el.pause();
+            // Never seek/pause while the work timer owns playback.
+            if (playbackRef.current === "playing") {
+              setFrameReady(true);
+              return;
             }
+            try {
+              if (el.currentTime < 0.0005) el.currentTime = 0.001;
+            } catch {
+              // ignore
+            }
+            el.pause();
             setFrameReady(true);
           }}
           onError={() => setFailed(true)}
