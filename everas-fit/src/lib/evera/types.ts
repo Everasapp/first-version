@@ -61,6 +61,8 @@ export type EveraVoiceSnapshot = {
 
 export type SpeakOptions = {
   rate?: number;
+  /** Called synchronously before each sequence part starts speaking. */
+  onPart?: (part: SpeakSequencePart, index: number) => void;
 };
 
 export type SpeakSequencePart = {

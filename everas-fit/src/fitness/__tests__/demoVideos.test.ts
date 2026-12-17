@@ -51,19 +51,18 @@ describe("exercise demo videos (all levels)", () => {
   it("maps warmups and bodyweight mains to mp4 assets", () => {
     for (const id of [...WARMUP_IDS, ...MAIN_BW_IDS]) {
       expect(EXERCISE_DEMO_VIDEO_BY_ID[id]).toMatch(/^\/videos\/exercises\/.+\.mp4$/);
-      expect(getExercise(id)).not.toBeNull();
+      const ex = getExercise(id);
+      expect(ex).not.toBeNull();
+      // Catalog videoSrc mirrors the map so GuidedWorkoutSession fallback stays aligned.
+      expect(ex?.videoSrc).toBe(EXERCISE_DEMO_VIDEO_BY_ID[id]);
     }
   });
 
-  it("resolves demos for beginner, intermediate, and advanced", () => {
+  it("resolves demos for beginner, intermediate, and advanced (level-agnostic)", () => {
     for (const level of ["beginner", "intermediate", "advanced"] as const) {
-      expect(resolveExerciseVideoSrc("wu-march-place", level)).toContain("warmup-march");
-      expect(resolveExerciseVideoSrc("ex-bodyweight-squat", level)).toContain(
-        "bodyweight-squat",
-      );
-      expect(resolveExerciseVideoSrc("ex-reverse-lunge-bodyweight", level)).toContain(
-        "reverse-lunge",
-      );
+      for (const id of [...WARMUP_IDS, ...MAIN_BW_IDS]) {
+        expect(resolveExerciseVideoSrc(id, level)).toBe(EXERCISE_DEMO_VIDEO_BY_ID[id]);
+      }
     }
   });
 

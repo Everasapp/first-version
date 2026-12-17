@@ -1,19 +1,61 @@
 import {
+  dualRemove,
   dualRemoveSync,
   dualWriteSync,
   hydrateFromIdbIfMissing,
+  idbDelete,
 } from "@/src/lib/persist/idb";
 import type { LiveSessionState, WorkoutSessionRecord } from "../types";
 import { readProgramSettings, upsertWorkoutSession } from "../storage";
 
 const LIVE_KEY = "everasfit-live-session-v1";
+/** Prevents hydrateFromIdbIfMissing from resurrecting a just-discarded live session. */
+const LIVE_DISCARD_TOMBSTONE = "everasfit-live-discarded-at";
+const LIVE_DISCARD_GUARD_MS = 120_000;
 
 let hydrateStarted = false;
+
+function markLiveDiscarded(): void {
+  try {
+    sessionStorage.setItem(LIVE_DISCARD_TOMBSTONE, String(Date.now()));
+  } catch {
+    // ignore
+  }
+}
+
+function clearLiveDiscardTombstone(): void {
+  try {
+    sessionStorage.removeItem(LIVE_DISCARD_TOMBSTONE);
+  } catch {
+    // ignore
+  }
+}
+
+function wasLiveRecentlyDiscarded(): boolean {
+  try {
+    const at = Number(sessionStorage.getItem(LIVE_DISCARD_TOMBSTONE) || 0);
+    return Number.isFinite(at) && at > 0 && Date.now() - at < LIVE_DISCARD_GUARD_MS;
+  } catch {
+    return false;
+  }
+}
 
 export function ensureWorkoutLiveHydrated(): void {
   if (typeof window === "undefined" || hydrateStarted) return;
   hydrateStarted = true;
-  void hydrateFromIdbIfMissing(LIVE_KEY);
+  void (async () => {
+    try {
+      const lsEmpty = !window.localStorage.getItem(LIVE_KEY);
+      if (lsEmpty && wasLiveRecentlyDiscarded()) {
+        // Discard cleared LS before IDB delete finished — never restore zombies.
+        await idbDelete(LIVE_KEY);
+        return;
+      }
+    } catch {
+      // ignore
+    }
+    await hydrateFromIdbIfMissing(LIVE_KEY);
+  })();
 }
 
 export function saveLiveSessionSnapshot(state: LiveSessionState): void {
@@ -26,6 +68,7 @@ export function saveLiveSessionSnapshot(state: LiveSessionState): void {
     clearLiveSessionSnapshot();
     return;
   }
+  clearLiveDiscardTombstone();
   dualWriteSync(LIVE_KEY, JSON.stringify(state));
   // Progressive durable history (same id) so calendar survives browser close.
   const partial = progressiveWorkoutFromLive(state);
@@ -63,7 +106,17 @@ export function readLiveSessionSnapshot(): LiveSessionState | null {
 
 export function clearLiveSessionSnapshot(): void {
   if (typeof window === "undefined") return;
+  markLiveDiscarded();
+  hydrateStarted = false;
   dualRemoveSync(LIVE_KEY);
+}
+
+/** Awaited clear so Inizia allenamento cannot race IDB rehydrate. */
+export async function clearLiveSessionSnapshotAsync(): Promise<void> {
+  if (typeof window === "undefined") return;
+  markLiveDiscarded();
+  hydrateStarted = false;
+  await dualRemove(LIVE_KEY);
 }
 
 export function progressiveWorkoutFromLive(

@@ -99,6 +99,17 @@ export function dualRemoveSync(lsKey: string): void {
   void idbDelete(lsKey);
 }
 
+/** Same as dualRemoveSync but awaits IndexedDB so hydrate cannot race-restore. */
+export async function dualRemove(lsKey: string): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(lsKey);
+  } catch {
+    // ignore
+  }
+  await idbDelete(lsKey);
+}
+
 /** Prefer localStorage (sync); hydrate from IDB if LS empty. */
 export async function hydrateFromIdbIfMissing(lsKey: string): Promise<string | null> {
   if (typeof window === "undefined") return null;

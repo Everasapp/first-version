@@ -5,11 +5,16 @@
 
 import {
   clearLiveSessionSnapshot,
+  clearLiveSessionSnapshotAsync,
   readLiveSessionSnapshot,
 } from "@/src/fitness/session/livePersistence";
-import { upsertWorkoutSession } from "@/src/fitness/storage";
+import {
+  readProgramSettings,
+  readWorkoutHistory,
+  replaceWorkoutHistory,
+  upsertWorkoutSession,
+} from "@/src/fitness/storage";
 import type { LiveSessionState, WorkoutSessionRecord } from "@/src/fitness/types";
-import { readProgramSettings } from "@/src/fitness/storage";
 import { readUserProfile, writeUserProfile } from "@/src/profile/storage";
 import {
   clearLiveWalkSnapshot,
@@ -19,6 +24,25 @@ import {
 } from "@/src/walk/storage";
 import type { WalkSessionRecord } from "@/src/walk/types";
 import { formatDuration } from "@/src/walk/estimates";
+
+/** Incomplete / resume-eligible history rows (legacy missing status = completed). */
+export function isIncompleteWorkoutRecord(
+  record: Pick<WorkoutSessionRecord, "status" | "completionPercent"> | null | undefined,
+): boolean {
+  if (!record) return false;
+  const status = record.status;
+  if (status === "partial" || status === "in_progress") return true;
+  if (status === "completed" || status == null) return false;
+  return (
+    typeof record.completionPercent === "number" && record.completionPercent < 100
+  );
+}
+
+export function countIncompleteWorkouts(
+  history: WorkoutSessionRecord[] = readWorkoutHistory(),
+): number {
+  return history.filter(isIncompleteWorkoutRecord).length;
+}
 
 export type PendingActivity =
   | {
@@ -138,4 +162,137 @@ export function finishPendingWorkout(): WorkoutSessionRecord | null {
     writeUserProfile({ ...profile, interruptedSession: null });
   }
   return record;
+}
+
+/**
+ * Drop an interrupted workout without saving a partial history row.
+ * Used when the user explicitly chooses «Inizia nuovo allenamento».
+ */
+export function discardPendingWorkout(): void {
+  if (typeof window === "undefined") return;
+  clearLiveSessionSnapshot();
+  const profile = readUserProfile();
+  if (profile?.interruptedSession) {
+    writeUserProfile({ ...profile, interruptedSession: null });
+  }
+}
+
+export type DiscardIncompleteResult = {
+  hadLive: boolean;
+  removedIds: string[];
+  keptCount: number;
+};
+
+/**
+ * Local wipe of resume state: live snapshot + interrupted pointer + all
+ * incomplete history rows (IndexedDB/localStorage via dual-write helpers).
+ */
+export function discardAllIncompleteWorkouts(): DiscardIncompleteResult {
+  if (typeof window === "undefined") {
+    return { hadLive: false, removedIds: [], keptCount: 0 };
+  }
+
+  const hadLive = readLiveSessionSnapshot() != null;
+  clearLiveSessionSnapshot();
+
+  const profile = readUserProfile();
+  if (profile?.interruptedSession) {
+    writeUserProfile({ ...profile, interruptedSession: null });
+  }
+
+  const history = readWorkoutHistory();
+  const removedIds: string[] = [];
+  const kept: WorkoutSessionRecord[] = [];
+  for (const row of history) {
+    if (isIncompleteWorkoutRecord(row)) {
+      removedIds.push(row.id);
+    } else {
+      kept.push(row);
+    }
+  }
+  if (removedIds.length > 0 || history.length !== kept.length) {
+    replaceWorkoutHistory(kept);
+  }
+
+  return { hadLive, removedIds, keptCount: kept.length };
+}
+
+/** Awaited local wipe — use before navigating to a fresh session start. */
+export async function discardAllIncompleteWorkoutsAsync(): Promise<DiscardIncompleteResult> {
+  if (typeof window === "undefined") {
+    return { hadLive: false, removedIds: [], keptCount: 0 };
+  }
+  const hadLive = readLiveSessionSnapshot() != null;
+  await clearLiveSessionSnapshotAsync();
+
+  const profile = readUserProfile();
+  if (profile?.interruptedSession) {
+    writeUserProfile({ ...profile, interruptedSession: null });
+  }
+
+  const history = readWorkoutHistory();
+  const removedIds: string[] = [];
+  const kept: WorkoutSessionRecord[] = [];
+  for (const row of history) {
+    if (isIncompleteWorkoutRecord(row)) {
+      removedIds.push(row.id);
+    } else {
+      kept.push(row);
+    }
+  }
+  if (removedIds.length > 0 || history.length !== kept.length) {
+    replaceWorkoutHistory(kept);
+  }
+
+  return { hadLive, removedIds, keptCount: kept.length };
+}
+
+/**
+ * Local wipe + authenticated server clear (D1 user_sync).
+ * Local always succeeds; remote may be skipped when offline / logged out.
+ */
+export async function discardAllIncompleteWorkoutsEverywhere(): Promise<
+  DiscardIncompleteResult & {
+    remoteOk: boolean | null;
+    remoteRemoved: number;
+    remoteError?: string;
+  }
+> {
+  const local = await discardAllIncompleteWorkoutsAsync();
+  try {
+    const res = await fetch("/api/sync/clear-incomplete", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirm: "CLEAR_INCOMPLETE" }),
+    });
+    if (res.status === 401) {
+      return { ...local, remoteOk: null, remoteRemoved: 0 };
+    }
+    const body = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      removedCount?: number;
+      error?: string;
+    } | null;
+    if (!res.ok || !body?.ok) {
+      return {
+        ...local,
+        remoteOk: false,
+        remoteRemoved: 0,
+        remoteError: body?.error || "Pulizia remota non riuscita.",
+      };
+    }
+    return {
+      ...local,
+      remoteOk: true,
+      remoteRemoved: typeof body.removedCount === "number" ? body.removedCount : 0,
+    };
+  } catch (err) {
+    return {
+      ...local,
+      remoteOk: false,
+      remoteRemoved: 0,
+      remoteError: err instanceof Error ? err.message : "Rete non disponibile.",
+    };
+  }
 }

@@ -198,3 +198,74 @@ export async function mergeAndSaveSync(
 function newerStamp(a: string, b: string): string {
   return (Date.parse(a) || 0) >= (Date.parse(b) || 0) ? a : b;
 }
+
+function isIncompleteWorkoutRow(row: unknown): boolean {
+  if (!row || typeof row !== "object") return false;
+  const record = row as { status?: unknown; completionPercent?: unknown; id?: unknown };
+  const status = record.status;
+  if (status === "partial" || status === "in_progress") return true;
+  if (status === "completed" || status == null) return false;
+  return (
+    typeof record.completionPercent === "number" && record.completionPercent < 100
+  );
+}
+
+/**
+ * Force-remove incomplete workout history + live resume pointers for a user.
+ * Needed because sync merge keeps remote incompletes by id (cannot delete via push alone).
+ */
+export async function clearIncompleteWorkouts(
+  db: D1,
+  userId: string,
+): Promise<{ removedCount: number; keptCount: number; revision: number }> {
+  const row = await ensureUserSyncRow(db, userId);
+  const now = new Date().toISOString();
+  const historyRaw = safeJson(row.workout_history_json, []);
+  const history = Array.isArray(historyRaw) ? historyRaw : [];
+  const kept: unknown[] = [];
+  let removedCount = 0;
+  for (const item of history) {
+    if (isIncompleteWorkoutRow(item)) {
+      removedCount += 1;
+    } else {
+      kept.push(item);
+    }
+  }
+
+  const profileRaw = safeJson(row.profile_json, {});
+  const profile =
+    profileRaw && typeof profileRaw === "object"
+      ? {
+          ...(profileRaw as Record<string, unknown>),
+          interruptedSession: null,
+          updatedAt: now,
+        }
+      : { interruptedSession: null, updatedAt: now };
+
+  const livePointers = { interruptedSession: null };
+  const revision = row.revision + 1;
+
+  await db
+    .prepare(
+      `UPDATE user_sync SET
+         profile_json = ?1, profile_updated_at = ?2,
+         workout_history_json = ?3, workout_history_updated_at = ?4,
+         live_pointers_json = ?5, live_pointers_updated_at = ?6,
+         revision = ?7, updated_at = ?8
+       WHERE user_id = ?9`,
+    )
+    .bind(
+      stringifyCapped(profile, 200_000),
+      now,
+      stringifyCapped(kept, 1_500_000),
+      now,
+      stringifyCapped(livePointers, 100_000),
+      now,
+      revision,
+      now,
+      userId,
+    )
+    .run();
+
+  return { removedCount, keptCount: kept.length, revision };
+}

@@ -25,7 +25,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [forceInstall, setForceInstall] = useState(false);
   const pathname = usePathname();
 
+  // Stop Evera when leaving workout routes. Do NOT stop on entry to
+  // /allenamento: GuidedWorkoutSession autoStart speakSequence (title→3-2-1→Via)
+  // runs in the same commit as this pathname change, and child effects fire
+  // before parent — a stop() here was aborting the open cue (only Home "." survived).
   useEffect(() => {
+    if (
+      pathname === "/allenamento" ||
+      pathname.startsWith("/allenamento/")
+    ) {
+      return;
+    }
     everaVoice.stop();
   }, [pathname]);
 

@@ -100,6 +100,8 @@ export function GuidedWorkoutSession({
   const [elapsedSec, setElapsedSec] = useState(0);
   const { live, current } = session;
   const resumeBooted = useRef(false);
+  /** One-shot autoStart — survives Strict Mode effect re-run on the same mount. */
+  const startBooted = useRef(false);
 
   const demoVideoSrc = useMemo(() => {
     if (!current) return undefined;
@@ -125,17 +127,14 @@ export function GuidedWorkoutSession({
     [live.phase, live.paused],
   );
 
+  // Active work time only — never wall-clock from startedAt (that looked like a resume).
   useEffect(() => {
-    if (!live.startedAt || live.phase === "idle" || live.phase === "summary") return;
-    const tickElapsed = () => {
-      const start = Date.parse(live.startedAt!);
-      if (!Number.isFinite(start)) return;
-      setElapsedSec(Math.max(0, Math.floor((Date.now() - start) / 1000)));
-    };
-    tickElapsed();
-    const id = window.setInterval(tickElapsed, 1000);
-    return () => window.clearInterval(id);
-  }, [live.startedAt, live.phase, live.paused]);
+    if (!live.startedAt || live.phase === "idle" || live.phase === "summary") {
+      setElapsedSec(0);
+      return;
+    }
+    setElapsedSec(Math.max(0, live.activeElapsedSec || 0));
+  }, [live.startedAt, live.phase, live.activeElapsedSec]);
 
   // Legacy: if a session somehow lands on prep, advance immediately (screen removed).
   useEffect(() => {
@@ -144,9 +143,9 @@ export function GuidedWorkoutSession({
     }
   }, [live.phase, session.confirmReadyStart]);
 
-  // Home deep-link: unlock + prime title happen on the Home tap; here we only boot.
-  // Gate on live.phase === "idle": session cleanup aborts orphans and resets to idle
-  // so Strict Mode can re-boot once without stacking two voice chains.
+  // Home deep-link: unlock on the Home tap; here we boot the guided session once.
+  // startBooted prevents a second preparePreferredSession during Strict Mode’s
+  // effect re-run (which previously chopped the first-exercise title).
   useEffect(() => {
     if (autoResume) {
       if (resumeBooted.current) return;
@@ -158,14 +157,18 @@ export function GuidedWorkoutSession({
       }
       return;
     }
-    if (autoStart && live.phase === "idle") {
-      session.preparePreferredSession();
-    }
+    if (!autoStart || startBooted.current) return;
+    if (live.phase !== "idle") return;
+    startBooted.current = true;
+    // Drop zombie live rows, then boot title→3-2-1→Via (openExercise skips stop on #0).
+    session.discardInterrupted();
+    session.preparePreferredSession();
   }, [
     autoStart,
     autoResume,
     live.phase,
     session.hasInterrupted,
+    session.discardInterrupted,
     session.preparePreferredSession,
     session.resumeInterrupted,
   ]);

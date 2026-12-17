@@ -25,15 +25,21 @@ import { readLevelChangeSuggestion } from "@/src/fitness/levelSuggestion";
 import { needsProfileEnrichment } from "@/src/profile/completeness";
 import { goalLabels, levelLabel } from "@/src/profile/labels";
 import {
-  finishPendingWorkout,
+  countIncompleteWorkouts,
+  discardAllIncompleteWorkoutsEverywhere,
+  discardPendingWorkout,
   readPendingActivities,
 } from "@/src/lib/persist/interruptedSessions";
-import { ensureWorkoutLiveHydrated } from "@/src/fitness/session/livePersistence";
+import {
+  clearLiveSessionSnapshotAsync,
+  ensureWorkoutLiveHydrated,
+} from "@/src/fitness/session/livePersistence";
 import {
   ensureWorkoutHistoryHydrated,
   subscribeFitnessStorage,
 } from "@/src/fitness/storage";
 import { unlockSessionAudioFromGesture } from "@/src/lib/audio/unlockSessionAudio";
+import { everaVoice } from "@/src/lib/evera/voice-service";
 
 export function HomeDashboard() {
   const router = useRouter();
@@ -42,6 +48,14 @@ export function HomeDashboard() {
   const { profile } = useUserProfile();
   const [forceKind, setForceKind] = useState<"workout" | "rest" | null>(null);
   const [hasPendingWorkout, setHasPendingWorkout] = useState(false);
+  const [discardingIncomplete, setDiscardingIncomplete] = useState(false);
+  const [discardToast, setDiscardToast] = useState<string | null>(null);
+
+  const incompleteHistoryCount = useMemo(
+    () => countIncompleteWorkouts(history),
+    [history],
+  );
+  const canDiscardIncomplete = hasPendingWorkout || incompleteHistoryCount > 0;
 
   const refreshPendingWorkout = useCallback(() => {
     ensureWorkoutHistoryHydrated();
@@ -65,25 +79,47 @@ export function HomeDashboard() {
   }, [refreshPendingWorkout]);
 
   const startWarmup = useCallback(() => {
-    if (hasPendingWorkout) {
-      const ok = window.confirm(
-        "Hai un allenamento in sospeso. Vuoi salvarlo e iniziare un nuovo allenamento?",
-      );
-      if (!ok) return;
-      finishPendingWorkout();
+    // Explicit «Inizia nuovo» / «Inizia allenamento» — never prompt to resume.
+    // Await IDB clear so hydrate cannot resurrect a discarded live snapshot.
+    void (async () => {
+      discardPendingWorkout();
+      await clearLiveSessionSnapshotAsync();
       refreshPendingWorkout();
-    }
-    // Unlock speech/music on this tap only — do NOT prime the exercise title here.
-    // Priming made openExercise skipTitle on the first move, so users heard
-    // tre-due-uno-via without the name; the session owns title→countdown→Via.
-    unlockSessionAudioFromGesture();
-    router.push("/allenamento?start=1");
-  }, [hasPendingWorkout, refreshPendingWorkout, router]);
+      // Guided session needs voice on; a prior mute left the whole cue chain silent.
+      if (!everaVoice.getPreferences().voiceEnabled) {
+        everaVoice.setPreferences({ voiceEnabled: true });
+      }
+      // Unlock speech/music on this tap only — do NOT prime the exercise title here.
+      unlockSessionAudioFromGesture();
+      router.push("/allenamento?start=1");
+    })();
+  }, [refreshPendingWorkout, router]);
 
   const resumeWorkout = useCallback(() => {
     unlockSessionAudioFromGesture();
     router.push("/allenamento?resume=1");
   }, [router]);
+
+  const discardIncompleteSessions = useCallback(async () => {
+    if (discardingIncomplete) return;
+    const confirmed = window.confirm(
+      "Eliminare tutte le sessioni di allenamento incomplete? Non potrai riprenderle. Le sessioni completate restano nello storico.",
+    );
+    if (!confirmed) return;
+    setDiscardingIncomplete(true);
+    try {
+      const result = await discardAllIncompleteWorkoutsEverywhere();
+      refreshPendingWorkout();
+      const removed = result.removedIds.length + (result.hadLive ? 1 : 0);
+      if (removed === 0 && !result.remoteRemoved) {
+        setDiscardToast("Nessuna sessione incompleta da eliminare.");
+      } else {
+        setDiscardToast("Sessioni incomplete eliminate.");
+      }
+    } finally {
+      setDiscardingIncomplete(false);
+    }
+  }, [discardingIncomplete, refreshPendingWorkout]);
 
   const baseline = useMemo(
     () => buildFitnessDashboard(settings, history, now, profile),
@@ -223,47 +259,64 @@ export function HomeDashboard() {
   );
 
   const activityChoices = (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-      {hasPendingWorkout ? (
-        <>
+    <div className="space-y-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {hasPendingWorkout ? (
+          <>
+            <Button
+              size="lg"
+              variant="primary"
+              className="w-full justify-center"
+              onClick={resumeWorkout}
+            >
+              <Dumbbell className="size-5" aria-hidden />
+              Riprendi allenamento
+            </Button>
+            <Button
+              size="lg"
+              variant="secondary"
+              className="w-full justify-center"
+              onClick={startWarmup}
+            >
+              Inizia nuovo allenamento
+            </Button>
+          </>
+        ) : (
           <Button
             size="lg"
             variant="primary"
-            className="w-full justify-center"
-            onClick={resumeWorkout}
-          >
-            <Dumbbell className="size-5" aria-hidden />
-            Riprendi allenamento
-          </Button>
-          <Button
-            size="lg"
-            variant="secondary"
-            className="w-full justify-center"
+            className="w-full justify-center sm:col-span-1"
             onClick={startWarmup}
           >
-            Inizia nuovo allenamento
+            <Dumbbell className="size-5" aria-hidden />
+            Inizia allenamento
           </Button>
-        </>
-      ) : (
+        )}
         <Button
           size="lg"
-          variant="primary"
-          className="w-full justify-center sm:col-span-1"
-          onClick={startWarmup}
+          variant="primaryInverse"
+          className="w-full justify-center"
+          onClick={() => router.push("/camminata")}
         >
-          <Dumbbell className="size-5" aria-hidden />
-          Inizia allenamento
+          <Footprints className="size-5" aria-hidden />
+          Inizia camminata
         </Button>
-      )}
-      <Button
-        size="lg"
-        variant="primaryInverse"
-        className="w-full justify-center"
-        onClick={() => router.push("/camminata")}
-      >
-        <Footprints className="size-5" aria-hidden />
-        Inizia camminata
-      </Button>
+      </div>
+      {canDiscardIncomplete ? (
+        <Button
+          size="md"
+          variant="danger"
+          className="w-full justify-center"
+          disabled={discardingIncomplete}
+          onClick={() => {
+            void discardIncompleteSessions();
+          }}
+        >
+          {discardingIncomplete
+            ? "Eliminazione…"
+            : "Elimina sessioni incomplete"}
+        </Button>
+      ) : null}
     </div>
   );
 
@@ -407,6 +460,19 @@ export function HomeDashboard() {
       ) : null}
 
       <EveraAssistant variant="compact" message={data.motivationalMessage} />
+
+      {discardToast ? (
+        <Toast tone="success">
+          {discardToast}
+          <button
+            type="button"
+            className="ml-2 underline"
+            onClick={() => setDiscardToast(null)}
+          >
+            Chiudi
+          </button>
+        </Toast>
+      ) : null}
 
       <Toast tone="info">
         {hasProfile

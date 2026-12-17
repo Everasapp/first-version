@@ -93,6 +93,32 @@ function createEmptyLive(): LiveSessionState {
   };
 }
 
+/**
+ * Thin rebind for in-flight speakSequence callbacks after Strict Mode remount.
+ * Not a cue chain — just the current React setters.
+ */
+const sessionRuntime: {
+  flowGenRef: { current: number } | null;
+  liveRef: { current: LiveSessionState } | null;
+  setLive: ((updater: LiveSessionState | ((prev: LiveSessionState) => LiveSessionState)) => void) | null;
+  beginActiveWork: (() => void) | null;
+  tick: ((accent?: boolean) => void) | null;
+} = {
+  flowGenRef: null,
+  liveRef: null,
+  setLive: null,
+  beginActiveWork: null,
+  tick: null,
+};
+
+/** Single-flight title→3-2-1→Via (survives Strict Mode remount). */
+let exerciseOpenInFlight: Promise<void> | null = null;
+/** Prevents prepareSession from flush-killing an in-flight first open. */
+let sessionPrepareInFlight = false;
+/** Rehydrate remounted hook while first open is still speaking. */
+let lastPreparedState: LiveSessionState | null = null;
+let lastPreparedWeek = 1;
+
 function currentExercise(state: LiveSessionState) {
   return state.queue[state.exerciseIndex] ?? null;
 }
@@ -208,11 +234,16 @@ export function useWorkoutSession() {
   const cancelFlow = useCallback(() => {
     flowGenRef.current += 1;
     clearTimers();
+    exerciseOpenInFlight = null;
+    sessionPrepareInFlight = false;
+    lastPreparedState = null;
+    lastPreparedWeek = 1;
+    everaVoice.flushQueue({ forceCancel: true });
     stopRef.current();
   }, [clearTimers]);
 
   const resetVoiceForNextSegment = useCallback(() => {
-    everaVoice.resetEngine();
+    everaVoice.flushQueue({ forceCancel: false });
     holdCueRef.current = { sideChangeSpoken: false, endCounted: new Set() };
     repBeatRef.current = 0;
   }, []);
@@ -254,17 +285,14 @@ export function useWorkoutSession() {
     weekRef.current = week;
   }, [week]);
 
-  // Abort orphan async on unmount / Strict Mode re-run and reset to idle so
-  // Home autoStart can boot exactly one surviving chain (re-speak title if the
-  // gesture prime was already consumed by the aborted first boot).
+  // Clear timers only. Do NOT cancelFlow / reset idle here: React Strict Mode
+  // runs effect → cleanup → effect on the same instance; aborting mid-title
+  // made the surviving boot sound like 3-2-1 without the exercise name.
   useEffect(
     () => () => {
-      cancelFlow();
-      const empty = createEmptyLive();
-      liveRef.current = empty;
-      setLive(empty);
+      clearTimers();
     },
-    [cancelFlow],
+    [clearTimers],
   );
 
   useEffect(() => {
@@ -285,7 +313,14 @@ export function useWorkoutSession() {
     }
     const accumulate = () => {
       const state = liveRef.current;
-      if (state.paused || document.visibilityState === "hidden") {
+      // Only count work time — intro/countdown silence must not advance the timer.
+      const isActiveWork =
+        state.phase === "active_hold" || state.phase === "active_reps";
+      if (
+        !isActiveWork ||
+        state.paused ||
+        document.visibilityState === "hidden"
+      ) {
         if (state.lastActiveTickAt != null) {
           setLive((prev) => ({ ...prev, lastActiveTickAt: null }));
         }
@@ -553,21 +588,29 @@ export function useWorkoutSession() {
   );
 
   const beginActiveWork = useCallback(() => {
-    const item = currentExercise(liveRef.current);
+    const item = currentExercise(
+      sessionRuntime.liveRef?.current ?? liveRef.current,
+    );
     if (!item) return;
     unlockSessionAudio();
     const lat = lateralityForItem(item);
     const continuous = isContinuousUnilateralHold(lat.protocol, item);
     const sideHint =
       lat.protocol === "unilateral_sequential"
-        ? currentSideHint(continuous ? 0 : liveRef.current.sideIndex, lat)
+        ? currentSideHint(
+            continuous
+              ? 0
+              : (sessionRuntime.liveRef?.current ?? liveRef.current).sideIndex,
+            lat,
+          )
         : "";
     holdCueRef.current = { sideChangeSpoken: false, endCounted: new Set() };
     startWorkoutMusic();
+    const apply = sessionRuntime.setLive ?? setLive;
     if (item.durationSec && !item.reps) {
       const perSide = item.durationSec;
       const total = continuous ? perSide * 2 : perSide;
-      setLive((prev) => ({
+      apply((prev) => ({
         ...prev,
         phase: "active_hold",
         sideIndex: continuous ? 0 : prev.sideIndex,
@@ -580,7 +623,7 @@ export function useWorkoutSession() {
       }));
     } else {
       repBeatRef.current = 0;
-      setLive((prev) => ({
+      apply((prev) => ({
         ...prev,
         phase: "active_reps",
         holdPerSideSec: 0,
@@ -591,8 +634,8 @@ export function useWorkoutSession() {
   }, [unlockSessionAudio]);
 
   /**
-   * Single voice segment for an exercise open: [title] → tre → due → uno → Via!
-   * Demo stays on poster through title+countdown; beginActiveWork() at Via starts video.
+   * Atomic: [title] → tre → due → uno → Via! → music/beat via beginActiveWork.
+   * No cue chain / epoch — one speakSequence under one voice generation.
    */
   const startCountdown = useCallback(
     async (
@@ -602,63 +645,113 @@ export function useWorkoutSession() {
     ) => {
       const gen = expectedGen ?? ++flowGenRef.current;
       clearTimers();
-      if (liveRef.current.paused) return;
-      if (gen !== flowGenRef.current) return;
+
+      const liveNow = () => sessionRuntime.liveRef?.current ?? liveRef.current;
+      const flowNow = () =>
+        sessionRuntime.flowGenRef?.current ?? flowGenRef.current;
+      const alive = () => gen === flowNow() && !liveNow().paused;
+
+      if (!alive()) return;
+
       unlockSessionAudio();
+      const prefs = everaVoice.getPreferences();
+      if (!prefs.voiceEnabled) everaVoice.setPreferences({ voiceEnabled: true });
+      if (!prefs.metronomeEnabled) {
+        everaVoice.setPreferences({ metronomeEnabled: true });
+      }
+      if (!prefs.musicEnabled) everaVoice.setPreferences({ musicEnabled: true });
 
       const title = options?.title?.trim() ?? "";
       const skipTitle = Boolean(options?.skipTitle) || !title;
+      const startAt = Math.max(1, Math.min(3, fromValue));
+      const countdownWords = new Set(
+        ([1, 2, 3] as const).map((n) => countdownWord(n)),
+      );
 
-      // One contiguous cue chain — no resetEngine between parts (avoids gaps / overlap).
+      const parts: { text: string; pauseMs?: number }[] = [];
+      if (!skipTitle) parts.push({ text: title, pauseMs: 120 });
+      for (let value = startAt; value >= 1; value -= 1) {
+        parts.push({
+          text: countdownWord(value as 1 | 2 | 3),
+          pauseMs: value > 1 ? 60 : 40,
+        });
+      }
+      parts.push({ text: "Via!" });
+
+      const apply = sessionRuntime.setLive ?? setLive;
       if (!skipTitle) {
-        setLive((prev) => ({
+        apply((prev) => ({
           ...prev,
           phase: "exercise_intro",
           message: title,
         }));
-        await speakRef.current(title);
-        if (gen !== flowGenRef.current || liveRef.current.paused) return;
-      }
-
-      const startAt = Math.max(1, Math.min(3, fromValue));
-      for (let value = startAt; value >= 1; value -= 1) {
-        if (gen !== flowGenRef.current || liveRef.current.paused) return;
-        setLive((prev) => ({
+      } else {
+        apply((prev) => ({
           ...prev,
           phase: "countdown",
-          countdownValue: value,
-          message: `${countdownWord(value as 1 | 2 | 3)}…`,
+          countdownValue: startAt,
+          message: `${countdownWord(startAt as 1 | 2 | 3)}…`,
         }));
-        tick(true);
-        await speakRef.current(countdownWord(value as 1 | 2 | 3));
-        if (gen !== flowGenRef.current || liveRef.current.paused) return;
       }
 
-      if (gen !== flowGenRef.current || liveRef.current.paused) return;
-      tick(true);
-      setLive((prev) => ({ ...prev, message: "Via!" }));
-      // Work timer + demo motion start with the Via cue (not after it ends).
-      beginActiveWork();
-      await speakRef.current("Via!");
+      await speakSequenceRef.current(parts, {
+        onPart: (part) => {
+          if (!alive()) return;
+          const word = part.text.trim();
+          const set = sessionRuntime.setLive ?? setLive;
+          const doTick = sessionRuntime.tick ?? tick;
+          const doBegin = sessionRuntime.beginActiveWork ?? beginActiveWork;
+          if (word === "Via!") {
+            doTick(true);
+            set((prev) => ({ ...prev, message: "Via!" }));
+            doBegin();
+            return;
+          }
+          if (countdownWords.has(word)) {
+            const value =
+              word === countdownWord(3) ? 3 : word === countdownWord(2) ? 2 : 1;
+            set((prev) => ({
+              ...prev,
+              phase: "countdown",
+              countdownValue: value,
+              message: `${countdownWord(value as 1 | 2 | 3)}…`,
+            }));
+            doTick(true);
+            return;
+          }
+          set((prev) => ({
+            ...prev,
+            phase: "exercise_intro",
+            message: word,
+          }));
+        },
+      });
     },
     [beginActiveWork, clearTimers, tick, unlockSessionAudio],
   );
 
   const openExercise = useCallback(
-    (index: number, state: LiveSessionState) => {
+    (index: number, state: LiveSessionState): void => {
       const item = state.queue[index];
       if (!item) return;
+
+      // Strict Mode remount: join the in-flight first open instead of restarting.
+      if (index === 0 && exerciseOpenInFlight) {
+        return;
+      }
+
       const gen = ++flowGenRef.current;
-      stopRef.current();
+      if (index > 0) {
+        stopRef.current();
+      }
       clearTimers();
 
       const lat = lateralityForItem(item);
       const sequential = lat.protocol === "unilateral_sequential";
       const sidesTotal = sequential ? 2 : 1;
-      // Same for first warmup and every later exercise: title only (no everaCue/how-to).
       const title = exerciseIntroSpeechText(item);
       const logs = withLogSlot({ ...state, exerciseIndex: index });
-      setLive({
+      const nextLive: LiveSessionState = {
         ...state,
         phase: "exercise_intro",
         block: item.block,
@@ -674,14 +767,16 @@ export function useWorkoutSession() {
         logs,
         paused: false,
         announcedBlock: item.block,
-      });
+      };
+      if (index === 0) lastPreparedState = nextLive;
+      setLive(nextLive);
 
-      void (async () => {
+      const run = (async () => {
         unlockSessionAudio();
-        // Drop any stale Home prime key — the session always speaks title→3-2-1→Via
-        // as one chain (first exercise used to skipTitle when Home primed the name).
         takePrimedIntroTitle();
-        resetVoiceForNextSegment();
+        if (index > 0) {
+          resetVoiceForNextSegment();
+        }
         if (gen !== flowGenRef.current) return;
         if (liveRef.current.paused) return;
         if (sequential) {
@@ -691,11 +786,22 @@ export function useWorkoutSession() {
             phase: "exercise_explain",
             message: sideMsg,
           }));
-          await speakRef.current(sideMsg);
-          if (gen !== flowGenRef.current || liveRef.current.paused) return;
+          const sideOk = await speakRef.current(sideMsg);
+          if (!sideOk || gen !== flowGenRef.current || liveRef.current.paused) {
+            return;
+          }
         }
         await startCountdown(gen, 3, { title, skipTitle: false });
       })();
+
+      if (index === 0) {
+        exerciseOpenInFlight = run;
+        void run.finally(() => {
+          if (exerciseOpenInFlight === run) exerciseOpenInFlight = null;
+        });
+      } else {
+        void run;
+      }
     },
     [clearTimers, resetVoiceForNextSegment, startCountdown, unlockSessionAudio],
   );
@@ -747,12 +853,28 @@ export function useWorkoutSession() {
 
   const prepareSession = useCallback(
     (sessionKind: "primary" | "secondary_mobility" = "primary") => {
+      // Strict Mode remount: rehydrate UI, do not flush/restart the speaking open.
+      if (sessionPrepareInFlight || exerciseOpenInFlight) {
+        if (lastPreparedState) {
+          liveRef.current = lastPreparedState;
+          setLive(lastPreparedState);
+          setWeek(lastPreparedWeek);
+        }
+        return;
+      }
+      sessionPrepareInFlight = true;
       clearTimers();
-      stopRef.current();
       persistLockRef.current = false;
+      // Explicit flush for every NEW session — clears stuck synth/generation.
+      everaVoice.flushQueue({ forceCancel: false });
+      clearLiveSessionSnapshot();
+      setHasInterrupted(false);
       const settings = readProgramSettings();
       const built = buildSessionQueue(settings, { sessionKind });
-      if (built.queue.length === 0) return;
+      if (built.queue.length === 0) {
+        sessionPrepareInFlight = false;
+        return;
+      }
 
       const logs = built.queue.map((item) => ({
         exerciseId: item.definition.id,
@@ -766,7 +888,6 @@ export function useWorkoutSession() {
         notes: null,
       }));
 
-      // Skip prep/welcome — open first exercise (name → countdown → Via!).
       const startedAt = new Date().toISOString();
       const sessionRecordId = `ws-${Date.parse(startedAt)}`;
       const baseState: LiveSessionState = {
@@ -797,6 +918,8 @@ export function useWorkoutSession() {
         lastActiveTickAt: Date.now(),
       };
 
+      lastPreparedState = baseState;
+      lastPreparedWeek = built.week;
       setWeek(built.week);
       liveRef.current = baseState;
       setLive(baseState);
@@ -816,6 +939,17 @@ export function useWorkoutSession() {
       }
 
       openExerciseRef.current(0, baseState);
+      // Release prepare lock when first open finishes (microtask escapes TS narrowing).
+      queueMicrotask(() => {
+        const pendingOpen = exerciseOpenInFlight;
+        if (pendingOpen) {
+          void pendingOpen.finally(() => {
+            sessionPrepareInFlight = false;
+          });
+        } else {
+          sessionPrepareInFlight = false;
+        }
+      });
     },
     [clearTimers],
   );
@@ -1099,11 +1233,10 @@ export function useWorkoutSession() {
         }
       }
 
+      // No spoken 3-2-1 at hold end — that raced the next exercise open
+      // (heard as: 3-2-1 → title → 3-2-1 Via). Open/prepareNextSet owns the cue.
       if (nextRemaining <= 3 && nextRemaining >= 1) {
-        if (!holdCueRef.current.endCounted.has(nextRemaining)) {
-          holdCueRef.current.endCounted.add(nextRemaining);
-          speakNow(countdownWord(nextRemaining as 1 | 2 | 3));
-        }
+        holdCueRef.current.endCounted.add(nextRemaining);
       }
 
       setLive({
@@ -1273,10 +1406,10 @@ export function useWorkoutSession() {
           if (cancelled || gen !== flowGenRef.current) return;
         }
 
+        // No spoken 5-4-3-2-1 at rest end — openExercise owns title→3-2-1→Via
+        // as one atomic segment (avoids 3-2-1 → title → 3-2-1 Via).
         if (remaining <= 5 && initialSec >= 5 && !restCueRef.current.counted.has(remaining)) {
           restCueRef.current.counted.add(remaining);
-          await speakRef.current(countdownWord(remaining));
-          if (cancelled || gen !== flowGenRef.current) return;
         }
 
         tick(remaining <= 5);
@@ -1615,6 +1748,13 @@ export function useWorkoutSession() {
   prepareNextSetRef.current = prepareNextSet;
   openExerciseRef.current = openExercise;
   enterFeedbackRef.current = enterFeedback;
+
+  // Rebind after Strict Mode remount so in-flight speakSequence onPart still works.
+  sessionRuntime.flowGenRef = flowGenRef;
+  sessionRuntime.liveRef = liveRef;
+  sessionRuntime.setLive = setLive;
+  sessionRuntime.beginActiveWork = beginActiveWork;
+  sessionRuntime.tick = tick;
 
   return {
     live,

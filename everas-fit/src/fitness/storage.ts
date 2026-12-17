@@ -51,10 +51,17 @@ export function getCachedHistorySnapshot() {
   return cachedHistoryJson;
 }
 
+const LIVE_SESSION_KEY = "everasfit-live-session-v1";
+
 export function subscribeFitnessStorage(onChange: () => void) {
   listeners.add(onChange);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === SETTINGS_KEY || event.key === HISTORY_KEY || event.key === null) {
+    if (
+      event.key === SETTINGS_KEY ||
+      event.key === HISTORY_KEY ||
+      event.key === LIVE_SESSION_KEY ||
+      event.key === null
+    ) {
       onChange();
     }
   };

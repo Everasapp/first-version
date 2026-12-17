@@ -114,8 +114,9 @@ const EXERCISE_IMAGE_BASE = "/placeholders/exercises";
 const EXERCISE_VIDEO_BASE = "/videos/exercises";
 
 /**
- * Demo videos (H.264 MP4) — shown at every level when the exercise ID matches.
- * Bodyweight clips are never mapped onto chair/support equipment variants.
+ * Demo videos (H.264 MP4) — keyed by exercise ID, active on Beginner / Intermediate /
+ * Advanced whenever that ID appears in the session queue (`resolveExerciseVideoSrc`
+ * ignores level). Bodyweight clips are never mapped onto chair/support variants.
  * WebP stays as poster / fallback inside ExerciseDemoMedia.
  */
 export const EXERCISE_DEMO_VIDEO_BY_ID: Readonly<Record<string, string>> = {
