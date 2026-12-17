@@ -5,8 +5,23 @@ import {
   hydrateFromIdbIfMissing,
   idbDelete,
 } from "@/src/lib/persist/idb";
-import type { LiveSessionState, WorkoutSessionRecord } from "../types";
+import { getExercise } from "../catalog/exercises";
+import type { LiveSessionState, ResolvedExercise, WorkoutSessionRecord } from "../types";
 import { readProgramSettings, upsertWorkoutSession } from "../storage";
+
+/**
+ * Rebind catalog definitions onto a persisted queue so renames (e.g. nameIt)
+ * apply on resume — live snapshots embed a frozen copy of each definition.
+ */
+export function refreshQueueDefinitionsFromCatalog(
+  queue: ResolvedExercise[],
+): ResolvedExercise[] {
+  return queue.map((item) => {
+    const fresh = getExercise(item.definition.id);
+    if (!fresh) return item;
+    return { ...item, definition: fresh };
+  });
+}
 
 const LIVE_KEY = "everasfit-live-session-v1";
 /** Prevents hydrateFromIdbIfMissing from resurrecting a just-discarded live session. */
@@ -98,6 +113,7 @@ export function readLiveSessionSnapshot(): LiveSessionState | null {
     if (parsed.lastActiveTickAt === undefined) {
       parsed.lastActiveTickAt = null;
     }
+    parsed.queue = refreshQueueDefinitionsFromCatalog(parsed.queue);
     return parsed;
   } catch {
     return null;

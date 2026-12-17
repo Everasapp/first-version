@@ -618,7 +618,7 @@ export const BEGINNER_EXTENDED_CATALOG: ExerciseDefinition[] = [
   // —— Functional ——
   define({
     id: "wu-step-touch",
-    nameIt: "Step-touch",
+    nameIt: "Passo laterale",
     nameEn: "Step touch",
     description: "Passo laterale ritmico per attivazione cardio-leggera.",
     primaryMuscles: ["cardio-leggero", "gambe"],
@@ -640,7 +640,7 @@ export const BEGINNER_EXTENDED_CATALOG: ExerciseDefinition[] = [
     defaultDurationSec: 45,
     tempo: "ritmo comodo",
     defaultRestSec: 10,
-    everaCue: "Step-touch: passo laterale leggero, senza fretta.",
+    everaCue: "Passo laterale leggero, senza fretta.",
     imageKey: "step-touch",
     videoSrc: "/videos/exercises/step-touch.mp4",
     visualCategory: "warmup",

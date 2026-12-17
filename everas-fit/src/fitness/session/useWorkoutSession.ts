@@ -238,12 +238,15 @@ export function useWorkoutSession() {
     sessionPrepareInFlight = false;
     lastPreparedState = null;
     lastPreparedWeek = 1;
+    // Hard abort only — do not soft-stop afterward (preserveUnlock + resume
+    // can resurrect a cancelled 3-2-1 mid-skip / Termina).
     everaVoice.flushQueue({ forceCancel: true });
-    stopRef.current();
   }, [clearTimers]);
 
   const resetVoiceForNextSegment = useCallback(() => {
-    everaVoice.flushQueue({ forceCancel: false });
+    // Force cancel between segments so Salta during countdown cannot leave
+    // residual synth audio under a fresh unlock window.
+    everaVoice.flushQueue({ forceCancel: true });
     holdCueRef.current = { sideChangeSpoken: false, endCounted: new Set() };
     repBeatRef.current = 0;
   }, []);
@@ -741,10 +744,11 @@ export function useWorkoutSession() {
       }
 
       const gen = ++flowGenRef.current;
-      if (index > 0) {
-        stopRef.current();
-      }
       clearTimers();
+      // Abort any in-flight cue before starting this segment's title→3-2-1→Via.
+      if (index > 0) {
+        resetVoiceForNextSegment();
+      }
 
       const lat = lateralityForItem(item);
       const sequential = lat.protocol === "unilateral_sequential";
@@ -774,9 +778,6 @@ export function useWorkoutSession() {
       const run = (async () => {
         unlockSessionAudio();
         takePrimedIntroTitle();
-        if (index > 0) {
-          resetVoiceForNextSegment();
-        }
         if (gen !== flowGenRef.current) return;
         if (liveRef.current.paused) return;
         if (sequential) {
@@ -999,6 +1000,7 @@ export function useWorkoutSession() {
   }, [openExercise]);
 
   const resumeInterrupted = useCallback(() => {
+    // readLiveSessionSnapshot already refreshes definition.nameIt from catalog.
     const snapshot = readLiveSessionSnapshot();
     if (!snapshot) {
       setHasInterrupted(false);
@@ -1584,6 +1586,32 @@ export function useWorkoutSession() {
     }
   }, [cancelFlow, openExercise, enterFeedback]);
 
+  /** Go back one exercise and replay title→3-2-1→Via (and demo) for that segment. */
+  const previousExercise = useCallback(() => {
+    const state = liveRef.current;
+    if (state.exerciseIndex <= 0) return;
+    if (
+      state.phase === "idle" ||
+      state.phase === "feedback" ||
+      state.phase === "summary" ||
+      state.phase === "prep"
+    ) {
+      return;
+    }
+    // Abort current cue/timers so the previous open starts a clean speakSequence.
+    cancelFlow();
+    stopWorkoutMusic();
+    const prevIndex = state.exerciseIndex - 1;
+    openExercise(prevIndex, {
+      ...state,
+      restRemainingSec: 0,
+      holdRemainingSec: 0,
+      holdPerSideSec: 0,
+      sideSwitchRemainingSec: 0,
+      paused: false,
+    });
+  }, [cancelFlow, openExercise]);
+
   const markTooEasy = useCallback(() => {
     const state = liveRef.current;
     const logs = withLogSlot(state);
@@ -1715,7 +1743,6 @@ export function useWorkoutSession() {
    */
   const endAndSave = useCallback(() => {
     cancelFlow();
-    stopRef.current();
     stopWorkoutMusic();
     pauseWorkoutMusic();
     const state = liveRef.current;
@@ -1773,6 +1800,7 @@ export function useWorkoutSession() {
     confirmReps,
     togglePause,
     repeatInstructions,
+    previousExercise,
     skipExercise,
     skipSide,
     markTooEasy,

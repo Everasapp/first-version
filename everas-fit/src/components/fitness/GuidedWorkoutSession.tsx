@@ -6,6 +6,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  SkipBack,
   SkipForward,
   Square,
   ThumbsDown,
@@ -469,6 +470,15 @@ export function GuidedWorkoutSession({
           <Button variant="ghost" onClick={session.repeatInstructions}>
             <RotateCcw />
             Ripeti
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={session.previousExercise}
+            disabled={live.exerciseIndex <= 0}
+            aria-label="Esercizio precedente"
+          >
+            <SkipBack />
+            Precedente
           </Button>
           {sequentialSides &&
           (live.phase === "active_hold" ||

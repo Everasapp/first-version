@@ -480,19 +480,19 @@ class EveraVoiceService {
           }
 
           // If onstart never fires, unblock — caller may retry once.
+          // Never cancel the synth when this generation is already stale:
+          // a newer Salta/Termina sequence may already be speaking.
           watchdogId = window.setTimeout(() => {
             if (settled) return;
-            if (!started) {
+            if (!started && gen === this.generation) {
               try {
                 window.speechSynthesis.cancel();
               } catch {
                 // ignore
               }
-              if (gen === this.generation) {
-                this.state = this.prefs.voiceEnabled ? "idle" : "muted";
-                this.utterance = null;
-                this.commit();
-              }
+              this.state = this.prefs.voiceEnabled ? "idle" : "muted";
+              this.utterance = null;
+              this.commit();
             }
             finish();
           }, estimatedMs);
