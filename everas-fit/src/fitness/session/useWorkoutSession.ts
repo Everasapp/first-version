@@ -254,9 +254,15 @@ export function useWorkoutSession() {
     weekRef.current = week;
   }, [week]);
 
+  // Abort orphan async on unmount / Strict Mode re-run and reset to idle so
+  // Home autoStart can boot exactly one surviving chain (re-speak title if the
+  // gesture prime was already consumed by the aborted first boot).
   useEffect(
     () => () => {
       cancelFlow();
+      const empty = createEmptyLive();
+      liveRef.current = empty;
+      setLive(empty);
     },
     [cancelFlow],
   );
@@ -584,16 +590,37 @@ export function useWorkoutSession() {
     }
   }, [unlockSessionAudio]);
 
+  /**
+   * Single voice segment for an exercise open: [title] → tre → due → uno → Via!
+   * Demo stays on poster through title+countdown; beginActiveWork() at Via starts video.
+   */
   const startCountdown = useCallback(
-    async (expectedGen?: number, fromValue = 3) => {
+    async (
+      expectedGen?: number,
+      fromValue = 3,
+      options?: { title?: string; skipTitle?: boolean },
+    ) => {
       const gen = expectedGen ?? ++flowGenRef.current;
       clearTimers();
       if (liveRef.current.paused) return;
       if (gen !== flowGenRef.current) return;
       unlockSessionAudio();
 
+      const title = options?.title?.trim() ?? "";
+      const skipTitle = Boolean(options?.skipTitle) || !title;
+
+      // One contiguous cue chain — no resetEngine between parts (avoids gaps / overlap).
+      if (!skipTitle) {
+        setLive((prev) => ({
+          ...prev,
+          phase: "exercise_intro",
+          message: title,
+        }));
+        await speakRef.current(title);
+        if (gen !== flowGenRef.current || liveRef.current.paused) return;
+      }
+
       const startAt = Math.max(1, Math.min(3, fromValue));
-      // Straight «3, 2, 1, Via!» — no filler speech or inter-number pauses.
       for (let value = startAt; value >= 1; value -= 1) {
         if (gen !== flowGenRef.current || liveRef.current.paused) return;
         setLive((prev) => ({
@@ -610,7 +637,7 @@ export function useWorkoutSession() {
       if (gen !== flowGenRef.current || liveRef.current.paused) return;
       tick(true);
       setLive((prev) => ({ ...prev, message: "Via!" }));
-      // Timer + demo video start together with «Via!».
+      // Work timer + demo motion start with the Via cue (not after it ends).
       beginActiveWork();
       await speakRef.current("Via!");
     },
@@ -651,29 +678,10 @@ export function useWorkoutSession() {
 
       void (async () => {
         unlockSessionAudio();
+        // Drop any stale Home prime key — the session always speaks title→3-2-1→Via
+        // as one chain (first exercise used to skipTitle when Home primed the name).
+        takePrimedIntroTitle();
         resetVoiceForNextSegment();
-        // Home tap may already have spoken this title in-gesture — don't re-speak.
-        const primed = takePrimedIntroTitle();
-        if (primed !== title) {
-          await speakRef.current(title);
-        } else {
-          // Wait until the primed utterance finishes (or a short cap).
-          await new Promise<void>((resolve) => {
-            const started = Date.now();
-            const tick = () => {
-              const busy =
-                typeof window !== "undefined" &&
-                (window.speechSynthesis?.speaking ||
-                  window.speechSynthesis?.pending);
-              if (!busy || Date.now() - started > 8000) {
-                resolve();
-                return;
-              }
-              window.setTimeout(tick, 100);
-            };
-            tick();
-          });
-        }
         if (gen !== flowGenRef.current) return;
         if (liveRef.current.paused) return;
         if (sequential) {
@@ -686,7 +694,7 @@ export function useWorkoutSession() {
           await speakRef.current(sideMsg);
           if (gen !== flowGenRef.current || liveRef.current.paused) return;
         }
-        await startCountdown();
+        await startCountdown(gen, 3, { title, skipTitle: false });
       })();
     },
     [clearTimers, resetVoiceForNextSegment, startCountdown, unlockSessionAudio],
@@ -1189,7 +1197,7 @@ export function useWorkoutSession() {
             timersRef.current.push(window.setTimeout(resolve, 500));
           });
           if (gen !== flowGenRef.current || liveRef.current.paused) return;
-          await startCountdown();
+          await startCountdown(gen);
         })();
         return;
       }

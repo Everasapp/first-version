@@ -33,8 +33,6 @@ import {
   ensureWorkoutHistoryHydrated,
   subscribeFitnessStorage,
 } from "@/src/fitness/storage";
-import { buildSessionQueue } from "@/src/fitness/session/buildQueue";
-import { exerciseIntroSpeechText } from "@/src/fitness/session/sessionSpeech";
 import { unlockSessionAudioFromGesture } from "@/src/lib/audio/unlockSessionAudio";
 
 export function HomeDashboard() {
@@ -75,17 +73,12 @@ export function HomeDashboard() {
       finishPendingWorkout();
       refreshPendingWorkout();
     }
-    // Speak the first exercise title in this same tap (Safari unlock + immediate voice).
-    let primeText: string | undefined;
-    try {
-      const first = buildSessionQueue(settings).queue[0];
-      if (first) primeText = exerciseIntroSpeechText(first);
-    } catch {
-      // ignore — unlock still warms the engines
-    }
-    unlockSessionAudioFromGesture({ primeText });
+    // Unlock speech/music on this tap only — do NOT prime the exercise title here.
+    // Priming made openExercise skipTitle on the first move, so users heard
+    // tre-due-uno-via without the name; the session owns title→countdown→Via.
+    unlockSessionAudioFromGesture();
     router.push("/allenamento?start=1");
-  }, [hasPendingWorkout, refreshPendingWorkout, router, settings]);
+  }, [hasPendingWorkout, refreshPendingWorkout, router]);
 
   const resumeWorkout = useCallback(() => {
     unlockSessionAudioFromGesture();

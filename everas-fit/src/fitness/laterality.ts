@@ -65,6 +65,8 @@ const BY_ID: Record<
   "ex-lateral-raise-pause-bw": { protocol: "bilateral_simultaneous" },
   "ex-glute-bridge": { protocol: "bilateral_simultaneous" },
   "ex-calf-raise-support": { protocol: "bilateral_simultaneous" },
+  "ex-calf-raise-bodyweight": { protocol: "bilateral_simultaneous" },
+  "ex-bodyweight-squat": { protocol: "bilateral_simultaneous" },
   "ex-standing-hip-hinge": { protocol: "bilateral_simultaneous" },
   "ex-seated-leg-extension": { protocol: "bilateral_simultaneous" },
   "ex-seated-leg-extension-bodyweight": { protocol: "bilateral_simultaneous" },
@@ -182,6 +184,18 @@ const BY_ID: Record<
   "ex-reverse-lunge-support": {
     protocol: "unilateral_sequential",
     sideLabels: { first: "gamba destra avanti", second: "gamba sinistra avanti" },
+  },
+  "ex-reverse-lunge-bodyweight": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "gamba destra avanti", second: "gamba sinistra avanti" },
+  },
+  "ex-lateral-lunge": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "lato destro", second: "lato sinistro" },
+  },
+  "ex-standing-hip-abduction": {
+    protocol: "unilateral_sequential",
+    sideLabels: { first: "gamba destra", second: "gamba sinistra" },
   },
   "ex-dead-bug-extended": {
     protocol: "alternating",

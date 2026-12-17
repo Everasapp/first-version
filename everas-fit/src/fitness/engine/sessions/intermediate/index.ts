@@ -34,12 +34,12 @@ export const INTERMEDIATE_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: [...INTERMEDIATE_WARMUP_IDS],
     main: [
-      "ex-squat-touch-chair",
+      "ex-bodyweight-squat",
       "ex-incline-pushup-counter",
       "ex-db-row",
       "ex-glute-bridge-march",
       "ex-lateral-raise",
-      "ex-calf-raise-support",
+      "ex-calf-raise-bodyweight",
       "ex-dead-bug-extended",
       "ex-standing-woodchop-light",
     ],
@@ -49,7 +49,7 @@ export const INTERMEDIATE_SESSION_01_TOTAL_BODY_A: TrainingSessionTemplate = {
   recoveryDemand: "moderate",
   status: "pending_professional_validation",
   notesForValidation:
-    "Intermedio A: squat-touch, incline push, bridge march, dead-bug esteso.",
+    "Intermedio A: squat corpo libero, incline push, bridge march, dead-bug esteso.",
 };
 
 export const INTERMEDIATE_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
@@ -68,9 +68,10 @@ export const INTERMEDIATE_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
       "ex-low-step-up",
       "ex-db-rdl-light",
       "ex-single-leg-glute-bridge",
-      "ex-side-lying-abduction",
-      "ex-reverse-lunge-support",
-      "ex-calf-raise-support",
+      "ex-standing-hip-abduction",
+      "ex-reverse-lunge-bodyweight",
+      "ex-lateral-lunge",
+      "ex-calf-raise-bodyweight",
       "ex-suitcase-hold",
     ],
     cooldown: ["cd-quad-stretch", "cd-hamstring-hinge", "cd-figure-four", "cd-breathing"],
@@ -78,7 +79,8 @@ export const INTERMEDIATE_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Intermedio lower: RDL leggero, ponte unilaterale, reverse lunge.",
+  notesForValidation:
+    "Intermedio lower: RDL, ponte unilaterale, affondo indietro/laterale BW, abduzione in piedi.",
 };
 
 export const INTERMEDIATE_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {
@@ -183,8 +185,8 @@ export const INTERMEDIATE_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
   slots: buildSlots({
     warmup: [...INTERMEDIATE_WARMUP_IDS],
     main: [
-      "ex-squat-touch-chair",
-      "ex-reverse-lunge-support",
+      "ex-bodyweight-squat",
+      "ex-reverse-lunge-bodyweight",
       "ex-incline-pushup-counter",
       "ex-db-rdl-light",
       "ex-pallof-press-hold",
@@ -197,7 +199,8 @@ export const INTERMEDIATE_SESSION_06_FUNCTIONAL: TrainingSessionTemplate = {
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Funzionale intermedio: squat-touch (non sit-to-stand), reverse lunge, RDL, Pallof, farmer.",
+  notesForValidation:
+    "Funzionale intermedio: squat BW, affondo indietro BW, RDL, Pallof, farmer.",
 };
 
 export const INTERMEDIATE_SESSION_07_MOBILITY: TrainingSessionTemplate = {

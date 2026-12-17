@@ -71,6 +71,28 @@ export async function verifyOtp(
   return { ok: true, user: data.user };
 }
 
+/** Operator test login — requires ADMIN_LOGIN_* on the server. */
+export async function adminLogin(
+  email: string,
+  password: string,
+): Promise<{ ok: boolean; user?: AuthUser; error?: string }> {
+  const res = await fetch("/api/auth/admin-login", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    user?: AuthUser;
+    error?: string;
+  } | null;
+  if (!res.ok || !data?.ok || !data.user) {
+    return { ok: false, error: data?.error || "Accesso non riuscito." };
+  }
+  return { ok: true, user: data.user };
+}
+
 export async function logoutRemote(): Promise<void> {
   await fetch("/api/auth/logout", {
     method: "POST",

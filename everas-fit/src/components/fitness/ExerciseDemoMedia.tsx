@@ -104,8 +104,11 @@ export function ExerciseDemoMedia({
     const run = async () => {
       if (playback === "playing") {
         el.muted = true;
-        // Serialize: seek must finish before play().
-        if (!wasPlayingRef.current || el.paused) {
+        // Poster already parked near 0 with data — play immediately at Via
+        // without another seek (seekTo was delaying motion until after "Via!").
+        const readyAtStart =
+          el.readyState >= 2 && el.currentTime < 0.05 && !wasPlayingRef.current;
+        if (!readyAtStart && (!wasPlayingRef.current || el.paused)) {
           await seekTo(el, 0);
           if (cancelled || playbackRef.current !== "playing") return;
         }
@@ -140,12 +143,17 @@ export function ExerciseDemoMedia({
         return;
       }
 
-      // Intro / countdown / rest: pause — do not call play() (avoids motion before timer).
+      // Intro / countdown / rest: pause — do not call play() (avoids motion before Via).
       el.pause();
       wasPlayingRef.current = false;
 
       if (playback === "poster") {
-        // Tiny offset helps Safari paint a still frame without playing.
+        // Prefetch + freeze first frame during name and 3-2-1 so Via can play().
+        try {
+          if (el.readyState < 2) el.load();
+        } catch {
+          // ignore
+        }
         await seekTo(el, 0.001);
         if (cancelled) return;
         el.pause();

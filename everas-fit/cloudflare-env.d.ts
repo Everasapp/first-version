@@ -11,4 +11,8 @@ interface CloudflareEnv {
   AUTH_SECRET?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
+  /** Set to "1" to enable /admin-login password access for testing. */
+  ADMIN_LOGIN_ENABLED?: string;
+  ADMIN_LOGIN_EMAIL?: string;
+  ADMIN_LOGIN_PASSWORD?: string;
 }

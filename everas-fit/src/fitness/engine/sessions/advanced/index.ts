@@ -60,7 +60,7 @@ export const ADVANCED_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
       "ex-bulgarian-split-squat-assist",
       "ex-single-leg-rdl-free",
       "ex-single-leg-hip-thrust",
-      "ex-reverse-lunge-support",
+      "ex-reverse-lunge-bodyweight",
       "ex-glute-bridge-march",
       "ex-suitcase-hold",
     ],
@@ -69,7 +69,8 @@ export const ADVANCED_SESSION_02_LOWER_BODY: TrainingSessionTemplate = {
   }),
   recoveryDemand: "high",
   status: "pending_professional_validation",
-  notesForValidation: "Avanzato lower B.3: tempo squat, Bulgarian, SL-RDL free, SL hip thrust.",
+  notesForValidation:
+    "Avanzato lower B.3: tempo squat, Bulgarian, SL-RDL free, SL hip thrust, affondo BW.",
 };
 
 export const ADVANCED_SESSION_03_UPPER_BODY: TrainingSessionTemplate = {

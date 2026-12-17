@@ -579,7 +579,7 @@ const TOTAL_BODY_BASE_CATALOG: ExerciseDefinition[] = [
     secondaryMuscles: ["gambe"],
     difficulty: "beginner",
     equipment: ["support", "chair"],
-    noEquipmentVariantId: null,
+    noEquipmentVariantId: "ex-calf-raise-bodyweight",
     startingPosition: "In piedi con appoggio leggero a sedia o muro.",
     executionSteps: [
       "Solleva i talloni restando sulle punte.",

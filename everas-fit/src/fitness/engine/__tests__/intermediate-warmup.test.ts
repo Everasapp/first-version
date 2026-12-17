@@ -8,7 +8,10 @@ import {
 } from "../index";
 import type { UserProfile } from "@/src/profile/types";
 import { expandWeekSchedule } from "@/src/profile/schedule";
-import { INTERMEDIATE_WARMUP_VIDEO_BY_ID } from "@/src/fitness/visuals";
+import {
+  EXERCISE_DEMO_VIDEO_BY_ID,
+  INTERMEDIATE_WARMUP_VIDEO_BY_ID,
+} from "@/src/fitness/visuals";
 
 const DURATIONS = [20, 30, 40, 45, 60] as const;
 
@@ -77,6 +80,7 @@ describe("Intermediate canonical warmup", () => {
     ]);
     for (const id of INTERMEDIATE_WARMUP_IDS) {
       expect(INTERMEDIATE_WARMUP_VIDEO_BY_ID[id]).toMatch(/\/videos\/exercises\/.+\.mp4$/);
+      expect(EXERCISE_DEMO_VIDEO_BY_ID[id]).toBe(INTERMEDIATE_WARMUP_VIDEO_BY_ID[id]);
     }
   });
 

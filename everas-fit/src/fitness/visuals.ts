@@ -114,25 +114,42 @@ const EXERCISE_IMAGE_BASE = "/placeholders/exercises";
 const EXERCISE_VIDEO_BASE = "/videos/exercises";
 
 /**
- * Experimental Intermediate-only warmup demos (H.264 MP4).
- * Catalog may store the same paths on `videoSrc`; UI still gates by level.
+ * Demo videos (H.264 MP4) — shown at every level when the exercise ID matches.
+ * Bodyweight clips are never mapped onto chair/support equipment variants.
+ * WebP stays as poster / fallback inside ExerciseDemoMedia.
  */
-export const INTERMEDIATE_WARMUP_VIDEO_BY_ID: Readonly<Record<string, string>> = {
+export const EXERCISE_DEMO_VIDEO_BY_ID: Readonly<Record<string, string>> = {
+  // Warmups (same IDs on Beginner / Intermediate / Advanced)
   "wu-march-place": `${EXERCISE_VIDEO_BASE}/warmup-march.mp4`,
   "wu-step-touch": `${EXERCISE_VIDEO_BASE}/step-touch.mp4`,
   "wu-shoulder-circles": `${EXERCISE_VIDEO_BASE}/warmup-shoulders.mp4`,
   "wu-hip-mobility": `${EXERCISE_VIDEO_BASE}/warmup-hips.mp4`,
   "wu-arm-mobility": `${EXERCISE_VIDEO_BASE}/warmup-arms.mp4`,
+  // Main bodyweight demos
+  "ex-bodyweight-squat": `${EXERCISE_VIDEO_BASE}/bodyweight-squat.mp4`,
+  "ex-tempo-squat-bodyweight": `${EXERCISE_VIDEO_BASE}/bodyweight-squat.mp4`,
+  "ex-reverse-lunge-bodyweight": `${EXERCISE_VIDEO_BASE}/reverse-lunge.mp4`,
+  "ex-lateral-lunge": `${EXERCISE_VIDEO_BASE}/lateral-lunge.mp4`,
+  "ex-standing-hip-abduction": `${EXERCISE_VIDEO_BASE}/standing-hip-abduction.mp4`,
+  "ex-calf-raise-bodyweight": `${EXERCISE_VIDEO_BASE}/calf-raise-bodyweight.mp4`,
 };
 
-/** Resolve demo video only for Intermediate warmups with a mapped asset. */
+/** @deprecated Use EXERCISE_DEMO_VIDEO_BY_ID — warmup subset kept for existing tests. */
+export const INTERMEDIATE_WARMUP_VIDEO_BY_ID: Readonly<Record<string, string>> = {
+  "wu-march-place": EXERCISE_DEMO_VIDEO_BY_ID["wu-march-place"]!,
+  "wu-step-touch": EXERCISE_DEMO_VIDEO_BY_ID["wu-step-touch"]!,
+  "wu-shoulder-circles": EXERCISE_DEMO_VIDEO_BY_ID["wu-shoulder-circles"]!,
+  "wu-hip-mobility": EXERCISE_DEMO_VIDEO_BY_ID["wu-hip-mobility"]!,
+  "wu-arm-mobility": EXERCISE_DEMO_VIDEO_BY_ID["wu-arm-mobility"]!,
+};
+
+/** Resolve demo video for any level when the exercise has a mapped asset. */
 export function resolveExerciseVideoSrc(
   exerciseId: string,
-  level: "beginner" | "intermediate" | "advanced" | null | undefined,
+  _level: "beginner" | "intermediate" | "advanced" | null | undefined,
   catalogVideoSrc?: string | null,
 ): string | undefined {
-  if (level !== "intermediate") return undefined;
-  return INTERMEDIATE_WARMUP_VIDEO_BY_ID[exerciseId] ?? catalogVideoSrc ?? undefined;
+  return EXERCISE_DEMO_VIDEO_BY_ID[exerciseId] ?? catalogVideoSrc ?? undefined;
 }
 
 /** Keys that already have official WebP files on disk. */

@@ -99,7 +99,7 @@ export function GuidedWorkoutSession({
   const [problematic, setProblematic] = useState<string[]>([]);
   const [elapsedSec, setElapsedSec] = useState(0);
   const { live, current } = session;
-  const autoBooted = useRef(false);
+  const resumeBooted = useRef(false);
 
   const demoVideoSrc = useMemo(() => {
     if (!current) return undefined;
@@ -145,19 +145,20 @@ export function GuidedWorkoutSession({
   }, [live.phase, session.confirmReadyStart]);
 
   // Home deep-link: unlock + prime title happen on the Home tap; here we only boot.
+  // Gate on live.phase === "idle": session cleanup aborts orphans and resets to idle
+  // so Strict Mode can re-boot once without stacking two voice chains.
   useEffect(() => {
-    if (autoBooted.current) return;
     if (autoResume) {
-      autoBooted.current = true;
+      if (resumeBooted.current) return;
+      resumeBooted.current = true;
       if (session.hasInterrupted) {
         session.resumeInterrupted();
-      } else {
+      } else if (live.phase === "idle") {
         session.preparePreferredSession();
       }
       return;
     }
     if (autoStart && live.phase === "idle") {
-      autoBooted.current = true;
       session.preparePreferredSession();
     }
   }, [
