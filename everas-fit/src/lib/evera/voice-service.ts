@@ -396,106 +396,146 @@ class EveraVoiceService {
     this.activeVoiceLang = italianVoice.lang;
     this.commit();
 
-    let started = false;
-    let ended = false;
+    // After Home unlock "." drains, give Safari a beat before the title cue.
+    if (isSpeechGestureUnlockFresh()) {
+      await sleep(120);
+      if (gen !== this.generation) return false;
+      try {
+        window.speechSynthesis.resume();
+      } catch {
+        // ignore
+      }
+    }
 
-    try {
-      const utterance = new SpeechSynthesisUtterance(spoken);
-      utterance.volume = this.prefs.volume;
-      utterance.rate = rateOverride ?? this.prefs.rate;
-      utterance.pitch = this.prefs.pitch;
-      utterance.voice = italianVoice;
-      utterance.lang = EVERA_DEFAULT_LANG;
+    const rate = Math.max(0.7, rateOverride ?? this.prefs.rate);
+    const estimatedMs = Math.min(
+      16000,
+      Math.max(1800, Math.round((spoken.length / 12) * 1000) / rate + 1200),
+    );
 
-      await new Promise<void>((resolve) => {
-        let settled = false;
-        let keepAliveId: number | null = null;
-        let watchdogId: number | null = null;
+    const utterOnce = async (): Promise<{ started: boolean; ended: boolean }> => {
+      let started = false;
+      let ended = false;
+      try {
+        const utterance = new SpeechSynthesisUtterance(spoken);
+        utterance.volume = this.prefs.volume;
+        utterance.rate = rateOverride ?? this.prefs.rate;
+        utterance.pitch = this.prefs.pitch;
+        utterance.voice = italianVoice;
+        utterance.lang = EVERA_DEFAULT_LANG;
 
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          if (keepAliveId != null) window.clearInterval(keepAliveId);
-          if (watchdogId != null) window.clearTimeout(watchdogId);
-          if (gen === this.generation) setSpeakingDuck(false);
-          resolve();
-        };
+        await new Promise<void>((resolve) => {
+          let settled = false;
+          let keepAliveId: number | null = null;
+          let watchdogId: number | null = null;
 
-        utterance.onstart = () => {
-          if (gen !== this.generation) return;
-          started = true;
-          this.state = "speaking";
-          setSpeakingDuck(true);
-          this.activeVoiceName = utterance.voice?.name ?? this.activeVoiceName;
-          this.activeVoiceLang = utterance.voice?.lang ?? this.activeVoiceLang;
-          this.commit();
-          keepAliveId = window.setInterval(() => {
-            if (gen !== this.generation || this.pausedByUser) return;
-            try {
-              if (window.speechSynthesis.speaking) {
-                window.speechSynthesis.pause();
-                window.speechSynthesis.resume();
-              }
-            } catch {
-              // ignore
-            }
-          }, 9000);
-        };
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (keepAliveId != null) window.clearInterval(keepAliveId);
+            if (watchdogId != null) window.clearTimeout(watchdogId);
+            if (gen === this.generation) setSpeakingDuck(false);
+            resolve();
+          };
 
-        utterance.onend = () => {
-          ended = true;
-          if (gen === this.generation && !this.pausedByUser) {
-            this.state = this.prefs.voiceEnabled ? "idle" : "muted";
-            this.utterance = null;
+          utterance.onstart = () => {
+            if (gen !== this.generation) return;
+            started = true;
+            this.state = "speaking";
+            setSpeakingDuck(true);
+            this.activeVoiceName = utterance.voice?.name ?? this.activeVoiceName;
+            this.activeVoiceLang = utterance.voice?.lang ?? this.activeVoiceLang;
             this.commit();
-          }
-          finish();
-        };
+            keepAliveId = window.setInterval(() => {
+              if (gen !== this.generation || this.pausedByUser) return;
+              try {
+                if (window.speechSynthesis.speaking) {
+                  window.speechSynthesis.pause();
+                  window.speechSynthesis.resume();
+                }
+              } catch {
+                // ignore
+              }
+            }, 9000);
+          };
 
-        utterance.onerror = () => {
-          finish();
-        };
-
-        this.utterance = utterance;
-        window.speechSynthesis.speak(utterance);
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-
-        const rate = Math.max(0.7, rateOverride ?? this.prefs.rate);
-        const estimatedMs = Math.min(
-          16000,
-          Math.max(1800, Math.round((spoken.length / 12) * 1000) / rate + 1200),
-        );
-        // If onstart never fires, still unblock — do not freeze the workout.
-        watchdogId = window.setTimeout(() => {
-          if (settled) return;
-          if (!started) {
-            try {
-              window.speechSynthesis.cancel();
-            } catch {
-              // ignore
-            }
-            if (gen === this.generation) {
+          utterance.onend = () => {
+            ended = true;
+            if (gen === this.generation && !this.pausedByUser) {
               this.state = this.prefs.voiceEnabled ? "idle" : "muted";
               this.utterance = null;
               this.commit();
             }
+            finish();
+          };
+
+          utterance.onerror = () => {
+            finish();
+          };
+
+          this.utterance = utterance;
+          window.speechSynthesis.speak(utterance);
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
           }
-          finish();
-        }, estimatedMs);
-      });
-    } catch {
-      this.state = "error";
-      this.errorMessage = "Si è verificato un errore durante la sintesi vocale.";
-      setSpeakingDuck(false);
+
+          // If onstart never fires, unblock — caller may retry once.
+          watchdogId = window.setTimeout(() => {
+            if (settled) return;
+            if (!started) {
+              try {
+                window.speechSynthesis.cancel();
+              } catch {
+                // ignore
+              }
+              if (gen === this.generation) {
+                this.state = this.prefs.voiceEnabled ? "idle" : "muted";
+                this.utterance = null;
+                this.commit();
+              }
+            }
+            finish();
+          }, estimatedMs);
+        });
+      } catch {
+        this.state = "error";
+        this.errorMessage = "Si è verificato un errore durante la sintesi vocale.";
+        setSpeakingDuck(false);
+        this.commit();
+        return { started: false, ended: false };
+      }
+      return { started, ended };
+    };
+
+    let result = await utterOnce();
+    if (gen !== this.generation) return false;
+
+    // iOS/Safari often drops the first real cue after unlock (onstart never fires).
+    // Retry once so title→3-2-1→Via does not skip the title on mobile.
+    if (!result.started && !result.ended) {
+      await sleep(160);
+      if (gen !== this.generation) return false;
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+      await sleep(80);
+      if (gen !== this.generation) return false;
+      try {
+        window.speechSynthesis.resume();
+      } catch {
+        // ignore
+      }
+      this.state = "preparing";
+      setSpeakingDuck(true);
       this.commit();
-      return false;
+      result = await utterOnce();
+      if (gen !== this.generation) return false;
     }
 
-    if (gen !== this.generation) return false;
-    // Success if we heard it, it ended cleanly, or watchdog unblocked us.
-    return started || ended || true;
+    // Heard, ended cleanly, or final unblock so the sequence never freezes.
+    return result.started || result.ended || true;
   }
 
   private onVoicesChanged = () => {
