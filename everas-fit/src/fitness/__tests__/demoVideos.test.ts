@@ -24,6 +24,13 @@ const MAIN_BW_IDS = [
   "ex-calf-raise-bodyweight",
 ] as const;
 
+/** Intermediate upper demos (supported row / incline / kickback). */
+const INTERMEDIATE_UPPER_IDS = [
+  "ex-incline-pushup-counter",
+  "ex-db-row",
+  "ex-tricep-kickback",
+] as const;
+
 /** Equipment / different-pattern IDs must NOT receive bodyweight demo clips. */
 const MUST_NOT_HAVE_DEMO = [
   "ex-chair-squat",
@@ -49,7 +56,7 @@ function asResolved(id: string): ResolvedExercise {
 
 describe("exercise demo videos (all levels)", () => {
   it("maps warmups and bodyweight mains to mp4 assets", () => {
-    for (const id of [...WARMUP_IDS, ...MAIN_BW_IDS]) {
+    for (const id of [...WARMUP_IDS, ...MAIN_BW_IDS, ...INTERMEDIATE_UPPER_IDS]) {
       expect(EXERCISE_DEMO_VIDEO_BY_ID[id]).toMatch(/^\/videos\/exercises\/.+\.mp4$/);
       const ex = getExercise(id);
       expect(ex).not.toBeNull();
@@ -60,7 +67,7 @@ describe("exercise demo videos (all levels)", () => {
 
   it("resolves demos for beginner, intermediate, and advanced (level-agnostic)", () => {
     for (const level of ["beginner", "intermediate", "advanced"] as const) {
-      for (const id of [...WARMUP_IDS, ...MAIN_BW_IDS]) {
+      for (const id of [...WARMUP_IDS, ...MAIN_BW_IDS, ...INTERMEDIATE_UPPER_IDS]) {
         expect(resolveExerciseVideoSrc(id, level)).toBe(EXERCISE_DEMO_VIDEO_BY_ID[id]);
       }
     }
@@ -73,16 +80,25 @@ describe("exercise demo videos (all levels)", () => {
     }
   });
 
-  it("keeps unilateral laterality for alternating lunges and abduction", () => {
+  it("keeps unilateral laterality for alternating lunges, abduction, row and kickback", () => {
     for (const id of [
       "ex-reverse-lunge-bodyweight",
       "ex-lateral-lunge",
       "ex-standing-hip-abduction",
+      "ex-db-row",
+      "ex-tricep-kickback",
     ] as const) {
       const lat = lateralityForItem(asResolved(id));
       expect(lat.protocol).toBe("unilateral_sequential");
+      expect(lat.sideSwitchSec).toBe(0);
       expect(lat.sideLabels?.first).toBeTruthy();
       expect(lat.sideLabels?.second).toBeTruthy();
     }
+  });
+
+  it("maps primary dumbbell-row.mp4 (not the spare variant) for ex-db-row", () => {
+    expect(EXERCISE_DEMO_VIDEO_BY_ID["ex-db-row"]).toBe(
+      "/videos/exercises/dumbbell-row.mp4",
+    );
   });
 });

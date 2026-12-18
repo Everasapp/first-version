@@ -1255,6 +1255,7 @@ export const BEGINNER_EXTENDED_CATALOG: ExerciseDefinition[] = [
     everaCue:
       "Kickback tricipiti. Gomito fermo vicino al corpo, distendi l’avambraccio indietro. Poi l’altro braccio.",
     imageKey: "tricep-kickback",
+    videoSrc: "/videos/exercises/tricep-kickback.mp4",
     visualCategory: "upper-push",
     bodyFocus: "arms",
     phaseRole: "main",
@@ -1417,6 +1418,7 @@ export const BEGINNER_EXTENDED_CATALOG: ExerciseDefinition[] = [
     everaCue:
       "Push-up inclinato: corpo in linea, petto verso il piano, poi spingi. Se è troppo, resta al wall push-up.",
     imageKey: "incline-pushup-counter",
+    videoSrc: "/videos/exercises/incline-pushup-counter.mp4",
     visualCategory: "upper-push",
     bodyFocus: "chest",
     phaseRole: "main",

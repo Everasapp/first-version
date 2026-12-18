@@ -133,6 +133,10 @@ export const EXERCISE_DEMO_VIDEO_BY_ID: Readonly<Record<string, string>> = {
   "ex-lateral-lunge": `${EXERCISE_VIDEO_BASE}/lateral-lunge.mp4`,
   "ex-standing-hip-abduction": `${EXERCISE_VIDEO_BASE}/standing-hip-abduction.mp4`,
   "ex-calf-raise-bodyweight": `${EXERCISE_VIDEO_BASE}/calf-raise-bodyweight.mp4`,
+  // Intermediate upper (supported DB row / incline push-up / kickback)
+  "ex-incline-pushup-counter": `${EXERCISE_VIDEO_BASE}/incline-pushup-counter.mp4`,
+  "ex-db-row": `${EXERCISE_VIDEO_BASE}/dumbbell-row.mp4`,
+  "ex-tricep-kickback": `${EXERCISE_VIDEO_BASE}/tricep-kickback.mp4`,
 };
 
 /** @deprecated Use EXERCISE_DEMO_VIDEO_BY_ID — warmup subset kept for existing tests. */

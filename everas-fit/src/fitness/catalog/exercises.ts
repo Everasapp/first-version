@@ -366,6 +366,7 @@ const TOTAL_BODY_BASE_CATALOG: ExerciseDefinition[] = [
       "Rematore un braccio alla volta. Gomito indietro, schiena lunga. Poi passiamo all’altro braccio.",
     imageKey: "dumbbell-row",
     imagePath: resolveExerciseImagePath("dumbbell-row"),
+    videoSrc: "/videos/exercises/dumbbell-row.mp4",
     visualCategory: "upper-pull",
     bodyFocus: "back",
     phaseRole: "main",
