@@ -53,29 +53,33 @@ export function WelcomeScreen() {
     if (!ready) return;
     let cancelled = false;
     void (async () => {
-      const auth = await fetchAuthMe();
-      if (cancelled) return;
-      if (auth.authenticated && auth.user) {
-        await pullRemoteToLocal(auth.user).catch(() => null);
+      try {
+        const auth = await fetchAuthMe();
         if (cancelled) return;
-        setStayLoggedInPreference(true);
-        if (hasCompletedProfile()) {
-          enterDemo();
-          router.replace("/home");
+        if (auth.authenticated && auth.user) {
+          await pullRemoteToLocal(auth.user).catch(() => null);
+          if (cancelled) return;
+          setStayLoggedInPreference(true);
+          if (hasCompletedProfile()) {
+            enterDemo();
+            router.replace("/home");
+            return;
+          }
+          // OTP done / empty remote / draft in progress → finish onboarding first.
+          router.replace("/onboarding");
           return;
         }
-        // OTP done / empty remote / draft in progress → finish onboarding first.
-        router.replace("/onboarding");
-        return;
-      }
-      if (needsOnboardingResume()) {
-        router.replace("/onboarding");
-        return;
-      }
-      setAuthChecking(false);
-      // Local-only returning user: stay on welcome so Accedi / Collega are visible.
-      if (hasProfile && getStayLoggedInPreference()) {
-        // Keep local shortcut but do not hide Accedi.
+        if (needsOnboardingResume()) {
+          router.replace("/onboarding");
+          return;
+        }
+        // Local-only returning user: stay on welcome so Accedi / Collega are visible.
+        if (hasProfile && getStayLoggedInPreference()) {
+          // Keep local shortcut but do not hide Accedi.
+        }
+      } finally {
+        // Always clear splash — never leave PWA stuck on "Caricamento…".
+        if (!cancelled) setAuthChecking(false);
       }
     })();
     return () => {

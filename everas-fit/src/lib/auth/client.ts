@@ -11,7 +11,12 @@ export async function fetchAuthMe(): Promise<{
   user: AuthUser | null;
 }> {
   try {
-    const res = await fetch("/api/auth/me", { credentials: "include", cache: "no-store" });
+    const res = await fetch("/api/auth/me", {
+      credentials: "include",
+      cache: "no-store",
+      // Avoid infinite Welcome/DemoGate "Caricamento…" on flaky mobile networks.
+      signal: AbortSignal.timeout(8000),
+    });
     const data = (await res.json()) as {
       authenticated?: boolean;
       user?: AuthUser | null;

@@ -32,10 +32,15 @@ export function DemoGate({ children }: { children: React.ReactNode }) {
     if (!ready) return;
     let cancelled = false;
     void (async () => {
-      const auth = await fetchAuthMe();
-      if (cancelled) return;
-      setAuthNeedsOnboarding(Boolean(auth.authenticated && !hasCompletedProfile()));
-      setAuthChecked(true);
+      try {
+        const auth = await fetchAuthMe();
+        if (cancelled) return;
+        setAuthNeedsOnboarding(
+          Boolean(auth.authenticated && !hasCompletedProfile()),
+        );
+      } finally {
+        if (!cancelled) setAuthChecked(true);
+      }
     })();
     return () => {
       cancelled = true;

@@ -21,6 +21,7 @@ export async function pushLocalToServer(): Promise<{
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(bundle),
+    signal: AbortSignal.timeout(12000),
   });
   const data = (await res.json().catch(() => null)) as {
     ok?: boolean;
@@ -54,6 +55,7 @@ export async function pullRemoteToLocal(user: AuthUser): Promise<{
   const res = await fetch("/api/sync/pull", {
     credentials: "include",
     cache: "no-store",
+    signal: AbortSignal.timeout(12000),
   });
   const data = (await res.json().catch(() => null)) as {
     ok?: boolean;

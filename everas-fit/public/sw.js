@@ -1,7 +1,7 @@
 /* EverasFit service worker — shell only. Do not cache personal/health data. */
 /* Bump SHELL_CACHE when shell/icon/brand assets or offline routes change so clients drop stale caches. */
 /* localStorage keys (profile, history, settings) are never touched by this worker. */
-const SHELL_CACHE = "everasfit-shell-v26";
+const SHELL_CACHE = "everasfit-shell-v27";
 
 /** App shells needed offline after install. Keep small — no exercise media. */
 const SHELL_ASSETS = [
@@ -28,7 +28,14 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
+      .then(async (cache) => {
+        // Don't fail the whole install if one shell route is briefly unavailable.
+        await Promise.allSettled(
+          SHELL_ASSETS.map((asset) =>
+            cache.add(asset).catch(() => undefined),
+          ),
+        );
+      })
       .then(() => self.skipWaiting()),
   );
 });
