@@ -46,7 +46,8 @@ export default function AdminLoginPage() {
       setError(boot.error || "Accesso ok, ma sincronizzazione non riuscita.");
       return;
     }
-    router.replace(hasCompletedProfile() ? "/home" : "/onboarding");
+    // Operator lands on the registrants console; onboarding only if profile missing.
+    router.replace(hasCompletedProfile() ? "/admin" : "/onboarding");
   };
 
   return (

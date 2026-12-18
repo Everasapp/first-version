@@ -93,6 +93,44 @@ export async function adminLogin(
   return { ok: true, user: data.user };
 }
 
+export type AdminRegistrant = {
+  id: string;
+  email: string;
+  name: string | null;
+  level: string | null;
+  newsletterOptIn: boolean | null;
+  emailVerifiedAt: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export async function fetchAdminRegistrants(): Promise<{
+  ok: boolean;
+  count?: number;
+  registrants?: AdminRegistrant[];
+  error?: string;
+  status?: number;
+}> {
+  const res = await fetch("/api/admin/registrants", {
+    credentials: "include",
+    cache: "no-store",
+  });
+  const data = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    count?: number;
+    registrants?: AdminRegistrant[];
+    error?: string;
+  } | null;
+  if (!res.ok || !data?.ok || !data.registrants) {
+    return {
+      ok: false,
+      error: data?.error || "Elenco non disponibile.",
+      status: res.status,
+    };
+  }
+  return { ok: true, count: data.count ?? data.registrants.length, registrants: data.registrants };
+}
+
 export async function logoutRemote(): Promise<void> {
   await fetch("/api/auth/logout", {
     method: "POST",
