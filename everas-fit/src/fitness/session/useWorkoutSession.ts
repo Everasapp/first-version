@@ -221,9 +221,13 @@ export function useWorkoutSession() {
   const prepareNextSetRef = useRef<(state: LiveSessionState, nextSet: number) => void>(
     () => undefined,
   );
-  const openExerciseRef = useRef<(index: number, state: LiveSessionState) => void>(
-    () => undefined,
-  );
+  const openExerciseRef = useRef<
+    (
+      index: number,
+      state: LiveSessionState,
+      options?: { softVoiceReset?: boolean },
+    ) => void
+  >(() => undefined);
   const enterFeedbackRef = useRef<(state: LiveSessionState) => void>(() => undefined);
 
   const clearTimers = useCallback(() => {
@@ -264,12 +268,8 @@ export function useWorkoutSession() {
     unlockMetronomeAudio();
     unlockWorkoutMusic();
     syncWorkoutMusicFromPrefs(everaVoice.getPreferences());
-    // Re-assert speech unlock when a mid-session control is tapped (Salta, etc.).
-    try {
-      window.speechSynthesis?.resume();
-    } catch {
-      // ignore
-    }
+    // Do not speechSynthesis.resume() here: after Salta/Precedente a hard cancel
+    // + resume resurrects zombie cues and Intermediate first-open goes silent.
   }, []);
 
   useEffect(() => {
@@ -734,19 +734,31 @@ export function useWorkoutSession() {
   );
 
   const openExercise = useCallback(
-    (index: number, state: LiveSessionState): void => {
+    (
+      index: number,
+      state: LiveSessionState,
+      options?: {
+        /**
+         * First open after Home gesture: soft path (prepareSession already
+         * flushed without killing the unlock). Salta/Precedente must hard-reset.
+         */
+        softVoiceReset?: boolean;
+      },
+    ): void => {
       const item = state.queue[index];
       if (!item) return;
 
       // Strict Mode remount: join the in-flight first open instead of restarting.
-      if (index === 0 && exerciseOpenInFlight) {
+      if (index === 0 && exerciseOpenInFlight && options?.softVoiceReset) {
         return;
       }
 
       const gen = ++flowGenRef.current;
       clearTimers();
-      // Abort any in-flight cue before starting this segment's title→3-2-1→Via.
-      if (index > 0) {
+      // Same title→3-2-1→Via for Beginner and Intermediate. Hard-reset on every
+      // segment change (including Precedente back to index 0) so Safari does not
+      // keep a leftover explain/cue instead of the name + countdown.
+      if (!options?.softVoiceReset) {
         resetVoiceForNextSegment();
       }
 
@@ -772,7 +784,7 @@ export function useWorkoutSession() {
         paused: false,
         announcedBlock: item.block,
       };
-      if (index === 0) lastPreparedState = nextLive;
+      if (index === 0 && options?.softVoiceReset) lastPreparedState = nextLive;
       setLive(nextLive);
 
       const run = (async () => {
@@ -795,7 +807,7 @@ export function useWorkoutSession() {
         await startCountdown(gen, 3, { title, skipTitle: false });
       })();
 
-      if (index === 0) {
+      if (index === 0 && options?.softVoiceReset) {
         exerciseOpenInFlight = run;
         void run.finally(() => {
           if (exerciseOpenInFlight === run) exerciseOpenInFlight = null;
@@ -939,7 +951,7 @@ export function useWorkoutSession() {
         });
       }
 
-      openExerciseRef.current(0, baseState);
+      openExerciseRef.current(0, baseState, { softVoiceReset: true });
       // Release prepare lock when first open finishes (microtask escapes TS narrowing).
       queueMicrotask(() => {
         const pendingOpen = exerciseOpenInFlight;
@@ -1598,18 +1610,24 @@ export function useWorkoutSession() {
     ) {
       return;
     }
-    // Abort current cue/timers so the previous open starts a clean speakSequence.
+    // Abort current cue/timers so the previous open starts a clean speakSequence
+    // (title only — never Ripeti/explain leftovers).
     cancelFlow();
     stopWorkoutMusic();
     const prevIndex = state.exerciseIndex - 1;
-    openExercise(prevIndex, {
-      ...state,
-      restRemainingSec: 0,
-      holdRemainingSec: 0,
-      holdPerSideSec: 0,
-      sideSwitchRemainingSec: 0,
-      paused: false,
-    });
+    openExercise(
+      prevIndex,
+      {
+        ...state,
+        restRemainingSec: 0,
+        holdRemainingSec: 0,
+        holdPerSideSec: 0,
+        sideSwitchRemainingSec: 0,
+        paused: false,
+      },
+      // Hard reset even when returning to exercise 0 (same as Salta → next).
+      { softVoiceReset: false },
+    );
   }, [cancelFlow, openExercise]);
 
   const markTooEasy = useCallback(() => {

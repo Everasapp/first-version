@@ -266,7 +266,11 @@ class EveraVoiceService {
         if (!preserveUnlock) {
           window.speechSynthesis.cancel();
         }
-        window.speechSynthesis.resume();
+        // Never resume after a hard cancel — Safari can resurrect cancelled
+        // utterances (explain/cue leftovers) and block the next title→3-2-1.
+        if (!force) {
+          window.speechSynthesis.resume();
+        }
       } catch {
         // ignore
       }
