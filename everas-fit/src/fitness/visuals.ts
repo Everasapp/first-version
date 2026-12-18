@@ -142,6 +142,14 @@ export const EXERCISE_DEMO_VIDEO_BY_ID: Readonly<Record<string, string>> = {
   "ex-lateral-raise": `${EXERCISE_VIDEO_BASE}/lateral-raise.mp4`,
   "ex-dead-bug-extended": `${EXERCISE_VIDEO_BASE}/dead-bug-extended.mp4`,
   "ex-standing-woodchop-light": `${EXERCISE_VIDEO_BASE}/standing-woodchop-light.mp4`,
+  // Cool-down stretches (cd-breathing stays image-only until clip arrives)
+  "cd-chest-open": `${EXERCISE_VIDEO_BASE}/chest-open.mp4`,
+  "cd-quad-stretch": `${EXERCISE_VIDEO_BASE}/quad-stretch.mp4`,
+  "cd-hamstring-hinge": `${EXERCISE_VIDEO_BASE}/hamstring-hinge.mp4`,
+  "cd-figure-four": `${EXERCISE_VIDEO_BASE}/figure-four.mp4`,
+  "cd-upper-trap-stretch": `${EXERCISE_VIDEO_BASE}/upper-trap-stretch.mp4`,
+  "cd-gentle-spine-stretch": `${EXERCISE_VIDEO_BASE}/gentle-spine-stretch.mp4`,
+  "cd-full-body-soft-stretch": `${EXERCISE_VIDEO_BASE}/full-body-soft-stretch.mp4`,
 };
 
 /** @deprecated Use EXERCISE_DEMO_VIDEO_BY_ID — warmup subset kept for existing tests. */

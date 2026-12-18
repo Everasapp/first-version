@@ -35,6 +35,17 @@ const INTERMEDIATE_UPPER_IDS = [
   "ex-standing-woodchop-light",
 ] as const;
 
+/** Cool-down stretch demos (breathing stays image-only). */
+const COOLDOWN_VIDEO_IDS = [
+  "cd-chest-open",
+  "cd-quad-stretch",
+  "cd-hamstring-hinge",
+  "cd-figure-four",
+  "cd-upper-trap-stretch",
+  "cd-gentle-spine-stretch",
+  "cd-full-body-soft-stretch",
+] as const;
+
 /** Equipment / different-pattern IDs must NOT receive bodyweight demo clips. */
 const MUST_NOT_HAVE_DEMO = [
   "ex-chair-squat",
@@ -60,7 +71,12 @@ function asResolved(id: string): ResolvedExercise {
 
 describe("exercise demo videos (all levels)", () => {
   it("maps warmups and bodyweight mains to mp4 assets", () => {
-    for (const id of [...WARMUP_IDS, ...MAIN_BW_IDS, ...INTERMEDIATE_UPPER_IDS]) {
+    for (const id of [
+      ...WARMUP_IDS,
+      ...MAIN_BW_IDS,
+      ...INTERMEDIATE_UPPER_IDS,
+      ...COOLDOWN_VIDEO_IDS,
+    ]) {
       expect(EXERCISE_DEMO_VIDEO_BY_ID[id]).toMatch(/^\/videos\/exercises\/.+\.mp4$/);
       const ex = getExercise(id);
       expect(ex).not.toBeNull();
@@ -71,10 +87,21 @@ describe("exercise demo videos (all levels)", () => {
 
   it("resolves demos for beginner, intermediate, and advanced (level-agnostic)", () => {
     for (const level of ["beginner", "intermediate", "advanced"] as const) {
-      for (const id of [...WARMUP_IDS, ...MAIN_BW_IDS, ...INTERMEDIATE_UPPER_IDS]) {
+      for (const id of [
+        ...WARMUP_IDS,
+        ...MAIN_BW_IDS,
+        ...INTERMEDIATE_UPPER_IDS,
+        ...COOLDOWN_VIDEO_IDS,
+      ]) {
         expect(resolveExerciseVideoSrc(id, level)).toBe(EXERCISE_DEMO_VIDEO_BY_ID[id]);
       }
     }
+  });
+
+  it("keeps cd-breathing image-only until the breathing clip arrives", () => {
+    expect(EXERCISE_DEMO_VIDEO_BY_ID["cd-breathing"]).toBeUndefined();
+    expect(resolveExerciseVideoSrc("cd-breathing", "intermediate")).toBeUndefined();
+    expect(getExercise("cd-breathing")?.videoSrc).toBeFalsy();
   });
 
   it("does not attach bodyweight clips to chair/support/side-lying variants", () => {
@@ -119,5 +146,27 @@ describe("exercise demo videos (all levels)", () => {
     expect(lateralityForItem(asResolved("ex-lateral-raise")).protocol).toBe(
       "bilateral_simultaneous",
     );
+  });
+
+  it("keeps cool-down laterality with automatic side change and no mid-set pause", () => {
+    for (const id of [
+      "cd-chest-open",
+      "cd-hamstring-hinge",
+      "cd-gentle-spine-stretch",
+      "cd-full-body-soft-stretch",
+    ] as const) {
+      expect(lateralityForItem(asResolved(id)).protocol).toBe(
+        "bilateral_simultaneous",
+      );
+    }
+    for (const id of [
+      "cd-quad-stretch",
+      "cd-figure-four",
+      "cd-upper-trap-stretch",
+    ] as const) {
+      const lat = lateralityForItem(asResolved(id));
+      expect(lat.protocol).toBe("unilateral_sequential");
+      expect(lat.sideSwitchSec).toBe(0);
+    }
   });
 });
