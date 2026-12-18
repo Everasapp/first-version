@@ -137,6 +137,11 @@ export const EXERCISE_DEMO_VIDEO_BY_ID: Readonly<Record<string, string>> = {
   "ex-incline-pushup-counter": `${EXERCISE_VIDEO_BASE}/incline-pushup-counter.mp4`,
   "ex-db-row": `${EXERCISE_VIDEO_BASE}/dumbbell-row.mp4`,
   "ex-tricep-kickback": `${EXERCISE_VIDEO_BASE}/tricep-kickback.mp4`,
+  // Intermediate mains (bridge march / lateral raise / dead bug / woodchop)
+  "ex-glute-bridge-march": `${EXERCISE_VIDEO_BASE}/glute-bridge-march.mp4`,
+  "ex-lateral-raise": `${EXERCISE_VIDEO_BASE}/lateral-raise.mp4`,
+  "ex-dead-bug-extended": `${EXERCISE_VIDEO_BASE}/dead-bug-extended.mp4`,
+  "ex-standing-woodchop-light": `${EXERCISE_VIDEO_BASE}/standing-woodchop-light.mp4`,
 };
 
 /** @deprecated Use EXERCISE_DEMO_VIDEO_BY_ID — warmup subset kept for existing tests. */

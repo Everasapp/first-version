@@ -501,6 +501,7 @@ const TOTAL_BODY_BASE_CATALOG: ExerciseDefinition[] = [
       "Sollevamenti laterali. Braccia fino all'altezza delle spalle, niente slancio. Se brucia troppo, riduci l'ampiezza.",
     imageKey: "lateral-raise",
     imagePath: resolveExerciseImagePath("lateral-raise"),
+    videoSrc: "/videos/exercises/lateral-raise.mp4",
     visualCategory: "shoulders",
     bodyFocus: "shoulders",
     phaseRole: "main",

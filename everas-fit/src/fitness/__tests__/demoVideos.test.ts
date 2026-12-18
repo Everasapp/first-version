@@ -24,11 +24,15 @@ const MAIN_BW_IDS = [
   "ex-calf-raise-bodyweight",
 ] as const;
 
-/** Intermediate upper demos (supported row / incline / kickback). */
+/** Intermediate demos already wired (upper + bridge/raise/dead-bug/woodchop). */
 const INTERMEDIATE_UPPER_IDS = [
   "ex-incline-pushup-counter",
   "ex-db-row",
   "ex-tricep-kickback",
+  "ex-glute-bridge-march",
+  "ex-lateral-raise",
+  "ex-dead-bug-extended",
+  "ex-standing-woodchop-light",
 ] as const;
 
 /** Equipment / different-pattern IDs must NOT receive bodyweight demo clips. */
@@ -99,6 +103,21 @@ describe("exercise demo videos (all levels)", () => {
   it("maps primary dumbbell-row.mp4 (not the spare variant) for ex-db-row", () => {
     expect(EXERCISE_DEMO_VIDEO_BY_ID["ex-db-row"]).toBe(
       "/videos/exercises/dumbbell-row.mp4",
+    );
+  });
+
+  it("keeps alternating mains without mid-set side_switch pause", () => {
+    for (const id of [
+      "ex-glute-bridge-march",
+      "ex-dead-bug-extended",
+      "ex-standing-woodchop-light",
+    ] as const) {
+      const lat = lateralityForItem(asResolved(id));
+      expect(lat.protocol).toBe("alternating");
+      expect(lat.sideSwitchSec).toBe(0);
+    }
+    expect(lateralityForItem(asResolved("ex-lateral-raise")).protocol).toBe(
+      "bilateral_simultaneous",
     );
   });
 });

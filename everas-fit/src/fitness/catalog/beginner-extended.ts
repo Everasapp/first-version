@@ -777,6 +777,7 @@ export const BEGINNER_EXTENDED_CATALOG: ExerciseDefinition[] = [
     defaultRestSec: 45,
     everaCue: "Woodchop leggero: diagonale soft, ginocchia stabili.",
     imageKey: "standing-woodchop",
+    videoSrc: "/videos/exercises/standing-woodchop-light.mp4",
     visualCategory: "core",
     bodyFocus: "core",
     phaseRole: "main",
@@ -1461,6 +1462,7 @@ export const BEGINNER_EXTENDED_CATALOG: ExerciseDefinition[] = [
     everaCue:
       "Ponte con marcia: bacino alto e stabile, un ginocchio alla volta. Alterna senza oscillare.",
     imageKey: "glute-bridge-march",
+    videoSrc: "/videos/exercises/glute-bridge-march.mp4",
     visualCategory: "glutes",
     bodyFocus: "glutes",
     phaseRole: "main",
@@ -1623,6 +1625,7 @@ export const BEGINNER_EXTENDED_CATALOG: ExerciseDefinition[] = [
     everaCue:
       "Dead bug esteso: braccio e gamba opposti si allungano, schiena ferma a terra. Alterna con calma.",
     imageKey: "dead-bug-extended",
+    videoSrc: "/videos/exercises/dead-bug-extended.mp4",
     visualCategory: "core",
     bodyFocus: "core",
     phaseRole: "main",
